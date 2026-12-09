@@ -26,7 +26,7 @@ Y tres principios técnicos nuevos:
 | Interfaz | Blade + **Livewire** + Alpine.js + Tailwind CSS (compilados con Vite) | Formularios reactivos, guardado automático y validación sin escribir una API ni un SPA |
 | Punto de partida | Starter kit oficial de Laravel con Livewire (login, perfil, layout) | Autenticación por sesión lista desde el día 1 |
 | Base de datos | PostgreSQL (Laravel Cloud) | `jsonb` indexable para las respuestas de plantillas; integridad referencial fuerte |
-| Roles y permisos | `spatie/laravel-permission` + Policies de Laravel | Roles Admin, Profesional, Recepción, Empresa; reglas por registro en Policies |
+| Roles y permisos | `spatie/laravel-permission` + Policies de Laravel | Roles Super admin, Registrador, Doctora (profesional), Empresa; reglas por registro en Policies |
 | Auditoría | `owen-it/laravel-auditing` | Guarda usuario, fecha, valor anterior y nuevo por modelo |
 | PDF | `barryvdh/laravel-dompdf` (PHP puro) | Funciona en Laravel Cloud sin Chromium. Se valida con un spike en F0 (ver riesgos) |
 | Excel/CSV | `maatwebsite/excel` | Importación de pacientes con validación por fila y exportación del listado de cerrados |
@@ -99,12 +99,13 @@ Todo vive en `routes/web.php`, con sesión y CSRF de Laravel:
 
 | Grupo | Prefijo | Roles | Contenido |
 | --- | --- | --- | --- |
-| Interno | `/` | Admin, Profesional, Recepción | Registro, agenda, pendientes, buscador, HC, reportes |
+| Interno | `/` | Super admin, Registrador, Doctora | Registro, agenda, pendientes, buscador, HC (solo Doctora), reportes |
 | Administración | `/admin` | Admin | Usuarios, equipos, catálogos editables, publicación de plantillas |
 | Portal | `/portal` | Empresa | Solo certificados de sus trabajadores |
 | Archivos | `/archivos/{...}` | Según Policy | Descarga de PDF, fotos y firmas desde disco privado |
 
-- Recepción registra y agenda, pero **no abre la HC clínica** (Policy `ExamenPolicy::verClinico`).
+- El Registrador registra y agenda, pero **no abre la HC clínica** (Policy `ExamenPolicy::verClinico`). El Super admin tampoco: solo administra usuarios, catálogos y auditoría.
+- El usuario Empresa busca a sus trabajadores **por cédula** y descarga sus certificados.
 - El usuario Empresa tiene `empresa_id`; un *global scope* en sus consultas y la `CertificadoPolicy` garantizan que solo vea lo suyo. Se prueba con un test que intenta leer el certificado de otra empresa.
 
 ### 3.4 Motor de plantillas
@@ -298,5 +299,5 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Formularios grandes en Livewire | ~250 campos pueden hacer pesadas las peticiones | `wire:model` diferido, secciones como componentes perezosos (`#[Lazy]`), umbrales en su propio componente | Arquitecto | F3 |
 | Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F1 |
 | Datos del sistema externo | Doble digitación | Formulario + importación CSV; confirmar si el sistema externo exporta | Usuario | F1 |
-| Usuarios | ¿Una o varias profesionales? ¿recepción separada? | Roles Admin, Profesional, Recepción, Empresa | Usuario | F0 |
+| Usuarios | ¿Una o varias profesionales? ¿recepción separada? | **Decidido (9 dic 2026):** Super admin, Registrador (registra y agenda), Doctora (única con acceso clínico), Empresa (certificados por cédula) | Usuario | Cerrado |
 | Calendario | Fiestas reducen horas | Holgura en F1; salida en febrero de 2027 | Usuario | — |

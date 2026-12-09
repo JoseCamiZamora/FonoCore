@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Permisos del sistema. El valor es el nombre guardado en la tabla permissions.
+ * Se comprueban con Policies o con el middleware "permission:<valor>"; nunca con el nombre del rol.
+ */
+enum Permiso: string
+{
+    // Administración
+    case GestionarUsuarios = 'usuarios.gestionar';
+    case GestionarCatalogos = 'catalogos.gestionar';
+    case VerAuditoria = 'auditoria.ver';
+
+    // Registro y agenda
+    case VerPacientes = 'pacientes.ver';
+    case GestionarPacientes = 'pacientes.gestionar';
+    case GestionarEmpresas = 'empresas.gestionar';
+    case GestionarOrdenes = 'ordenes.gestionar';
+    case VerAgenda = 'agenda.ver';
+    case GestionarAgenda = 'agenda.gestionar';
+
+    // Historia clínica (contenido clínico reservado)
+    case VerHistoriaClinica = 'hc.ver';
+    case DiligenciarHistoriaClinica = 'hc.diligenciar';
+
+    // Portal de empresa
+    case DescargarCertificadosPropios = 'portal.certificados';
+}

@@ -2,22 +2,24 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Datos de referencia del sistema. Todos los seeders son idempotentes.
+     * No crea usuarios: el primer usuario se crea con "php artisan fonocore:crear-super-admin".
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            RolesYPermisosSeeder::class,
+            CatalogosBaseSeeder::class,
         ]);
+
+        // Solo en local y pruebas: unos pocos registros para trabajar sin los catálogos oficiales.
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(CatalogosEjemploSeeder::class);
+        }
     }
 }

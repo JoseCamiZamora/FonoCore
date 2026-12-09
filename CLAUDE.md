@@ -21,7 +21,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 3. **Herencia de datos comunes:** el encabezado de la orden, la identificación del paciente y la información laboral viven en `pacientes` y `ordenes`. Los exámenes los heredan. No duplicar formularios ni columnas en cada examen.
 4. **Reserva legal de la HC:** se rige por la Res. 1843 de 2025 (evaluaciones ocupacionales), la Res. 1995 de 1999 (historia clínica) y la Ley 1581 de 2012 (datos personales). El portal de empresa y el certificado laboral **NUNCA** exponen antecedentes, respuestas clínicas ni detalles de la HC; solo muestran el resultado (normal/anormal), las restricciones y las recomendaciones. La HC completa es solo para el trabajador y el archivo.
 5. **Auditoría obligatoria:** toda creación, edición, cambio de estado o cierre queda en la tabla `auditoria` (quién, qué, cuándo, valor anterior y nuevo), mediante `owen-it/laravel-auditing` configurado con esa tabla.
-6. **Control de roles estricto:** validar siempre los permisos de `Administrador`, `Profesional`, `Recepción` y `Empresa` con `spatie/laravel-permission` y Policies. Recepción registra y agenda, pero no abre la HC clínica. Una empresa solo ve sus propios certificados (global scope por `empresa_id` + Policy + test que lo verifica).
+6. **Control de roles estricto:** cuatro roles (`App\Enums\Rol`), con su matriz de permisos en `Rol::permisos()` y aplicada por `RolesYPermisosSeeder`:
+   - **Super admin** (`super_admin`): usuarios, catálogos y auditoría. **No ve contenido clínico** de la HC.
+   - **Registrador** (`registrador`): registra paciente, empresa, orden y consentimiento, y agenda las citas. No es la doctora y no abre la HC.
+   - **Doctora / profesional** (`profesional`): la única que ve, diligencia y cierra la HC.
+   - **Empresa** (`empresa`): busca a sus trabajadores por cédula y descarga solo sus certificados (global scope por `empresa_id` + Policy + prueba que lo verifica).
+
+   Se autoriza siempre por **permiso** (`App\Enums\Permiso`, Policies o middleware `permission:`), nunca preguntando por el nombre del rol. No hay registro público: los usuarios los crea el Super admin.
 7. **Cálculos clínicos:** el sistema calcula PTA, SAL, ELI, Larsen, la sugerencia GATISST, la comparación contra la audiometría base (CUAT/CUAP ≥ 15 dB) y el VHI-10 (0–40, ítems 1–10), pero **la profesional siempre confirma o ajusta**, y se registra si cambió la sugerencia (`sugerencias_clinicas`). Ningún punto de corte clínico va quemado en el código: todos son parametrizables (`config/clinico.php` o tabla de parámetros).
 
 ## 3. Arquitectura de la aplicación
@@ -69,7 +75,13 @@ php artisan test --filter=EntornoTest    # una prueba o clase
 ./vendor/bin/pint                        # formato (el CI corre pint --test)
 ```
 
-Comandos previstos que aún no existen (se agregan en su fase): `php artisan plantillas:publicar` (F3), `./vendor/bin/phpstan analyse` (Larastan) y `php artisan migrate --seed` con catálogos (F0).
+```bash
+php artisan db:seed                      # roles/permisos y catálogos base (idempotente; en local/testing también datos de ejemplo)
+php artisan fonocore:crear-super-admin   # primer usuario de cada entorno (pide los datos en consola)
+php artisan catalogos:importar cie10 ruta.csv --fuente="..." --version-fuente="..." [--desactivar-ausentes] [--simular]
+```
+
+Comandos previstos que aún no existen (se agregan en su fase): `php artisan plantillas:publicar` (F3) y `./vendor/bin/phpstan analyse` (Larastan).
 
 - Las pruebas usan **siempre** `fonocore_test` (forzado en `phpunit.xml`). `tests/TestCase.php::createApplication()` aborta si la base no es PostgreSQL o no termina en `_test`. No quitar esa guarda.
 - `tests/Feature/EntornoTest.php` fija PostgreSQL 16+, `America/Bogota`, idioma `es` y columnas `timestamptz`. Si falla, se corrige la configuración, no la prueba.
