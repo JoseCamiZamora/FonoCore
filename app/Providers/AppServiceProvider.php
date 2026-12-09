@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Livewire;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,6 +23,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configurarContrasenas();
+
+        // Las peticiones de Livewire (/livewire/update) vuelven a pasar por el permiso del grupo
+        // de rutas donde vive el componente, no solo la carga inicial de la página.
+        Livewire::addPersistentMiddleware([PermissionMiddleware::class]);
     }
 
     /**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Autenticacion\ResolverDestinoInicial;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,7 +23,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
     /**
      * Handle an incoming authentication request.
      */
-    public function login(): void
+    public function login(ResolverDestinoInicial $resolverDestino): void
     {
         $this->validate();
 
@@ -37,9 +38,22 @@ new #[Layout('components.layouts.auth')] class extends Component {
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        $destino = $resolverDestino(Auth::user());
+
+        if ($destino === null) {
+            Auth::guard('web')->logout();
+            Session::invalidate();
+            Session::regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'Tu usuario no tiene un rol asignado. Comunícate con el administrador.',
+            ]);
+        }
+
         Session::regenerate();
 
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        $this->redirect($destino, navigate: true);
     }
 
     /**

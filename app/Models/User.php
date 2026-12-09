@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Area;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -63,6 +64,22 @@ class User extends Authenticatable implements Auditable // , MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Área de la aplicación a la que entra el usuario según sus permisos, o null si no tiene ninguna.
+     */
+    public function area(): ?Area
+    {
+        return Area::paraUsuario($this);
+    }
+
+    /**
+     * Nombre de la ruta de inicio del usuario; sin área, sus ajustes de cuenta.
+     */
+    public function rutaDeInicio(): string
+    {
+        return $this->area()?->rutaInicio() ?? 'settings.profile';
     }
 
     /**
