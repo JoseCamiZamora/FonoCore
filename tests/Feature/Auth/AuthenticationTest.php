@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\Rol;
 use App\Models\User;
+use Database\Seeders\RolesYPermisosSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Volt\Volt as LivewireVolt;
 use Tests\TestCase;
@@ -20,7 +22,8 @@ class AuthenticationTest extends TestCase
 
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
-        $user = User::factory()->create();
+        $this->seed(RolesYPermisosSeeder::class);
+        $user = User::factory()->create()->assignRole(Rol::Registrador->value);
 
         $response = LivewireVolt::test('auth.login')
             ->set('email', $user->email)
@@ -29,7 +32,7 @@ class AuthenticationTest extends TestCase
 
         $response
             ->assertHasNoErrors()
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect(route('inicio', absolute: false));
 
         $this->assertAuthenticated();
     }
