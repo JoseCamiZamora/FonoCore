@@ -295,7 +295,7 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Reserva de la HC | Entregar la HC completa a la empresa viola la reserva | Portal solo con certificado; test que lo garantiza | Profesional | Antes de F3 |
 | Firma no certificada | Validez ante auditoría | Firma registrada + sello de tiempo + hash; firma certificada en fase 2 | Profesional | Antes de F5 |
 | Formato de los PDF | Sin plantilla de referencia | Pedir un PDF actual de SIMEON de Tamiz y Voz | Profesional | Antes de F5 |
-| PDF con dompdf | Soporte de SVG/CSS limitado; el audiograma podría verse mal | Spike en F0; si falla, rasterizar el SVG a PNG en PHP (Imagick) antes de incrustarlo | Arquitecto | F0 |
+| PDF con dompdf | Soporte de SVG/CSS limitado; el audiograma podría verse mal | **Resuelto en el spike de F0:** dompdf 3.1 no dibuja `<svg>` en línea, pero sí el SVG como `<img>` con data-URI (vectorial, sin Imagick) dentro de una caja de alto fijo. Comprobar: `php artisan fonocore:spike-pdf` | Arquitecto | F0 |
 | Formularios grandes en Livewire | ~250 campos pueden hacer pesadas las peticiones | `wire:model` diferido, secciones como componentes perezosos (`#[Lazy]`), umbrales en su propio componente | Arquitecto | F3 |
 | Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F1 |
 | Datos del sistema externo | Doble digitación | Formulario + importación CSV; confirmar si el sistema externo exporta | Usuario | F1 |

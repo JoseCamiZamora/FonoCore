@@ -39,7 +39,7 @@ Capas (ver `docs/plan-implementacion.md` §3):
 - **Dominio** (`app/Domain/{Audiometria,Voz,Plantillas}`): PHP puro, sin Eloquent ni peticiones. Aquí van los cálculos clínicos, probados con casos reales anonimizados en `tests/Fixtures/`.
 - **Estados:** el enum `EstadoExamen` define las transiciones permitidas (`puedeTransicionarA()`).
 - **Motor de plantillas:** las plantillas se escriben en JSON en `plantillas/{examen}/v{n}.json` y se publican con `php artisan plantillas:publicar`. Los campos simples los pinta el formulario genérico; las secciones complejas son widgets Livewire (`TablaUmbrales`, `Vhi10`, `FilasDinamicas`, `Diagnostico`, `CatalogoSeleccion`). Las reglas de validación se generan desde la plantilla en dos niveles: borrador (nunca bloquea) y cierre (exige obligatorios).
-- **Audiograma:** un solo componente Blade, `resources/views/components/audiograma.blade.php`, que genera SVG en el servidor. Se usa en la pantalla y en el PDF. No agregar librerías de gráficas en JS.
+- **Audiograma:** un solo componente Blade, `<x-audiograma>` (`app/View/Components/Audiograma.php` + `resources/views/components/audiograma.blade.php`), que genera SVG en el servidor. Se usa en la pantalla y en el PDF. No agregar librerías de gráficas en JS. **En el PDF va como `<img>` con data-URI dentro de una caja de alto fijo:** dompdf no dibuja `<svg>` en línea (resultado del spike de F0).
 - **PDF:** `barryvdh/laravel-dompdf` con vistas en `resources/views/pdf/`. El PDF se genera en cola al cerrar, se guarda en disco privado con hash SHA-256 y no se regenera en cada descarga.
 - **Archivos** (fotos, firmas, PDF): siempre en disco privado, servidos por ruta protegida con Policy.
 
@@ -81,7 +81,12 @@ php artisan fonocore:crear-super-admin   # primer usuario de cada entorno (pide 
 php artisan catalogos:importar cie10 ruta.csv --fuente="..." --version-fuente="..." [--desactivar-ausentes] [--simular]
 ```
 
-Comandos previstos que aún no existen (se agregan en su fase): `php artisan plantillas:publicar` (F3) y `./vendor/bin/phpstan analyse` (Larastan).
+```bash
+./vendor/bin/phpstan analyse --memory-limit=1G   # Larastan nivel 6 (phpstan.neon); el CI lo exige sin errores
+php artisan fonocore:spike-pdf           # PDF de prueba del audiograma (datos sintéticos) en storage/app/private/spikes
+```
+
+Comandos previstos que aún no existen (se agregan en su fase): `php artisan plantillas:publicar` (F3).
 
 - Las pruebas usan **siempre** `fonocore_test` (forzado en `phpunit.xml`). `tests/TestCase.php::createApplication()` aborta si la base no es PostgreSQL o no termina en `_test`. No quitar esa guarda.
 - `tests/Feature/EntornoTest.php` fija PostgreSQL 16+, `America/Bogota`, idioma `es` y columnas `timestamptz`. Si falla, se corrige la configuración, no la prueba.
