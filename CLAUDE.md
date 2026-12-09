@@ -1,0 +1,91 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+> Responde y documenta en **español**. Código, nombres de clases y tablas del dominio clínico también en español.
+
+## 1. Stack y contexto
+
+- **Proyecto:** FonoCore, piloto de Historia Clínica (HC) de Fonoaudiología Ocupacional: Registro, Agenda/HC de Tamiz y Voz, Reportes PDF y Portal de Empresa.
+- **Stack:** PHP 8.4+, Laravel (versión estable), **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360).
+- **Interfaz:** aplicación Laravel monolítica con **Blade + Livewire + Alpine.js + Tailwind** (Vite). **No hay API ni frontend separado:** no crear `routes/api.php`, no instalar Sanctum/Passport, no usar Vue/React/Inertia. Todas las rutas van en `routes/web.php`.
+- **Flujo de trabajo:** desarrollo incremental por prompts RAFA (`HC-F0-01` hasta `HC-F5-02`, en `prompts/`), una tarea a la vez.
+- **Documentos de referencia:**
+  - `docs/plan-implementacion.md`: arquitectura, modelo de datos, fases y riesgos. Es la fuente de verdad técnica.
+  - `docs/analisis-referencia-simeon.md`: campos y secciones de Tamiz y Voz observados en SIMEON. Es la fuente para escribir las plantillas.
+
+## 2. Reglas inquebrantables (NO romper)
+
+1. **Inmutabilidad de HC cerrada:** una historia en estado `Cerrado` **NUNCA** se edita ni se sobrescribe. Toda corrección posterior se guarda únicamente como **nota aclaratoria** (`notas_aclaratorias`) con usuario, fecha y motivo. Se refuerza en tres capas: Policy, evento `updating` del modelo `Examen` y Acciones.
+2. **Versionado de plantillas:** cada examen guarda la versión exacta de `plantillas_examen` con la que se diligenció. Una versión publicada es inmutable; un cambio crea una versión nueva y jamás altera exámenes históricos.
+3. **Herencia de datos comunes:** el encabezado de la orden, la identificación del paciente y la información laboral viven en `pacientes` y `ordenes`. Los exámenes los heredan. No duplicar formularios ni columnas en cada examen.
+4. **Reserva legal de la HC:** se rige por la Res. 1843 de 2025 (evaluaciones ocupacionales), la Res. 1995 de 1999 (historia clínica) y la Ley 1581 de 2012 (datos personales). El portal de empresa y el certificado laboral **NUNCA** exponen antecedentes, respuestas clínicas ni detalles de la HC; solo muestran el resultado (normal/anormal), las restricciones y las recomendaciones. La HC completa es solo para el trabajador y el archivo.
+5. **Auditoría obligatoria:** toda creación, edición, cambio de estado o cierre queda en la tabla `auditoria` (quién, qué, cuándo, valor anterior y nuevo), mediante `owen-it/laravel-auditing` configurado con esa tabla.
+6. **Control de roles estricto:** validar siempre los permisos de `Administrador`, `Profesional`, `Recepción` y `Empresa` con `spatie/laravel-permission` y Policies. Recepción registra y agenda, pero no abre la HC clínica. Una empresa solo ve sus propios certificados (global scope por `empresa_id` + Policy + test que lo verifica).
+7. **Cálculos clínicos:** el sistema calcula PTA, SAL, ELI, Larsen, la sugerencia GATISST, la comparación contra la audiometría base (CUAT/CUAP ≥ 15 dB) y el VHI-10 (0–40, ítems 1–10), pero **la profesional siempre confirma o ajusta**, y se registra si cambió la sugerencia (`sugerencias_clinicas`). Ningún punto de corte clínico va quemado en el código: todos son parametrizables (`config/clinico.php` o tabla de parámetros).
+
+## 3. Arquitectura de la aplicación
+
+Capas (ver `docs/plan-implementacion.md` §3):
+
+- **Componentes Livewire** (`app/Livewire/{Registro,Agenda,Examen,Portal,Admin}`): estado de pantalla, autorización y llamadas a Acciones. Sin reglas de negocio ni cálculos.
+- **Acciones** (`app/Actions`): una clase por caso de uso (`CrearOrden`, `GuardarBorrador`, `CerrarExamen`, `AgregarNotaAclaratoria`, `GenerarPdfHc`...). Son las únicas que cambian el estado de un examen y las que abren transacciones.
+- **Dominio** (`app/Domain/{Audiometria,Voz,Plantillas}`): PHP puro, sin Eloquent ni peticiones. Aquí van los cálculos clínicos, probados con casos reales anonimizados en `tests/Fixtures/`.
+- **Estados:** el enum `EstadoExamen` define las transiciones permitidas (`puedeTransicionarA()`).
+- **Motor de plantillas:** las plantillas se escriben en JSON en `plantillas/{examen}/v{n}.json` y se publican con `php artisan plantillas:publicar`. Los campos simples los pinta el formulario genérico; las secciones complejas son widgets Livewire (`TablaUmbrales`, `Vhi10`, `FilasDinamicas`, `Diagnostico`, `CatalogoSeleccion`). Las reglas de validación se generan desde la plantilla en dos niveles: borrador (nunca bloquea) y cierre (exige obligatorios).
+- **Audiograma:** un solo componente Blade, `resources/views/components/audiograma.blade.php`, que genera SVG en el servidor. Se usa en la pantalla y en el PDF. No agregar librerías de gráficas en JS.
+- **PDF:** `barryvdh/laravel-dompdf` con vistas en `resources/views/pdf/`. El PDF se genera en cola al cerrar, se guarda en disco privado con hash SHA-256 y no se regenera en cada descarga.
+- **Archivos** (fotos, firmas, PDF): siempre en disco privado, servidos por ruta protegida con Policy.
+
+## 4. Base de datos: PostgreSQL
+
+- **Motor:** PostgreSQL 16 o superior en todos los entornos: local, pruebas, staging y producción (Laravel Cloud). `DB_CONNECTION=pgsql`. **No usar SQLite ni MySQL**, tampoco en pruebas: el código depende de `jsonb`, `ILIKE` e índices propios de Postgres.
+- **Núcleo relacional** (consultable/calculable): `pacientes`, `empresas`, `ordenes`, `citas`, `examenes`, `audiometria_umbrales`, `audiometria_base`, `vhi10_respuestas`, `diagnosticos`, `recomendaciones`, `remisiones`, `consentimientos`, `equipos`, `usuarios` (tabla `users` de Laravel con rol, firma, registro profesional y `empresa_id`) y `auditoria`.
+- **Tablas de soporte:** `tipos_examen`, `plantillas_examen`, `notas_aclaratorias`, `sugerencias_clinicas`, y los catálogos de referencia (`cie10`, `ciuo08`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`), cargados por seeder desde CSV en `database/seeders/catalogos/`.
+- **Formulario dinámico:** el resto de respuestas clínicas va en `examenes.respuestas` como **`jsonb`** (`$table->jsonb(...)`), validado contra su `plantillas_examen`. `plantillas_examen.definicion` también es `jsonb`. Si se filtra por claves del JSON, usar un índice GIN.
+- **Convenciones de migraciones:**
+  - Fechas y horas con `timestampTz()` / `timestampsTz()`; la zona de la app es `America/Bogota`.
+  - Unicidad real en la base, no solo en validación: `pacientes (tipo_documento, numero_documento)`, una audiometría base vigente por paciente (índice único parcial `WHERE vigente`), un VHI-10 por ítem y examen.
+  - Estados y opciones cerradas como `string` + cast a enum de PHP; agregar `CHECK` en la migración cuando el valor sea crítico (por ejemplo `examenes.estado`).
+  - Claves foráneas siempre con `constrained()`. Nada de `cascadeOnDelete` sobre datos clínicos: las HC no se borran.
+  - `audiometria_umbrales` incluye la columna `via` desde el inicio, aunque el piloto solo use la vía aérea.
+- **Búsquedas:** nombres y documentos con `ILIKE`. La extensión `unaccent` permite buscar sin tildes; habilitarla en una migración (`CREATE EXTENSION IF NOT EXISTS unaccent`).
+- **Consecutivo de órdenes:** usar una secuencia de Postgres o `lockForUpdate` dentro de una transacción, nunca `max()+1` sin bloqueo.
+
+## 5. Flujo de estados del examen
+
+`Asignado` → `En proceso` → `Cerrado`. Desde `Asignado` también puede pasar a `No se presentó`, `Cancelado` o `Aplazado`; `Aplazado` vuelve a `Asignado` con fecha nueva. `En proceso` puede pasar a `Cancelado`. `Cerrado` es final.
+
+## 6. Comandos
+
+Puesta en marcha completa en `README.md`.
+
+```bash
+docker compose up -d --wait              # PostgreSQL 17 local (crea fonocore y fonocore_test)
+composer run dev                         # servidor, cola, logs y Vite juntos
+php artisan migrate                      # esquema
+composer test                            # limpia config cacheada y corre toda la suite (Pest) contra PostgreSQL
+php artisan test --filter=EntornoTest    # una prueba o clase
+./vendor/bin/pint                        # formato (el CI corre pint --test)
+```
+
+Comandos previstos que aún no existen (se agregan en su fase): `php artisan plantillas:publicar` (F3), `./vendor/bin/phpstan analyse` (Larastan) y `php artisan migrate --seed` con catálogos (F0).
+
+- Las pruebas usan **siempre** `fonocore_test` (forzado en `phpunit.xml`). `tests/TestCase.php::createApplication()` aborta si la base no es PostgreSQL o no termina en `_test`. No quitar esa guarda.
+- `tests/Feature/EntornoTest.php` fija PostgreSQL 16+, `America/Bogota`, idioma `es` y columnas `timestamptz`. Si falla, se corrige la configuración, no la prueba.
+- `config/database.php` solo define la conexión `pgsql`; no agregar otros motores.
+
+## 6.1 Notas del starter kit
+
+- La base es el starter kit oficial de Livewire (Laravel 12, **Livewire 4**, Volt, Flux gratuito). `config/livewire.php` fija `component_layout` en `components.layouts.app`, porque el valor por defecto de Livewire 4 (`layouts::app`) no existe en el kit.
+- Las vistas del kit (login, ajustes) aún están en inglés y con el estilo del kit; se reemplazan por el diseño aprobado al construir cada módulo.
+
+## 7. Reglas de código para el agente
+
+- Ejecuta **solo el prompt actual**. No adelantes módulos de fases posteriores ni agregues alcance fuera del piloto (sin RIPS, facturación, estadísticas, extramural/telesalud ni audiometría ósea/logoaudiometría, aunque `audiometria_umbrales` deje lista la columna `via`).
+- No modifiques migraciones ya ejecutadas ni esquemas base sin que se indique explícitamente: crea una migración nueva.
+- Validación: en Livewire usa **Form Objects** (`Livewire\Form`) o las reglas generadas desde la plantilla; usa **Form Requests** solo en controladores tradicionales (descargas, exportaciones).
+- Roles con Policies + middleware de rol en los grupos de rutas (`/`, `/admin`, `/portal`).
+- Usa **transacciones de BD** al crear órdenes con sus exámenes y citas, al cerrar exámenes y al cambiar la audiometría base.
+- Código limpio, con nombres en español para el dominio clínico.
+- Definición de terminado: pruebas Pest en verde, Larastan sin errores y Pint aplicado. Si toca algo clínico, debe estar cubierto con casos de `tests/Fixtures/`.

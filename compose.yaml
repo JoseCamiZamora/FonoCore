@@ -1,0 +1,32 @@
+# Servicios de desarrollo local de FonoCore.
+# Uso: docker compose up -d   (lee DB_* desde el archivo .env)
+# Solo para desarrollo: en producción la base de datos la provee Laravel Cloud.
+
+name: fonocore
+
+services:
+  pgsql:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?Define DB_DATABASE en .env}
+      POSTGRES_USER: ${DB_USERNAME:?Define DB_USERNAME en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      # Base de pruebas: debe coincidir con DB_DATABASE de phpunit.xml.
+      POSTGRES_TEST_DB: fonocore_test
+      TZ: America/Bogota
+      PGTZ: America/Bogota
+    ports:
+      # Solo escucha en la máquina local, nunca en la red.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - fonocore-pgsql:/var/lib/postgresql/data
+      - ./docker/pgsql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  fonocore-pgsql:
