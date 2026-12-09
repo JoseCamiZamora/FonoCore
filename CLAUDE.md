@@ -90,7 +90,7 @@ Comandos previstos que aún no existen (se agregan en su fase): `php artisan pla
 ## 6.1 Notas del starter kit
 
 - La base es el starter kit oficial de Livewire (Laravel 12, **Livewire 4**, Volt, Flux gratuito). `config/livewire.php` fija `component_layout` en `components.layouts.app`, porque el valor por defecto de Livewire 4 (`layouts::app`) no existe en el kit.
-- Las vistas del kit (login, ajustes) aún están en inglés y con el estilo del kit; se reemplazan por el diseño aprobado al construir cada módulo.
+- Las vistas del kit (login, recuperación de contraseña, ajustes) ya están en español, pero conservan el estilo del kit; se reemplazan por el diseño aprobado al construir cada módulo. Los textos de pantalla van escritos en español directamente en las vistas; los mensajes del framework (validación, autenticación, correos, páginas de error, spatie) se traducen en `lang/es/*.php` y `lang/es.json`.
 
 ## 7. Reglas de código para el agente
 
