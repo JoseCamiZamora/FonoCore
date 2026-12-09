@@ -43,6 +43,10 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Zona de la sesión igual a config('app.timezone'). Laravel escribe las fechas sin
+            // desfase ('Y-m-d H:i:s'); si la sesión quedara en la zona del servidor (UTC en CI y
+            // en Laravel Cloud), cada timestamptz se guardaría corrido 5 horas.
+            'timezone' => 'America/Bogota',
         ],
 
     ],

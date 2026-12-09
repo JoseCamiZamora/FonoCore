@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /*
@@ -18,6 +19,18 @@ it('usa PostgreSQL 16 o superior', function () {
 it('trabaja con la zona horaria de Bogotá', function () {
     expect(config('app.timezone'))->toBe('America/Bogota')
         ->and(now()->getTimezone()->getName())->toBe('America/Bogota');
+});
+
+it('fija la sesión de PostgreSQL en la zona de la aplicación, sin depender del servidor', function () {
+    expect(DB::selectOne('show time zone')->TimeZone)->toBe(config('app.timezone'));
+});
+
+it('lee de la base el mismo instante que escribió', function () {
+    $ahora = now()->startOfSecond();
+
+    $leido = DB::selectOne('select ?::timestamptz as instante', [$ahora->format('Y-m-d H:i:s')])->instante;
+
+    expect(CarbonImmutable::parse($leido)->equalTo($ahora))->toBeTrue();
 });
 
 it('usa español como idioma de la aplicación', function () {
