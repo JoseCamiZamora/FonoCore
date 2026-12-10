@@ -4,6 +4,7 @@ use App\Enums\Rol;
 use App\Models\User;
 use Database\Seeders\RolesYPermisosSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Livewire\Volt\Volt;
 
 /*
@@ -91,3 +92,28 @@ it('envía en español el correo para restablecer la contraseña', function () {
         ->and($correo->actionText)->toBe('Restablecer contraseña')
         ->and($correo->introLines[0])->toBe('Recibes este correo porque se pidió restablecer la contraseña de tu cuenta.');
 });
+
+it('envía en español el correo para verificar el correo electrónico', function () {
+    $correo = (new VerifyEmail)->toMail(User::factory()->unverified()->create());
+
+    expect($correo->subject)->toBe('Verifica tu correo electrónico')
+        ->and($correo->actionText)->toBe('Verificar correo electrónico')
+        ->and($correo->introLines[0])->toBe('Haz clic en el botón para verificar tu correo electrónico.');
+});
+
+it('traduce todos los mensajes del framework (detecta claves nuevas al actualizar Laravel)', function (string $archivo) {
+    $plano = function (array $mensajes, string $prefijo = '') use (&$plano): array {
+        $claves = [];
+        foreach ($mensajes as $clave => $valor) {
+            $claves = [...$claves, ...(is_array($valor) ? $plano($valor, "{$prefijo}{$clave}.") : ["{$prefijo}{$clave}"])];
+        }
+
+        return $claves;
+    };
+
+    $ingles = $plano(require base_path("vendor/laravel/framework/src/Illuminate/Translation/lang/en/{$archivo}.php"));
+    $espanol = $plano(require lang_path("es/{$archivo}.php"));
+
+    // "custom.attribute-name.rule-name" es solo el ejemplo del archivo en inglés.
+    expect(array_values(array_diff($ingles, $espanol, ['custom.attribute-name.rule-name'])))->toBe([]);
+})->with(['validation', 'auth', 'passwords', 'pagination']);
