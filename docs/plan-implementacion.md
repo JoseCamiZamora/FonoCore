@@ -267,9 +267,9 @@ Unas 188 horas a 20 h/semana con el agente de Claude y tu rol como arquitecto; s
 
 **Definición de terminado para cualquier fase:** pruebas Pest en verde contra PostgreSQL, Larastan sin errores, Pint aplicado y revisado por la profesional cuando toca algo clínico. Desde F5.5, además, desplegado en staging.
 
-### Prompts para el agente (RAFA)
+### Prompts para el agente
 
-Guardar en `prompts/` del repositorio, uno por entrega, en este orden:
+Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entrega, en este orden. Formato y plantilla en `prompts/README.md`:
 
 | Prompt | Contenido |
 | --- | --- |

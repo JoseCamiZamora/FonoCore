@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Proyecto:** FonoCore, piloto de Historia Clínica (HC) de Fonoaudiología Ocupacional: Registro, Agenda/HC de Tamiz y Voz, Reportes PDF y Portal de Empresa.
 - **Stack:** PHP 8.4+, **Laravel 13**, **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360). El despliegue a Laravel Cloud es la fase **F5.5**; hasta entonces todo se prueba en local.
 - **Interfaz:** aplicación Laravel monolítica con **Blade + Livewire + Alpine.js + Tailwind** (Vite). **No hay API ni frontend separado:** no crear `routes/api.php`, no instalar Sanctum/Passport, no usar Vue/React/Inertia. Todas las rutas van en `routes/web.php`.
-- **Flujo de trabajo:** desarrollo incremental por prompts RAFA (`HC-F0-01` hasta `HC-F5-02`, en `prompts/`), una tarea a la vez.
+- **Flujo de trabajo:** desarrollo incremental por prompts (`prompts/HC-F0-01.md` en adelante; ver `prompts/README.md`), una tarea a la vez: un prompt, una rama `feature/*` desde `develop` y un PR.
 - **Documentos de referencia:**
   - `docs/plan-implementacion.md`: arquitectura, modelo de datos, fases y riesgos. Es la fuente de verdad técnica.
   - `docs/analisis-referencia-simeon.md`: campos y secciones de Tamiz y Voz observados en SIMEON. Es la fuente para escribir las plantillas.
