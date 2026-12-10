@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 1. Stack y contexto
 
 - **Proyecto:** FonoCore, piloto de Historia Clínica (HC) de Fonoaudiología Ocupacional: Registro, Agenda/HC de Tamiz y Voz, Reportes PDF y Portal de Empresa.
-- **Stack:** PHP 8.4+, Laravel (versión estable), **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360). El despliegue a Laravel Cloud es la fase **F5.5**; hasta entonces todo se prueba en local.
+- **Stack:** PHP 8.4+, **Laravel 13**, **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360). El despliegue a Laravel Cloud es la fase **F5.5**; hasta entonces todo se prueba en local.
 - **Interfaz:** aplicación Laravel monolítica con **Blade + Livewire + Alpine.js + Tailwind** (Vite). **No hay API ni frontend separado:** no crear `routes/api.php`, no instalar Sanctum/Passport, no usar Vue/React/Inertia. Todas las rutas van en `routes/web.php`.
 - **Flujo de trabajo:** desarrollo incremental por prompts RAFA (`HC-F0-01` hasta `HC-F5-02`, en `prompts/`), una tarea a la vez.
 - **Documentos de referencia:**
@@ -100,7 +100,9 @@ Comandos previstos que aún no existen (se agregan en su fase): `php artisan pla
 
 ## 6.1 Notas del starter kit
 
-- La base es el starter kit oficial de Livewire (Laravel 12, **Livewire 4**, Volt, Flux gratuito). `config/livewire.php` fija `component_layout` en `components.layouts.app`, porque el valor por defecto de Livewire 4 (`layouts::app`) no existe en el kit.
+- La base es el starter kit oficial de Livewire (Laravel 12, **Livewire 4**, Volt, Flux gratuito), migrado a **Laravel 13** con Pest 5 y PHPUnit 13 el 10 de diciembre de 2026 (Laravel 12 deja de recibir parches de seguridad en febrero de 2027).
+- `composer.json` ignora dos avisos de seguridad (`config.policy.advisories.ignore-id`) porque Packagist publicó mal sus rangos y bloqueaba todo Laravel 13; la razón y el rango real están junto a cada ID. No agregar más excepciones sin verificar el aviso en GitHub, y quitarlas cuando Packagist corrija los datos. `composer audit` debe quedar limpio.
+- `tests/Feature/IdiomaEspanolTest.php` compara `lang/es/*.php` con los mensajes del framework: si una actualización de Laravel agrega o cambia textos, falla hasta traducirlos. `config/livewire.php` fija `component_layout` en `components.layouts.app`, porque el valor por defecto de Livewire 4 (`layouts::app`) no existe en el kit.
 - Las vistas del kit (login, recuperación de contraseña, ajustes) ya están en español, pero conservan el estilo del kit; se reemplazan por el diseño aprobado al construir cada módulo. Los textos de pantalla van escritos en español directamente en las vistas; los mensajes del framework (validación, autenticación, correos, páginas de error, spatie) se traducen en `lang/es/*.php` y `lang/es.json`.
 
 ## 7. Reglas de código para el agente
