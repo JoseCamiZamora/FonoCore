@@ -3,16 +3,34 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Area;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
+use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable // implements MustVerifyEmail
+class User extends Authenticatable implements Auditable // , MustVerifyEmail
 {
+    use AuditableTrait;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    use HasRoles;
+
+    /**
+     * Atributos que nunca se copian a la tabla auditoria.
+     *
+     * @var list<string>
+     */
+    protected $auditExclude = [
+        'password',
+        'remember_token',
+    ];
 
     /**
      * The attributes that are mass assignable.
@@ -46,6 +64,22 @@ class User extends Authenticatable // implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Área de la aplicación a la que entra el usuario según sus permisos, o null si no tiene ninguna.
+     */
+    public function area(): ?Area
+    {
+        return Area::paraUsuario($this);
+    }
+
+    /**
+     * Nombre de la ruta de inicio del usuario; sin área, sus ajustes de cuenta.
+     */
+    public function rutaDeInicio(): string
+    {
+        return $this->area()?->rutaInicio() ?? 'settings.profile';
     }
 
     /**

@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 1. Stack y contexto
 
 - **Proyecto:** FonoCore, piloto de Historia Clínica (HC) de Fonoaudiología Ocupacional: Registro, Agenda/HC de Tamiz y Voz, Reportes PDF y Portal de Empresa.
-- **Stack:** PHP 8.4+, Laravel (versión estable), **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360).
+- **Stack:** PHP 8.4+, Laravel (versión estable), **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360). El despliegue a Laravel Cloud es la fase **F5.5**; hasta entonces todo se prueba en local.
 - **Interfaz:** aplicación Laravel monolítica con **Blade + Livewire + Alpine.js + Tailwind** (Vite). **No hay API ni frontend separado:** no crear `routes/api.php`, no instalar Sanctum/Passport, no usar Vue/React/Inertia. Todas las rutas van en `routes/web.php`.
 - **Flujo de trabajo:** desarrollo incremental por prompts RAFA (`HC-F0-01` hasta `HC-F5-02`, en `prompts/`), una tarea a la vez.
 - **Documentos de referencia:**
@@ -21,7 +21,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 3. **Herencia de datos comunes:** el encabezado de la orden, la identificación del paciente y la información laboral viven en `pacientes` y `ordenes`. Los exámenes los heredan. No duplicar formularios ni columnas en cada examen.
 4. **Reserva legal de la HC:** se rige por la Res. 1843 de 2025 (evaluaciones ocupacionales), la Res. 1995 de 1999 (historia clínica) y la Ley 1581 de 2012 (datos personales). El portal de empresa y el certificado laboral **NUNCA** exponen antecedentes, respuestas clínicas ni detalles de la HC; solo muestran el resultado (normal/anormal), las restricciones y las recomendaciones. La HC completa es solo para el trabajador y el archivo.
 5. **Auditoría obligatoria:** toda creación, edición, cambio de estado o cierre queda en la tabla `auditoria` (quién, qué, cuándo, valor anterior y nuevo), mediante `owen-it/laravel-auditing` configurado con esa tabla.
-6. **Control de roles estricto:** validar siempre los permisos de `Administrador`, `Profesional`, `Recepción` y `Empresa` con `spatie/laravel-permission` y Policies. Recepción registra y agenda, pero no abre la HC clínica. Una empresa solo ve sus propios certificados (global scope por `empresa_id` + Policy + test que lo verifica).
+6. **Control de roles estricto:** cuatro roles (`App\Enums\Rol`), con su matriz de permisos en `Rol::permisos()` y aplicada por `RolesYPermisosSeeder`:
+   - **Super admin** (`super_admin`): usuarios, catálogos y auditoría. **No ve contenido clínico** de la HC.
+   - **Registrador** (`registrador`): registra paciente, empresa, orden y consentimiento, y agenda las citas. No es la doctora y no abre la HC.
+   - **Doctora / profesional** (`profesional`): la única que ve, diligencia y cierra la HC.
+   - **Empresa** (`empresa`): busca a sus trabajadores por cédula y descarga solo sus certificados (global scope por `empresa_id` + Policy + prueba que lo verifica).
+
+   Se autoriza siempre por **permiso** (`App\Enums\Permiso`, Policies o middleware `permission:`), nunca preguntando por el nombre del rol. No hay registro público: los usuarios los crea el Super admin.
+
+   **Policies** (`app/Policies`): **todo modelo nuevo nace con su Policy** (`tests/Feature/Autorizacion/PoliciesTest.php` falla si falta o si algo pregunta por el rol con `hasRole`, `role:` o `@role`). Las Policies no usan el enum `Rol`. No se agrega `Gate::before` que conceda todo al Super admin. Los catálogos comparten `CatalogoPolicy`, registrada sobre la clase base `Catalogo` en `AppServiceProvider`. Usuarios, códigos de catálogo y auditoría nunca se borran (los usuarios se desactivarán desde `/admin`).
 7. **Cálculos clínicos:** el sistema calcula PTA, SAL, ELI, Larsen, la sugerencia GATISST, la comparación contra la audiometría base (CUAT/CUAP ≥ 15 dB) y el VHI-10 (0–40, ítems 1–10), pero **la profesional siempre confirma o ajusta**, y se registra si cambió la sugerencia (`sugerencias_clinicas`). Ningún punto de corte clínico va quemado en el código: todos son parametrizables (`config/clinico.php` o tabla de parámetros).
 
 ## 3. Arquitectura de la aplicación
@@ -33,7 +41,7 @@ Capas (ver `docs/plan-implementacion.md` §3):
 - **Dominio** (`app/Domain/{Audiometria,Voz,Plantillas}`): PHP puro, sin Eloquent ni peticiones. Aquí van los cálculos clínicos, probados con casos reales anonimizados en `tests/Fixtures/`.
 - **Estados:** el enum `EstadoExamen` define las transiciones permitidas (`puedeTransicionarA()`).
 - **Motor de plantillas:** las plantillas se escriben en JSON en `plantillas/{examen}/v{n}.json` y se publican con `php artisan plantillas:publicar`. Los campos simples los pinta el formulario genérico; las secciones complejas son widgets Livewire (`TablaUmbrales`, `Vhi10`, `FilasDinamicas`, `Diagnostico`, `CatalogoSeleccion`). Las reglas de validación se generan desde la plantilla en dos niveles: borrador (nunca bloquea) y cierre (exige obligatorios).
-- **Audiograma:** un solo componente Blade, `resources/views/components/audiograma.blade.php`, que genera SVG en el servidor. Se usa en la pantalla y en el PDF. No agregar librerías de gráficas en JS.
+- **Audiograma:** un solo componente Blade, `<x-audiograma>` (`app/View/Components/Audiograma.php` + `resources/views/components/audiograma.blade.php`), que genera SVG en el servidor. Se usa en la pantalla y en el PDF. No agregar librerías de gráficas en JS. **En el PDF va como `<img>` con data-URI dentro de una caja de alto fijo:** dompdf no dibuja `<svg>` en línea (resultado del spike de F0).
 - **PDF:** `barryvdh/laravel-dompdf` con vistas en `resources/views/pdf/`. El PDF se genera en cola al cerrar, se guarda en disco privado con hash SHA-256 y no se regenera en cada descarga.
 - **Archivos** (fotos, firmas, PDF): siempre en disco privado, servidos por ruta protegida con Policy.
 
@@ -69,7 +77,18 @@ php artisan test --filter=EntornoTest    # una prueba o clase
 ./vendor/bin/pint                        # formato (el CI corre pint --test)
 ```
 
-Comandos previstos que aún no existen (se agregan en su fase): `php artisan plantillas:publicar` (F3), `./vendor/bin/phpstan analyse` (Larastan) y `php artisan migrate --seed` con catálogos (F0).
+```bash
+php artisan db:seed                      # roles/permisos y catálogos base (idempotente; en local/testing también datos de ejemplo)
+php artisan fonocore:crear-super-admin   # primer usuario de cada entorno (pide los datos en consola)
+php artisan catalogos:importar cie10 ruta.csv --fuente="..." --version-fuente="..." [--desactivar-ausentes] [--simular]
+```
+
+```bash
+./vendor/bin/phpstan analyse --memory-limit=1G   # Larastan nivel 6 (phpstan.neon); el CI lo exige sin errores
+php artisan fonocore:spike-pdf           # PDF de prueba del audiograma (datos sintéticos) en storage/app/private/spikes
+```
+
+Comandos previstos que aún no existen (se agregan en su fase): `php artisan plantillas:publicar` (F3).
 
 - Las pruebas usan **siempre** `fonocore_test` (forzado en `phpunit.xml`). `tests/TestCase.php::createApplication()` aborta si la base no es PostgreSQL o no termina en `_test`. No quitar esa guarda.
 - `tests/Feature/EntornoTest.php` fija PostgreSQL 16+, `America/Bogota`, idioma `es` y columnas `timestamptz`. Si falla, se corrige la configuración, no la prueba.
@@ -78,14 +97,14 @@ Comandos previstos que aún no existen (se agregan en su fase): `php artisan pla
 ## 6.1 Notas del starter kit
 
 - La base es el starter kit oficial de Livewire (Laravel 12, **Livewire 4**, Volt, Flux gratuito). `config/livewire.php` fija `component_layout` en `components.layouts.app`, porque el valor por defecto de Livewire 4 (`layouts::app`) no existe en el kit.
-- Las vistas del kit (login, ajustes) aún están en inglés y con el estilo del kit; se reemplazan por el diseño aprobado al construir cada módulo.
+- Las vistas del kit (login, recuperación de contraseña, ajustes) ya están en español, pero conservan el estilo del kit; se reemplazan por el diseño aprobado al construir cada módulo. Los textos de pantalla van escritos en español directamente en las vistas; los mensajes del framework (validación, autenticación, correos, páginas de error, spatie) se traducen en `lang/es/*.php` y `lang/es.json`.
 
 ## 7. Reglas de código para el agente
 
 - Ejecuta **solo el prompt actual**. No adelantes módulos de fases posteriores ni agregues alcance fuera del piloto (sin RIPS, facturación, estadísticas, extramural/telesalud ni audiometría ósea/logoaudiometría, aunque `audiometria_umbrales` deje lista la columna `via`).
 - No modifiques migraciones ya ejecutadas ni esquemas base sin que se indique explícitamente: crea una migración nueva.
 - Validación: en Livewire usa **Form Objects** (`Livewire\Form`) o las reglas generadas desde la plantilla; usa **Form Requests** solo en controladores tradicionales (descargas, exportaciones).
-- Roles con Policies + middleware de rol en los grupos de rutas (`/`, `/admin`, `/portal`).
+- Autorización con Policies + middleware de permiso por área en los grupos de rutas (`/`, `/admin`, `/portal`; ver `App\Enums\Area`).
 - Usa **transacciones de BD** al crear órdenes con sus exámenes y citas, al cerrar exámenes y al cambiar la audiometría base.
 - Código limpio, con nombres en español para el dominio clínico.
 - Definición de terminado: pruebas Pest en verde, Larastan sin errores y Pint aplicado. Si toca algo clínico, debe estar cubierto con casos de `tests/Fixtures/`.

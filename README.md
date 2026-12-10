@@ -35,10 +35,13 @@ php artisan key:generate
 # 3. Base de datos (crea "fonocore" y "fonocore_test")
 docker compose up -d --wait
 
-# 4. Esquema
-php artisan migrate
+# 4. Esquema, roles y catálogos base (en local también carga catálogos de ejemplo)
+php artisan migrate --seed
 
-# 5. Compilar assets y levantar todo (servidor, cola, logs y Vite)
+# 5. Primer usuario (no hay registro público)
+php artisan fonocore:crear-super-admin
+
+# 6. Compilar assets y levantar todo (servidor, cola, logs y Vite)
 npm run build
 composer run dev
 ```
