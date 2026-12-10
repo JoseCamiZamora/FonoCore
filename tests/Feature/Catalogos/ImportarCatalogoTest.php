@@ -91,7 +91,7 @@ it('en modo simulación no guarda nada', function () {
 });
 
 it('lee archivos en Windows-1252 separados por punto y coma', function () {
-    $contenido = mb_convert_encoding("codigo;nombre;nit\nXEPS01;Salud Única;900123456\n", 'Windows-1252', 'UTF-8');
+    $contenido = mb_convert_encoding("codigo;nombre;nit;regimen;codigos_alternos;codigos_movilidad\nXEPS01;Salud Única;900123456;contributivo;;\n", 'Windows-1252', 'UTF-8');
 
     importar('eps', csvTemporal($contenido), ['--delimitador' => ';', '--codificacion' => 'windows-1252'])
         ->assertSuccessful();
@@ -150,6 +150,26 @@ describe('columnas propias de cada catálogo', function () {
         ))->expectsOutputToContain('3 error(es)')->assertFailed();
 
         expect(Cie11::count())->toBe(0);
+    });
+
+    it('importa las EPS con régimen y códigos de referencia', function () {
+        importar('eps', csvTemporal(
+            "codigo,nombre,nit,regimen,codigos_alternos,codigos_movilidad\n"
+            ."EPS037,NUEVA EPS,900156264,ambos,EPSS41,\"EPSS37, EPS041\"\n"
+            ."EAS016,EPM - EMPRESAS PUBLICAS DE MEDELLIN,890904996,contributivo,,\n"
+        ))->assertSuccessful();
+
+        expect(Eps::where('codigo', 'EPS037')->sole())
+            ->regimen->toBe('ambos')
+            ->codigos_alternos->toBe('EPSS41')
+            ->codigos_movilidad->toBe('EPSS37, EPS041')
+            ->and(Eps::where('codigo', 'EAS016')->sole()->codigos_alternos)->toBeNull();
+    });
+
+    it('rechaza un régimen desconocido', function () {
+        importar('eps', csvTemporal("codigo,nombre,nit,regimen,codigos_alternos,codigos_movilidad\nEPS037,NUEVA EPS,900156264,especial,,\n"))
+            ->expectsOutputToContain('valor inválido en "regimen"')
+            ->assertFailed();
     });
 
     it('enlaza cada denominación con su ocupación CUOC', function () {

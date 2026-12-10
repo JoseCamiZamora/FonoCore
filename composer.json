@@ -28,7 +28,8 @@
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^3.8",
         "pestphp/pest-plugin-laravel": "^3.2",
-        "phpunit/phpunit": "^11.5.3"
+        "phpunit/phpunit": "^11.5.3",
+        "smalot/pdfparser": "^2.15"
     },
     "autoload": {
         "psr-4": {

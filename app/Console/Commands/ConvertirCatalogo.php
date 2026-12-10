@@ -3,9 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Enums\CatalogoImportable;
-use App\Support\Catalogos\Convertidores\ConvertidorCie10Sispro;
 use App\Support\Catalogos\Convertidores\ConvertidorCie11;
 use App\Support\Catalogos\Convertidores\ConvertidorCuoc;
+use App\Support\Catalogos\Convertidores\ConvertidorEpsMinsalud;
+use App\Support\Catalogos\Convertidores\ConvertidorTablaSispro;
 use App\Support\Catalogos\ManifiestoCatalogos;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -22,7 +23,7 @@ use RuntimeException;
 class ConvertirCatalogo extends Command
 {
     protected $signature = 'catalogos:convertir
-        {fuente-oficial : cie10 (Excel de SISPRO), cie11 (zip de la OMS) o cuoc (Excel del DANE)}
+        {fuente-oficial : cie10, arl o afp (Excel de SISPRO), eps (PDF del Ministerio de Salud), cie11 (zip de la OMS) o cuoc (Excel del DANE)}
         {archivo : Ruta del archivo tal como lo publica la fuente}
         {--fuente= : Entidad y documento de origen, p. ej. "OMS - CIE-11 MMS en español"}
         {--version-fuente= : Versión o fecha de publicación, p. ej. "2026-01"}
@@ -30,19 +31,22 @@ class ConvertirCatalogo extends Command
         {--licencia= : Licencia o condiciones de uso de la fuente}
         {--destino= : Carpeta de salida (por defecto database/seeders/catalogos)}';
 
-    protected $description = 'Convierte un archivo oficial (CIE-10 de SISPRO, CIE-11 de la OMS, CUOC del DANE) en los CSV del seeder';
+    protected $description = 'Convierte un archivo oficial (CIE-10, ARL y AFP de SISPRO, EPS del Ministerio de Salud, CIE-11 de la OMS, CUOC del DANE) en los CSV del seeder';
 
     public function handle(): int
     {
         $convertidor = match ((string) $this->argument('fuente-oficial')) {
-            'cie10' => new ConvertidorCie10Sispro,
+            'cie10' => ConvertidorTablaSispro::cie10(),
+            'arl' => ConvertidorTablaSispro::arl(),
+            'afp' => ConvertidorTablaSispro::afp(),
+            'eps' => new ConvertidorEpsMinsalud,
             'cie11' => new ConvertidorCie11,
             'cuoc' => new ConvertidorCuoc,
             default => null,
         };
 
         if ($convertidor === null) {
-            $this->error('Fuente no válida. Opciones: cie10, cie11, cuoc.');
+            $this->error('Fuente no válida. Opciones: cie10, cie11, cuoc, eps, arl, afp.');
 
             return self::FAILURE;
         }

@@ -1,8 +1,9 @@
 <?php
 
-use App\Support\Catalogos\Convertidores\ConvertidorCie10Sispro;
 use App\Support\Catalogos\Convertidores\ConvertidorCie11;
 use App\Support\Catalogos\Convertidores\ConvertidorCuoc;
+use App\Support\Catalogos\Convertidores\ConvertidorEpsMinsalud;
+use App\Support\Catalogos\Convertidores\ConvertidorTablaSispro;
 use App\Support\Catalogos\LectorXlsx;
 
 /*
@@ -138,9 +139,9 @@ describe('CUOC (DANE)', function () {
     })->throws(RuntimeException::class, 'no se reconoce el código');
 });
 
-describe('CIE-10 (SISPRO)', function () {
+describe('tablas de referencia de SISPRO', function () {
     it('toma código y nombre de los códigos habilitados', function () {
-        $filas = (new ConvertidorCie10Sispro)->desdeHoja(...hojaSispro([
+        $filas = ConvertidorTablaSispro::cie10()->desdeHoja(...hojaSispro([
             ['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'],
             ['CIE10', 'H833', 'EFECTOS DEL RUIDO SOBRE EL OIDO INTERNO', 'OTROS TRASTORNOS DEL OIDO INTERNO', 'SI'],
             ['CIE10', 'R490', 'DISFONIA', 'ALTERACIONES DE LA VOZ', 'SI'],
@@ -154,11 +155,79 @@ describe('CIE-10 (SISPRO)', function () {
     });
 
     it('rechaza otra tabla de referencia de SISPRO', function () {
-        (new ConvertidorCie10Sispro)->desdeHoja(...hojaSispro([
+        ConvertidorTablaSispro::cie10()->desdeHoja(...hojaSispro([
             ['Tabla', 'Codigo', 'Nombre', 'Habilitado'],
             ['CUPSRips', '890201', 'CONSULTA', 'SI'],
         ]));
     })->throws(RuntimeException::class, 'no es la tabla de referencia CIE10');
+    it('toma la razón social como nombre de ARL y AFP, sin NIT', function () {
+        $filas = ConvertidorTablaSispro::arl()->desdeHoja(...hojaSispro([
+            ['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'],
+            ['ARL', '14-23', 'POSITIVA', 'POSITIVA COMPAÑIA DE SEGUROS', 'SI'],
+        ]));
+
+        expect($filas)->toBe([['codigo' => '14-23', 'nombre' => 'POSITIVA COMPAÑIA DE SEGUROS']]);
+    });
+
+    it('no confunde la tabla AFP con la ARL', function () {
+        ConvertidorTablaSispro::afp()->desdeHoja(...hojaSispro([
+            ['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'],
+            ['ARL', '14-23', 'POSITIVA', 'POSITIVA COMPAÑIA DE SEGUROS', 'SI'],
+        ]));
+    })->throws(RuntimeException::class, 'no es la tabla de referencia AFP');
+});
+
+describe('EPS vigentes (Ministerio de Salud)', function () {
+    /** Texto como sale del PDF del 5 de junio de 2025: filas partidas en varias líneas. */
+    $texto = <<<'TXT'
+        Título: EPS VIGENTES DEL REGIMEN CONTRIBUTIVO Y SUBSIDIADO – SGSSS
+        No. ENTIDAD
+        CÓDIGO
+        CÓDIGO_MOVILIDAD NIT
+        RÉGIMEN
+        1 COOSALUD EPS-S
+        ESS024 - EPS042
+        ESSC24 - EPSS42
+        900226715 AMBOS REGÍMENES
+        2 EPM - EMPRESAS PUBLICAS DE MEDELLIN
+        EAS016
+        N/A
+        890904996 CONTRIBUTIVO
+        3
+        FONDO DE PASIVO SOCIAL DE FERROCARRILES
+        NACIONALES DE COLOMBIA EAS027
+        N/A
+        800112806 CONTRIBUTIVO
+        4 ASMET  SALUD
+        ESS062
+        ESSC62
+        900935126 SUBSIDIADO
+        TXT;
+
+    it('deja una fila por entidad: primer código principal y el resto como referencia', function () use ($texto) {
+        $filas = (new ConvertidorEpsMinsalud)->desdeTexto($texto);
+
+        expect($filas)->toHaveCount(4)
+            ->and($filas[0])->toBe([
+                'codigo' => 'ESS024',
+                'nombre' => 'COOSALUD EPS-S',
+                'nit' => '900226715',
+                'regimen' => 'ambos',
+                'codigos_alternos' => 'EPS042',
+                'codigos_movilidad' => 'ESSC24, EPSS42',
+            ])
+            ->and($filas[1])->toMatchArray(['codigo' => 'EAS016', 'nombre' => 'EPM - EMPRESAS PUBLICAS DE MEDELLIN', 'codigos_movilidad' => ''])
+            ->and($filas[2])->toMatchArray(['codigo' => 'EAS027', 'nombre' => 'FONDO DE PASIVO SOCIAL DE FERROCARRILES NACIONALES DE COLOMBIA'])
+            ->and($filas[3])->toMatchArray(['codigo' => 'ESS062', 'nombre' => 'ASMET SALUD', 'regimen' => 'subsidiado']);
+    });
+
+    it('detecta filas que no se pudieron leer', function () use ($texto) {
+        (new ConvertidorEpsMinsalud)->desdeTexto(str_replace('900226715', '9002267', $texto));
+    })->throws(RuntimeException::class, 'Se esperaba la fila 2 del listado y se leyó la 3');
+
+    it('rechaza un texto que no es el listado', function () {
+        (new ConvertidorEpsMinsalud)->desdeTexto('Otro documento');
+    })->throws(RuntimeException::class, 'encabezado del listado de EPS');
 });
 
 it('lee hojas de Excel con y sin prefijo de namespace', function () {

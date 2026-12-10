@@ -50,6 +50,7 @@ enum CatalogoImportable: string
      * - capitulo: dos dígitos.
      * - es_hoja, es_residual: true/false.
      * - ocupacion: código CUOC ya importado al que pertenece la denominación.
+     * - regimen: contributivo, subsidiado o ambos; codigos_alternos y codigos_movilidad: pueden ir vacíos.
      *
      * @return list<string>
      */
@@ -58,6 +59,7 @@ enum CatalogoImportable: string
         return match ($this) {
             self::Cie11 => ['uri', 'capitulo', 'es_hoja', 'es_residual'],
             self::CuocDenominaciones => ['ocupacion'],
+            self::Eps => ['regimen', 'codigos_alternos', 'codigos_movilidad'],
             default => [],
         };
     }

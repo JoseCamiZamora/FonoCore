@@ -2,12 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Models\Catalogos\Afp;
-use App\Models\Catalogos\Arl;
 use App\Models\Catalogos\CatalogoOficial;
 use App\Models\Catalogos\Cie10;
 use App\Models\Catalogos\Cuoc;
-use App\Models\Catalogos\Eps;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -15,8 +12,6 @@ use RuntimeException;
  * SOLO DESARROLLO Y PRUEBAS. Unos pocos registros para pruebas rápidas, sin cargar los catálogos completos.
  * - CIE-10 y CUOC: códigos reales, relevantes para fonoaudiología ocupacional. En local los catálogos
  *   oficiales (CatalogosOficialesSeeder) ya traen estos códigos, así que aquí no se tocan.
- * - EPS, ARL y AFP: entidades FICTICIAS (código con prefijo X), para no inventar datos de entidades reales,
- *   hasta tener una fuente oficial de esos catálogos.
  * Todos quedan con fuente = "ejemplo-desarrollo"; una importación oficial con --desactivar-ausentes los inactiva.
  */
 class CatalogosEjemploSeeder extends Seeder
@@ -43,12 +38,6 @@ class CatalogosEjemploSeeder extends Seeder
             ['codigo' => '71120', 'nombre' => 'Albañiles y oficiales de construcción'],
         ]);
 
-        foreach ([Eps::class => 'EPS', Arl::class => 'ARL', Afp::class => 'AFP'] as $modelo => $sigla) {
-            $this->sembrar($modelo, [
-                ['codigo' => "X{$sigla}01", 'nombre' => "{$sigla} de ejemplo uno"],
-                ['codigo' => "X{$sigla}02", 'nombre' => "{$sigla} de ejemplo dos"],
-            ]);
-        }
     }
 
     /**
