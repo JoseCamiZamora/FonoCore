@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
             CatalogosOficialesSeeder::class,
         ]);
 
-        // Solo en local y pruebas: datos de ejemplo (EPS, ARL y AFP ficticias mientras no haya fuente oficial).
+        // Solo en local y pruebas: datos de ejemplo (EPS ficticias mientras no haya fuente oficial).
         if (app()->environment(['local', 'testing'])) {
             $this->call(CatalogosEjemploSeeder::class);
         }

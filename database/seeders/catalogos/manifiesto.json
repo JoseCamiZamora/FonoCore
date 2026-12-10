@@ -59,6 +59,36 @@
                 "sha256": "5d8bf591bdf807ab4b84bedb4f0ebde665bb2f43412971ec1d1858704489eb96"
             },
             "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "arl",
+            "archivo": "arl.csv",
+            "registros": 10,
+            "sha256": "7076ac52166574eea9d085199749814bbf13b48cd4631e2f2d197a1efe0534ef",
+            "fuente": "MinSalud - SISPRO, tabla de referencia ARL",
+            "version_fuente": "2023-01-20",
+            "url": "https://web.sispro.gov.co/WebPublico/Consultas/ConsultarDetalleReferenciaBasica.aspx?Code=ARL",
+            "licencia": "Información pública del Ministerio de Salud y Protección Social",
+            "origen": {
+                "archivo": "TablaReferencia_ARL__1.xlsx",
+                "sha256": "265e93953585b9ed0143bc07361b26c296a14d9d292a20a48eccd6c24c759fbc"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "afp",
+            "archivo": "afp.csv",
+            "registros": 16,
+            "sha256": "8ab9f26f4422254acecd2571019ec1cb57222d3e2143c029dda12812b1b5d9e4",
+            "fuente": "MinSalud - SISPRO, tabla de referencia AFP",
+            "version_fuente": "2016-11-21",
+            "url": "https://web.sispro.gov.co/WebPublico/Consultas/ConsultarDetalleReferenciaBasica.aspx?Code=AFP",
+            "licencia": "Información pública del Ministerio de Salud y Protección Social",
+            "origen": {
+                "archivo": "TablaReferencia_AFP__1.xlsx",
+                "sha256": "4cccfa39c85e427f82b5dcc49c4528876c1e1e8e7c326f13ca5844bab6202ea2"
+            },
+            "convertido_en": "2026-12-10"
         }
     ]
 }

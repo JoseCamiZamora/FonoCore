@@ -1,8 +1,8 @@
 <?php
 
-use App\Support\Catalogos\Convertidores\ConvertidorCie10Sispro;
 use App\Support\Catalogos\Convertidores\ConvertidorCie11;
 use App\Support\Catalogos\Convertidores\ConvertidorCuoc;
+use App\Support\Catalogos\Convertidores\ConvertidorTablaSispro;
 use App\Support\Catalogos\LectorXlsx;
 
 /*
@@ -138,9 +138,9 @@ describe('CUOC (DANE)', function () {
     })->throws(RuntimeException::class, 'no se reconoce el código');
 });
 
-describe('CIE-10 (SISPRO)', function () {
+describe('tablas de referencia de SISPRO', function () {
     it('toma código y nombre de los códigos habilitados', function () {
-        $filas = (new ConvertidorCie10Sispro)->desdeHoja(...hojaSispro([
+        $filas = ConvertidorTablaSispro::cie10()->desdeHoja(...hojaSispro([
             ['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'],
             ['CIE10', 'H833', 'EFECTOS DEL RUIDO SOBRE EL OIDO INTERNO', 'OTROS TRASTORNOS DEL OIDO INTERNO', 'SI'],
             ['CIE10', 'R490', 'DISFONIA', 'ALTERACIONES DE LA VOZ', 'SI'],
@@ -154,11 +154,26 @@ describe('CIE-10 (SISPRO)', function () {
     });
 
     it('rechaza otra tabla de referencia de SISPRO', function () {
-        (new ConvertidorCie10Sispro)->desdeHoja(...hojaSispro([
+        ConvertidorTablaSispro::cie10()->desdeHoja(...hojaSispro([
             ['Tabla', 'Codigo', 'Nombre', 'Habilitado'],
             ['CUPSRips', '890201', 'CONSULTA', 'SI'],
         ]));
     })->throws(RuntimeException::class, 'no es la tabla de referencia CIE10');
+    it('toma la razón social como nombre de ARL y AFP, sin NIT', function () {
+        $filas = ConvertidorTablaSispro::arl()->desdeHoja(...hojaSispro([
+            ['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'],
+            ['ARL', '14-23', 'POSITIVA', 'POSITIVA COMPAÑIA DE SEGUROS', 'SI'],
+        ]));
+
+        expect($filas)->toBe([['codigo' => '14-23', 'nombre' => 'POSITIVA COMPAÑIA DE SEGUROS']]);
+    });
+
+    it('no confunde la tabla AFP con la ARL', function () {
+        ConvertidorTablaSispro::afp()->desdeHoja(...hojaSispro([
+            ['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'],
+            ['ARL', '14-23', 'POSITIVA', 'POSITIVA COMPAÑIA DE SEGUROS', 'SI'],
+        ]));
+    })->throws(RuntimeException::class, 'no es la tabla de referencia AFP');
 });
 
 it('lee hojas de Excel con y sin prefijo de namespace', function () {
