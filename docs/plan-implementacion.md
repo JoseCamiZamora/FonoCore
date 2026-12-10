@@ -100,13 +100,14 @@ Todo vive en `routes/web.php`, con sesión y CSRF de Laravel:
 | Grupo | Prefijo | Roles | Contenido |
 | --- | --- | --- | --- |
 | Interno | `/` | Registrador, Doctora | Registro, agenda, pendientes, buscador, HC (solo Doctora), reportes |
-| Administración | `/admin` | Super admin | Usuarios, equipos, catálogos editables, publicación de plantillas |
+| Administración | `/admin` | Super admin | Configuración: usuarios, profesionales, empresas, catálogos editables (activar/desactivar y ver inactivos), equipos, publicación de plantillas |
 | Portal | `/portal` | Empresa | Solo certificados de sus trabajadores |
-| Archivos | `/archivos/{...}` | Según Policy | Descarga de PDF, fotos y firmas desde disco privado |
+| Archivos | `/archivos/{...}` | Según Policy | Descarga de PDF, fotos, firmas y certificados de discapacidad desde disco privado |
 
-- El Registrador registra y agenda, pero **no abre la HC clínica** (Policy `ExamenPolicy::verClinico`). El Super admin tampoco: solo administra usuarios, catálogos y auditoría.
+- El Registrador registra y agenda, pero **no abre la HC clínica** (Policy `ExamenPolicy::verClinico`). El Super admin tampoco: solo administra la configuración y consulta la auditoría.
+- Un usuario puede tener **varios roles** y recibe la suma de sus permisos: una Doctora puede tener también el rol Super admin si se requiere (decisión del 10 dic 2026). Se sigue autorizando por permiso, sin `Gate::before`.
 - El usuario Empresa busca a sus trabajadores **por cédula** y descarga sus certificados.
-- El usuario Empresa tiene `empresa_id`; un *global scope* en sus consultas y la `CertificadoPolicy` garantizan que solo vea lo suyo. Se prueba con un test que intenta leer el certificado de otra empresa.
+- El usuario Empresa tiene `empresa_id`; un *global scope* en sus consultas y la `CertificadoPolicy` garantizan que solo vea lo suyo. Se prueba con un test que intenta leer el certificado de otra empresa. El certificado de una orden lo ve la **empresa convenio** de esa orden (la que pidió y pagó el examen; en una temporal es el empleador legal), **nunca** la empresa actual del paciente: si el trabajador cambia de empleo, la empresa nueva no ve los certificados de la anterior.
 - **Policies base (F0):** `UserPolicy` (usuarios), `CatalogoPolicy` (una sola, registrada sobre la clase base `Catalogo`) y `AuditoriaPolicy`. Usuarios, códigos de catálogo y registros de auditoría nunca se borran. No hay `Gate::before` que conceda todo al Super admin.
 - **Cada modelo nace con su Policy:** `tests/Feature/Autorizacion/PoliciesTest.php` falla si un modelo de `app/Models` no tiene Policy, o si algún código pregunta por el nombre del rol. Las Policies de `Paciente`, `Orden`, `Examen` (`verClinico`) y `Certificado` se crean en F1, F3 y F5, junto con sus modelos.
 
@@ -197,13 +198,15 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 
 | Tabla | Contenido principal | Relación |
 | --- | --- | --- |
-| `pacientes` | Tipo y número de documento (único), identificación completa, foto, EPS/ARL/AFP | 1 : N órdenes |
-| `empresas` | NIT, razón social, actividad económica, contacto | Convenio y usuaria por orden |
-| `ordenes` | Consecutivo, fecha, tipo de evaluación, énfasis, modalidad, cargo, descripción, área, turno, rango salarial, fuente de exposición, `empresa_convenio_id`, `empresa_usuaria_id` | 1 : N exámenes |
+| `pacientes` | Tipo y número de documento (único), identificación completa (ver §4.2), foto, EPS/ARL/AFP, certificado de discapacidad (archivo), `empresa_id` (empresa actual, `NULL` si es independiente) y `es_independiente`, `registro_completo` | 1 : N órdenes |
+| `empresas` | Razón social, NIT (único), representante legal, teléfono, dirección, `activo` | Empresa actual del paciente; convenio y usuaria por orden |
+| `ordenes` | Consecutivo, fecha, tipo de evaluación, énfasis, modalidad, cargo, descripción, área, turno, rango salarial, fuente de exposición, `empresa_convenio_id`, `empresa_usuaria_id` (igual a la convenio por defecto; ambas `NULL` si el trabajador es independiente), acompañante y responsable | 1 : N exámenes |
 | `tipos_examen` | Especialidad y examen (Tamiz, Voz) | 1 : N plantillas |
 | `plantillas_examen` | Clave, versión, definición JSON, publicada en | Inmutable |
-| `examenes` | Orden, tipo, plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, cerrado en, ruta y hash del PDF | Pertenece a orden |
-| `citas` | Examen, inicio, duración, profesional, estado de la cita | 1 : 1 examen |
+| `examenes` | Orden, tipo, plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
+| `profesionales` | `usuario_id` (único), registro profesional, especialidad, firma (archivo), `activo` | 1 : 1 usuario; N disponibilidades, citas y exámenes |
+| `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, parámetro) | La Doctora publica sus espacios; el Registrador agenda dentro de ellos |
+| `citas` | Profesional, inicio, duración, estado de la cita | 1 : N exámenes (Tamiz y Voz de una orden pueden ir en el mismo bloque) |
 | `audiometria_umbrales` | Examen, oído, vía, frecuencia, dB, masking, no respuesta | N por examen (lista para vía ósea) |
 | `audiometria_base` | Paciente, examen de referencia, vigente desde, reemplazada por | 1 vigente por paciente |
 | `vhi10_respuestas` | Examen, ítem 1–10, dominio, puntaje 0–4 | 10 por examen |
@@ -213,9 +216,9 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `consentimientos` | Orden, versión del texto, firma, fecha | Por orden |
 | `equipos` | Audiómetro, serie, fecha de calibración, vence en | N exámenes |
 | `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre |
-| `users` | Rol, firma, registro profesional, `empresa_id` (portal) | Roles vía spatie |
+| `users` | Credenciales, `activo`, `empresa_id` (solo usuarios del portal). Sin datos clínicos ni profesionales: esos van en `profesionales` | Roles vía spatie (uno o varios por usuario) |
 | `auditoria` | Tabla de `owen-it/laravel-auditing` (configurada con ese nombre) | Sobre todas las entidades |
-| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis` | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder` |
+| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`; desde F1 también tipos de documento, países, municipios (DIVIPOLA), sexo biológico, identidad de género, grupo étnico, estado civil y nivel educativo | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder`. Internos: `CatalogosBaseSeeder` |
 
 ### 4.1 Convenciones de PostgreSQL
 
@@ -227,17 +230,41 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 - Sin borrado en cascada sobre datos clínicos.
 - Extensión `unaccent` para buscar nombres sin tildes; consecutivo de órdenes con secuencia o `lockForUpdate`.
 
+### 4.2 Campos del paciente (decisión del 10 dic 2026)
+
+| Tipo | Campos |
+| --- | --- |
+| **Obligatorios** | Foto (cámara web o archivo); tipo y número de documento; nombres y apellidos; sexo biológico; nacionalidad; fecha de nacimiento (la edad se calcula en pantalla); ciudad (municipio DIVIPOLA), dirección y zona (urbana/rural); teléfono (al menos uno); EPS |
+| **Opcionales** | Identidad de género; grupo étnico; estado civil; composición familiar (texto); nivel educativo; ocupación (CUOC); correo; discapacidad (interruptor, "No" por defecto) y su certificado; ARL y AFP |
+| **Condicionales** | Acompañante y responsable: se guardan en la **orden**, porque cambian en cada atención. Obligatorios si el paciente es menor de edad (se calcula con la fecha de nacimiento) o si el Registrador marca que lo requiere (adulto mayor dependiente, por ejemplo) |
+| **Eliminados** | Hora de nacimiento, estrato, localidad y comuna |
+
+- **EPS:** lista oficial más una fila propia **"No recuerda"**, marcada como opción del sistema para que `catalogos:importar --desactivar-ausentes` no la desactive. **ARL y AFP** no llevan opciones extra: son opcionales y pueden quedar vacías.
+- **Vinculación laboral:** todo paciente tiene una empresa actual o queda marcado como **Independiente** (`CHECK` en la base: una de las dos cosas).
+- **Registro incompleto:** los pacientes que entran por la importación de Excel pueden llegar sin foto ni todos los obligatorios; quedan con `registro_completo = false` y se completan en la sede antes de abrirles una orden.
+- **Archivos:** la foto se comprime al subirla; la foto y el certificado de discapacidad van al disco privado y se sirven por ruta protegida.
+
+### 4.3 Activos, inactivos y conservación
+
+- **Nada se borra.** Catálogos, empresas, usuarios y profesionales tienen `activo` (booleano) y en `/admin` los botones Crear, Editar y Activar/Desactivar. Lo inactivo desaparece de los listados operativos y de los selectores; solo el Super admin lo ve y lo reactiva desde `/admin`.
+- Lo inactivo **sigue visible donde ya se usó**: una orden vieja muestra su EPS o su empresa aunque hoy estén inactivas. El filtro de activos se aplica en selectores y listados, no en las relaciones.
+- **Pacientes y órdenes no se desactivan.** Las órdenes cerradas, canceladas o incumplidas salen solas de las pantallas de trabajo (agenda y pendientes de 180 días) por su estado y fecha, y siguen en el buscador y en el historial del paciente; la Doctora las consulta cuando quiera.
+- La HC se conserva por lo menos 15 años desde la última atención (Res. 1995 de 1999, modificada por la Res. 839 de 2017; confirmar con el asesor). El espacio se controla comprimiendo las fotos y sin regenerar los PDF, no borrando ni desactivando.
+- **Observers de Laravel** solo para reglas que deben cumplirse siempre (no editar un examen cerrado, comprimir la foto). Los flujos (crear la orden con sus exámenes, cerrar un examen) van en Acciones.
+
 ## 5. Alcance del piloto
 
 ### Módulo 1. Registro
-- Paciente: búsqueda por documento antes de crear (sin duplicados), todos los campos de identificación, foto por cámara web (Alpine + `getUserMedia` → subida Livewire), edad calculada.
-- Empresas convenio y usuaria.
-- Orden: consecutivo, datos de evaluación e información laboral, exámenes solicitados (Tamiz, Voz o ambos) con su cita.
+- Empresas primero: razón social, NIT, representante legal, teléfono y dirección. Las crea el Registrador o el Super admin; desde el registro del paciente y de la orden se crean con un modal rápido sin salir del formulario.
+- Paciente: búsqueda por documento antes de crear (sin duplicados), campos de §4.2, foto por cámara web (Alpine + `getUserMedia` → subida Livewire), edad calculada, empresa actual o Independiente.
+- Orden: consecutivo, datos de evaluación e información laboral, empresa convenio (y usuaria si es otra), acompañante cuando aplique, exámenes solicitados (Tamiz, Voz o ambos) en estado Asignado y **sin cita**: la cita se pone después, dentro de la disponibilidad de la Doctora (Módulo 2).
 - Consentimiento y autorización de datos con texto versionado y firma en pantalla.
-- Importación CSV/Excel de pacientes con reporte de filas rechazadas.
+- Importación por Excel de pacientes de una empresa elegida antes de cargar, con reporte de filas rechazadas.
+- Configuración en `/admin`: usuarios (varios roles), profesionales, empresas y catálogos con activar/desactivar.
 
 ### Módulo 2. Agenda y captura de HC
-- Vista día/semana con tarjetas (hora, estado, examen, trabajador, No. orden, convenio); clic abre la HC.
+- Disponibilidad: la Doctora publica sus espacios (bloques de 40 min por defecto, parámetro); el Registrador ubica en ellos los exámenes Asignados de una orden. Nada se agenda automáticamente; Tamiz y Voz de la misma orden pueden ir en un solo bloque.
+- Vista día/semana con tarjetas (hora, estado, examen, trabajador, No. orden, convenio); clic abre la HC. Cada Doctora ve su agenda; la arquitectura admite varias profesionales.
 - Pendientes de 180 días (Asignados / En proceso / Incumplidos) y buscador con filtros; ambos con paginación y filtros en la URL (`#[Url]` de Livewire) para poder compartir el enlace.
 - Formularios Tamiz y Voz sobre el motor de plantillas, con todo lo descrito en 3.5.
 - Historial de cambios por examen (desde la auditoría).
@@ -251,19 +278,19 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 
 ## 6. Plan por fases
 
-Unas 188 horas a 20 h/semana con el agente de Claude y tu rol como arquitecto; salida a producción el **22 de febrero de 2027**. F1 dura dos semanas por las fiestas.
+Unas 194 horas a 20 h/semana con el agente de Claude y tu rol como arquitecto; salida a producción el **22 de febrero de 2027**. F1 dura dos semanas por las fiestas. *(10 dic 2026: F1 suma la configuración en `/admin` y F2 la disponibilidad de la Doctora; +6 h que salen de la holgura.)*
 
 | Fase | Entregables | Horas | Criterio de éxito |
 | --- | --- | --- | --- |
 | **F0 Fundaciones** | Proyecto Laravel + starter kit Livewire, PostgreSQL, roles y Policies base, auditoría, catálogos por seeder, layout en español, CLAUDE.md. **Spike**: PDF con dompdf de un audiograma SVG de prueba. *(Laravel Cloud pasó a F5.5, decisión del 10 dic 2026)* | 20 | Login por rol funciona, cada cambio queda auditado y el PDF de prueba se ve correcto en local |
-| **F1 Registro** | Pacientes (foto, sin duplicados), empresas, órdenes con exámenes y citas, consentimiento con firma, importación CSV | 30 | Registrar trabajador y orden con 2 exámenes en menos de 3 minutos |
-| **F2 Agenda** | Vista día/semana, estados y transiciones, pendientes 180 días, buscador, apertura de la HC | 20 | La agenda muestra las citas del día con estado correcto y abre el examen |
+| **F1 Registro** | Catálogos de registro, empresas, configuración en `/admin` (usuarios, profesionales, activar/desactivar), pacientes (foto, sin duplicados), órdenes con exámenes sin cita, consentimiento con firma, importación por Excel | 34 | Registrar trabajador y orden con 2 exámenes en menos de 3 minutos |
+| **F2 Agenda** | Disponibilidad de la Doctora y citas, vista día/semana, estados y transiciones, pendientes 180 días, buscador, apertura de la HC | 22 | La agenda muestra las citas del día con estado correcto y abre el examen |
 | **F3 Motor + Tamiz** | Motor de plantillas, `plantillas:publicar`, encabezado heredado, formulario genérico, widgets (umbrales, filas dinámicas, diagnóstico, catálogo), `<x-audiograma>`, clases de dominio de audiometría, base y CUAT/CUAP, guardado automático, cierre inmutable, notas aclaratorias | 42 | Los 10 casos reales pasan como pruebas automáticas con resultados idénticos a los de la profesional |
 | **F4 Voz** | Plantilla Voz en JSON, widget VHI-10, remisiones y recomendaciones | 18 | Voz sale sin tocar el motor; VHI-10 validado con 5 casos |
 | **F5 Reportes y portal** | PDF de HC Tamiz y Voz, certificado, firmas, hash, portal `/portal`, listado exportable | 32 | La empresa descarga solo sus certificados (probado); PDF aprobado por la profesional |
 | **F5.5 Despliegue** | Laravel Cloud (staging y producción): región y cifrado según la Ley 1581, PostgreSQL gestionado, worker de colas, disco privado, copias diarias, variables de entorno. Revisión del PDF del audiograma en staging | 6 | La app corre en staging con los datos de prueba, el PDF del audiograma se ve correcto allí y producción está lista para F6 |
 | **F6 Validación** | Pruebas con datos reales, ajustes de UX, copias de seguridad verificadas, manual corto, capacitación | 20 | Una jornada completa atendida sin usar SIMEON |
-| **Total** | | **188** | |
+| **Total** | | **194** | |
 
 **Definición de terminado para cualquier fase:** pruebas Pest en verde contra PostgreSQL, Larastan sin errores, Pint aplicado y revisado por la profesional cuando toca algo clínico. Desde F5.5, además, desplegado en staging.
 
@@ -275,14 +302,16 @@ Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entreg
 | --- | --- |
 | `HC-F0-01` | Crear proyecto, stack de la sección 2, estructura de 3.2 |
 | `HC-F0-02` | Roles, Policies, auditoría, catálogos por seeder, spike de PDF |
-| `HC-F1-01` | Catálogos de registro: tipos de documento, municipios (DIVIPOLA), países, actividad económica (CIIU), tipos de examen y listas cerradas |
-| `HC-F1-02` | Pacientes: búsqueda por documento antes de crear, sin duplicados, edad calculada, foto por cámara |
-| `HC-F1-03` | Empresas convenio y usuaria (NIT con dígito de verificación, actividad económica) |
-| `HC-F1-04` | Órdenes con consecutivo, información laboral, exámenes y citas (en una transacción) |
-| `HC-F1-05` | Consentimiento y autorización de datos con texto versionado y firma en pantalla |
-| `HC-F1-06` | Importación CSV/Excel de pacientes con reporte de filas rechazadas |
-| `HC-F1-07` | Cierre de F1: flujo completo, medición de los 3 minutos con la profesional y ajustes |
-| `HC-F2-01` | Agenda, estados, pendientes y buscador |
+| `HC-F1-01` | Catálogos de registro: tipos de documento, países, municipios (DIVIPOLA), listas cerradas del paciente, tipos de examen y la opción "No recuerda" de EPS |
+| `HC-F1-02` | Empresas (5 campos, activar/desactivar) y modal de creación rápida |
+| `HC-F1-03` | Configuración en `/admin`: usuarios con varios roles, profesionales, catálogos y registros inactivos |
+| `HC-F1-04` | Pacientes: búsqueda por documento antes de crear, campos de §4.2, edad calculada, foto por cámara, empresa o Independiente |
+| `HC-F1-05` | Órdenes con consecutivo, información laboral, convenio y usuaria, acompañante y exámenes sin cita (en una transacción) |
+| `HC-F1-06` | Consentimiento y autorización de datos con texto versionado y firma en pantalla |
+| `HC-F1-07` | Importación por Excel de pacientes de una empresa, con reporte de filas rechazadas |
+| `HC-F1-08` | Cierre de F1: flujo completo, medición de los 3 minutos con la profesional y ajustes |
+| `HC-F2-01` | Disponibilidad de la Doctora y citas |
+| `HC-F2-02` | Agenda, estados, pendientes y buscador |
 | `HC-F3-01` | Motor de plantillas, formulario genérico, guardado y cierre |
 | `HC-F3-02` | Dominio de audiometría con pruebas de los 10 casos |
 | `HC-F3-03` | Plantilla Tamiz, tabla de umbrales y audiograma |
@@ -306,7 +335,7 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Formato de los PDF | Sin plantilla de referencia | Pedir un PDF actual de SIMEON de Tamiz y Voz | Profesional | Antes de F5 |
 | PDF con dompdf | Soporte de SVG/CSS limitado; el audiograma podría verse mal | **Resuelto en el spike de F0:** dompdf 3.1 no dibuja `<svg>` en línea, pero sí el SVG como `<img>` con data-URI (vectorial, sin Imagick) dentro de una caja de alto fijo. Comprobar: `php artisan fonocore:spike-pdf` | Arquitecto | F0 |
 | Formularios grandes en Livewire | ~250 campos pueden hacer pesadas las peticiones | `wire:model` diferido, secciones como componentes perezosos (`#[Lazy]`), umbrales en su propio componente | Arquitecto | F3 |
-| Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F5.5 (el texto de la autorización de datos, antes de `HC-F1-02`) |
+| Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F5.5 (el texto de la autorización de datos, antes de `HC-F1-04`) |
 | Auditoría con datos clínicos | Al auditar exámenes, los valores anterior y nuevo guardan contenido clínico, y el Super admin puede ver la auditoría (`auditoria.ver`) | Excluir o enmascarar los campos clínicos en la auditoría que ve el Super admin; la Doctora ve el historial de cambios de su HC | Arquitecto + Profesional | Antes de F3 |
 | Clasificación de diagnósticos | La Res. 1442 de 2024 adoptó la CIE-11; durante la transición (36 meses, Res. 1657 de 2025, hasta ~agosto de 2027) se sigue codificando en CIE-10 y quien adopta la CIE-11 hace codificación dual | **Decidido (10 dic 2026):** CIE-11 (OMS 2026-01) como principal + CIE-10 de SISPRO al lado, elegidas ambas por la profesional. Fecha de fin de la transición parametrizable; después, solo CIE-11 y las HC cerradas conservan los dos códigos | Usuario | Cerrado (pantalla en F3) |
 | Clasificación de ocupaciones | SIMEON usa CIUO-08 A.C., pero la vigente es la CUOC (Decreto 654 de 2021) | **Decidido (10 dic 2026):** CUOC 2026 del DANE (682 ocupaciones, 14.366 denominaciones para buscar) | Usuario | Cerrado |
@@ -316,4 +345,7 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Soporte de Laravel | Laravel 12 deja de recibir parches de seguridad en febrero de 2027, justo en la salida a producción | **Resuelto (10 dic 2026):** migrado a Laravel 13.46.0 antes de F1; `composer audit` sin avisos | Arquitecto | Cerrado |
 | Datos del sistema externo | Doble digitación | Formulario + importación CSV; confirmar si el sistema externo exporta | Usuario | F1 |
 | Usuarios | ¿Una o varias profesionales? ¿recepción separada? | **Decidido (9 dic 2026):** Super admin, Registrador (registra y agenda), Doctora (única con acceso clínico), Empresa (certificados por cédula) | Usuario | Cerrado |
+| Campos del paciente, empresa y agenda | Exigir de más bloquea la admisión; exigir de menos deja la HC incompleta | **Decidido (10 dic 2026):** campos de §4.2; empresa con 5 campos (sin CIIU ni dígito de verificación); EPS con "No recuerda", ARL y AFP sin opciones extra; se mantienen convenio y usuaria (usuaria = convenio por defecto) y el portal muestra el certificado a la convenio; citas sin asignación automática, dentro de la disponibilidad que publica la Doctora; una Doctora puede tener también el rol Super admin | Usuario | Cerrado |
+| Pacientes importados sin foto | La foto es obligatoria, pero el Excel no la trae | `registro_completo = false` hasta completar foto y obligatorios en la sede; no se abre orden a un registro incompleto | Usuario | `HC-F1-07` |
+| Conservación de la HC | Desactivar o borrar para ahorrar espacio iría contra la conservación obligatoria | **Decidido (10 dic 2026):** las órdenes no se desactivan, salen solas de las pantallas de trabajo; fotos comprimidas. Confirmar el plazo de 15 años (Res. 839 de 2017) con el asesor | Usuario + asesor | Antes de F5.5 |
 | Calendario | Fiestas reducen horas | Holgura en F1; salida en febrero de 2027 | Usuario | — |

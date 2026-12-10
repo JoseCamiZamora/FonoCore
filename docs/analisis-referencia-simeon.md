@@ -49,6 +49,8 @@ SIMEON organiza todo alrededor de la **orden de servicio**: una orden de un trab
 
 Campos obligatorios en SIMEON (marcados con \*): casi toda la identificación, EPS/ARL/AFP, cargo, turno y rango salarial. Conviene validar con la profesional cuáles exige la norma y cuáles solo exige SIMEON.
 
+> **Decisión de FonoCore (10 dic 2026):** se eliminan hora de nacimiento, estrato, localidad y comuna; ARL y AFP son opcionales; la ocupación usa CUOC. La lista final de obligatorios, opcionales y condicionales está en `plan-implementacion.md` §4.2.
+
 ## Examen 1: Audiometría Ocupacional Tamiz
 
 El formulario tiene unos 250 campos en 12 secciones; el núcleo clínico es la tabla de umbrales por vía aérea en 8 frecuencias y su interpretación según GATISST.
