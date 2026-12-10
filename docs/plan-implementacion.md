@@ -275,8 +275,13 @@ Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entreg
 | --- | --- |
 | `HC-F0-01` | Crear proyecto, stack de la sección 2, estructura de 3.2 |
 | `HC-F0-02` | Roles, Policies, auditoría, catálogos por seeder, spike de PDF |
-| `HC-F1-01` | Pacientes (búsqueda, foto, duplicados) |
-| `HC-F1-02` | Empresas, órdenes, citas, consentimiento con firma, importación |
+| `HC-F1-01` | Catálogos de registro: tipos de documento, municipios (DIVIPOLA), países, actividad económica (CIIU), tipos de examen y listas cerradas |
+| `HC-F1-02` | Pacientes: búsqueda por documento antes de crear, sin duplicados, edad calculada, foto por cámara |
+| `HC-F1-03` | Empresas convenio y usuaria (NIT con dígito de verificación, actividad económica) |
+| `HC-F1-04` | Órdenes con consecutivo, información laboral, exámenes y citas (en una transacción) |
+| `HC-F1-05` | Consentimiento y autorización de datos con texto versionado y firma en pantalla |
+| `HC-F1-06` | Importación CSV/Excel de pacientes con reporte de filas rechazadas |
+| `HC-F1-07` | Cierre de F1: flujo completo, medición de los 3 minutos con la profesional y ajustes |
 | `HC-F2-01` | Agenda, estados, pendientes y buscador |
 | `HC-F3-01` | Motor de plantillas, formulario genérico, guardado y cierre |
 | `HC-F3-02` | Dominio de audiometría con pruebas de los 10 casos |
