@@ -18,7 +18,8 @@ use SplFileObject;
  *
  * Formato: primera fila con encabezados; columnas obligatorias "codigo" y "nombre";
  * "nit" opcional para EPS, ARL y AFP; las de CatalogoImportable::columnasExtra() obligatorias
- * para CIE-11 (uri, capitulo, es_hoja, es_residual) y denominaciones CUOC (ocupacion).
+ * para CIE-11 (uri, capitulo, es_hoja, es_residual), denominaciones CUOC (ocupacion) y EPS
+ * (regimen, codigos_alternos, codigos_movilidad).
  * Las demás columnas se ignoran.
  */
 class ImportarCatalogo extends Command
@@ -220,7 +221,7 @@ class ImportarCatalogo extends Command
      *
      * @param  array<string, int>  $columnas
      * @param  list<string>  $celdas
-     * @return array<string, string|int|bool>|string Valores para guardar, o el mensaje de error.
+     * @return array<string, string|int|bool|null>|string Valores para guardar, o el mensaje de error.
      */
     private function leerExtras(CatalogoImportable $catalogo, array $columnas, array $celdas, int $linea, string $codigo): array|string
     {
@@ -250,6 +251,19 @@ class ImportarCatalogo extends Command
                         return $error;
                     }
                     $extras[$columna] = $booleano;
+                    break;
+                case 'regimen':
+                    if (! in_array($valor, ['contributivo', 'subsidiado', 'ambos'], true)) {
+                        return $error;
+                    }
+                    $extras['regimen'] = $valor;
+                    break;
+                case 'codigos_alternos':
+                case 'codigos_movilidad':
+                    if (! preg_match('/^[A-Z0-9, ]{0,100}$/', $valor)) {
+                        return $error;
+                    }
+                    $extras[$columna] = $valor === '' ? null : $valor;
                     break;
                 case 'ocupacion':
                     $ocupacion = $this->ocupaciones()[mb_strtoupper($valor)] ?? null;

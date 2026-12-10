@@ -11,9 +11,10 @@ el SHA-256 de cada CSV contra `manifiesto.json`. **No edite los CSV a mano:** se
 | `cuoc.csv`, `cuoc-denominaciones.csv` | DANE, CUOC (Decreto 654 de 2021) | Ocupación del trabajador |
 | `arl.csv`, `afp.csv` | MinSalud, tablas de referencia ARL y AFP de SISPRO (sin NIT; nombre = razón social) | Afiliación del trabajador |
 
+| `eps.csv` | MinSalud, listado "EPS vigentes del régimen contributivo y subsidiado" (PDF) | Afiliación del trabajador; una fila por entidad con NIT y régimen |
+
 SISPRO conserva entidades históricas como habilitadas (por ejemplo ISS, Cajanal o BBVA Horizonte en AFP).
 Cuáles se ofrecen al registrar se decide inactivándolas desde `/admin`; nunca se borran.
-La EPS sigue pendiente de fuente oficial.
 
 La versión, la URL de descarga y el SHA-256 del archivo original de cada uno están en `manifiesto.json`.
 
@@ -35,6 +36,7 @@ CIE-10 ↔ CIE-11 de la OMS no se usan: requieren un acuerdo aparte con la OMS.
      --fuente="OMS - CIE-11 ..." --version-fuente="2027-01" --url="..." --licencia="..."
    ```
 
-   Fuentes: `cie10`, `arl`, `afp` (Excel de SISPRO), `cie11` (zip de la OMS), `cuoc` (Excel de estructura del DANE).
+   Fuentes: `cie10`, `arl`, `afp` (Excel de SISPRO), `eps` (PDF del Ministerio de Salud), `cie11` (zip de la OMS),
+   `cuoc` (Excel de estructura del DANE). El PDF de EPS se lee con `smalot/pdfparser` (dependencia de desarrollo).
 3. Revise el diff, haga commit de los CSV y del manifiesto, y corra `php artisan db:seed` en cada entorno.
    Los códigos que ya no vengan quedan inactivos; nunca se borran.

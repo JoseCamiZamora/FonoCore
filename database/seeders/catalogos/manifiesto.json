@@ -61,6 +61,21 @@
             "convertido_en": "2026-12-10"
         },
         {
+            "catalogo": "eps",
+            "archivo": "eps.csv",
+            "registros": 28,
+            "sha256": "01ef8828c43a92c5e5cd0f618d7ff8a5f0914a1a181efcdc5a9919fd159e40c4",
+            "fuente": "MinSalud - Subdirección de la Operación del Aseguramiento en Salud, EPS vigentes del régimen contributivo y subsidiado (SGSSS)",
+            "version_fuente": "2025-06-05",
+            "url": "https://www.minsalud.gov.co/sites/rid/Lists/BibliotecaDigital/RIDE/VP/DOA/listado-eps-por-regimen.pdf",
+            "licencia": "Información pública del Ministerio de Salud y Protección Social",
+            "origen": {
+                "archivo": "listado-eps-por-regimen.pdf",
+                "sha256": "900701c4a06f97e2d81a8cb4204eedadd8115c46bbc5ab1731d5d2d84d1b6328"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
             "catalogo": "arl",
             "archivo": "arl.csv",
             "registros": 10,
