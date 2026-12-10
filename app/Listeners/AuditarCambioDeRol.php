@@ -2,10 +2,10 @@
 
 namespace App\Listeners;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
-use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Events\AuditCustom;
 use Spatie\Permission\Contracts\Role as RolContrato;
 use Spatie\Permission\Events\RoleAttachedEvent;
@@ -34,7 +34,8 @@ class AuditarCambioDeRol
      */
     private function auditar(Model $modelo, string $evento, array $anterior, array $nuevo): void
     {
-        if (! $modelo instanceof Auditable) {
+        // Solo User tiene roles (HasRoles) y es auditable con el trait que trae estas propiedades.
+        if (! $modelo instanceof User) {
             return;
         }
 
