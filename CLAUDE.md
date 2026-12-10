@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 1. Stack y contexto
 
 - **Proyecto:** FonoCore, piloto de Historia Clínica (HC) de Fonoaudiología Ocupacional: Registro, Agenda/HC de Tamiz y Voz, Reportes PDF y Portal de Empresa.
-- **Stack:** PHP 8.4+, Laravel (versión estable), **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360).
+- **Stack:** PHP 8.4+, Laravel (versión estable), **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360). El despliegue a Laravel Cloud es la fase **F5.5**; hasta entonces todo se prueba en local.
 - **Interfaz:** aplicación Laravel monolítica con **Blade + Livewire + Alpine.js + Tailwind** (Vite). **No hay API ni frontend separado:** no crear `routes/api.php`, no instalar Sanctum/Passport, no usar Vue/React/Inertia. Todas las rutas van en `routes/web.php`.
 - **Flujo de trabajo:** desarrollo incremental por prompts RAFA (`HC-F0-01` hasta `HC-F5-02`, en `prompts/`), una tarea a la vez.
 - **Documentos de referencia:**
@@ -28,6 +28,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
    - **Empresa** (`empresa`): busca a sus trabajadores por cédula y descarga solo sus certificados (global scope por `empresa_id` + Policy + prueba que lo verifica).
 
    Se autoriza siempre por **permiso** (`App\Enums\Permiso`, Policies o middleware `permission:`), nunca preguntando por el nombre del rol. No hay registro público: los usuarios los crea el Super admin.
+
+   **Policies** (`app/Policies`): **todo modelo nuevo nace con su Policy** (`tests/Feature/Autorizacion/PoliciesTest.php` falla si falta o si algo pregunta por el rol con `hasRole`, `role:` o `@role`). Las Policies no usan el enum `Rol`. No se agrega `Gate::before` que conceda todo al Super admin. Los catálogos comparten `CatalogoPolicy`, registrada sobre la clase base `Catalogo` en `AppServiceProvider`. Usuarios, códigos de catálogo y auditoría nunca se borran (los usuarios se desactivarán desde `/admin`).
 7. **Cálculos clínicos:** el sistema calcula PTA, SAL, ELI, Larsen, la sugerencia GATISST, la comparación contra la audiometría base (CUAT/CUAP ≥ 15 dB) y el VHI-10 (0–40, ítems 1–10), pero **la profesional siempre confirma o ajusta**, y se registra si cambió la sugerencia (`sugerencias_clinicas`). Ningún punto de corte clínico va quemado en el código: todos son parametrizables (`config/clinico.php` o tabla de parámetros).
 
 ## 3. Arquitectura de la aplicación
@@ -47,7 +49,10 @@ Capas (ver `docs/plan-implementacion.md` §3):
 
 - **Motor:** PostgreSQL 16 o superior en todos los entornos: local, pruebas, staging y producción (Laravel Cloud). `DB_CONNECTION=pgsql`. **No usar SQLite ni MySQL**, tampoco en pruebas: el código depende de `jsonb`, `ILIKE` e índices propios de Postgres.
 - **Núcleo relacional** (consultable/calculable): `pacientes`, `empresas`, `ordenes`, `citas`, `examenes`, `audiometria_umbrales`, `audiometria_base`, `vhi10_respuestas`, `diagnosticos`, `recomendaciones`, `remisiones`, `consentimientos`, `equipos`, `usuarios` (tabla `users` de Laravel con rol, firma, registro profesional y `empresa_id`) y `auditoria`.
-- **Tablas de soporte:** `tipos_examen`, `plantillas_examen`, `notas_aclaratorias`, `sugerencias_clinicas`, y los catálogos de referencia (`cie10`, `ciuo08`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`), cargados por seeder desde CSV en `database/seeders/catalogos/`.
+- **Tablas de soporte:** `tipos_examen`, `plantillas_examen`, `notas_aclaratorias`, `sugerencias_clinicas`, y los catálogos de referencia (`cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`).
+- **Catálogos oficiales:** CIE-11 (OMS), CIE-10 (SISPRO) y CUOC (DANE) van como CSV en `database/seeders/catalogos/`, con `manifiesto.json` (fuente, versión, URL, SHA-256) y `LEEME.md`. `CatalogosOficialesSeeder` los carga en todos los entornos y verifica el SHA-256. **No se editan a mano:** se regeneran con `php artisan catalogos:convertir` desde el archivo de la fuente (convertidores en `app/Support/Catalogos`). Nada se borra: lo que sale de la fuente queda `activo = false`. EPS, ARL y AFP siguen con datos de ejemplo hasta tener fuente oficial.
+- **Diagnósticos: codificación dual.** El diagnóstico principal es CIE-11 (Res. 1442 de 2024); mientras dure la transición (36 meses, Res. 1657 de 2025) cada diagnóstico lleva también su código CIE-10, elegido por la profesional. La fecha de fin de la transición es un parámetro, no va quemada. La CIE-11 conserva código, título y URI de la OMS (licencia CC BY-ND 3.0 IGO); no se usan las tablas de equivalencia CIE-10 ↔ CIE-11 de la OMS (requieren acuerdo aparte).
+- **Ocupación:** CUOC (Decreto 654 de 2021), no CIUO-08. Se busca por denominación (`cuoc_denominaciones`) y se guarda la ocupación de 5 dígitos.
 - **Formulario dinámico:** el resto de respuestas clínicas va en `examenes.respuestas` como **`jsonb`** (`$table->jsonb(...)`), validado contra su `plantillas_examen`. `plantillas_examen.definicion` también es `jsonb`. Si se filtra por claves del JSON, usar un índice GIN.
 - **Convenciones de migraciones:**
   - Fechas y horas con `timestampTz()` / `timestampsTz()`; la zona de la app es `America/Bogota`.
@@ -78,7 +83,8 @@ php artisan test --filter=EntornoTest    # una prueba o clase
 ```bash
 php artisan db:seed                      # roles/permisos y catálogos base (idempotente; en local/testing también datos de ejemplo)
 php artisan fonocore:crear-super-admin   # primer usuario de cada entorno (pide los datos en consola)
-php artisan catalogos:importar cie10 ruta.csv --fuente="..." --version-fuente="..." [--desactivar-ausentes] [--simular]
+php artisan catalogos:convertir cie11 archivo-oficial --fuente="..." --version-fuente="..." [--url=...] [--licencia=...]   # cie10 | cie11 | cuoc → CSV + manifiesto
+php artisan catalogos:importar cie11 ruta.csv --fuente="..." --version-fuente="..." [--desactivar-ausentes] [--simular]
 ```
 
 ```bash
@@ -102,7 +108,7 @@ Comandos previstos que aún no existen (se agregan en su fase): `php artisan pla
 - Ejecuta **solo el prompt actual**. No adelantes módulos de fases posteriores ni agregues alcance fuera del piloto (sin RIPS, facturación, estadísticas, extramural/telesalud ni audiometría ósea/logoaudiometría, aunque `audiometria_umbrales` deje lista la columna `via`).
 - No modifiques migraciones ya ejecutadas ni esquemas base sin que se indique explícitamente: crea una migración nueva.
 - Validación: en Livewire usa **Form Objects** (`Livewire\Form`) o las reglas generadas desde la plantilla; usa **Form Requests** solo en controladores tradicionales (descargas, exportaciones).
-- Roles con Policies + middleware de rol en los grupos de rutas (`/`, `/admin`, `/portal`).
+- Autorización con Policies + middleware de permiso por área en los grupos de rutas (`/`, `/admin`, `/portal`; ver `App\Enums\Area`).
 - Usa **transacciones de BD** al crear órdenes con sus exámenes y citas, al cerrar exámenes y al cambiar la audiometría base.
 - Código limpio, con nombres en español para el dominio clínico.
 - Definición de terminado: pruebas Pest en verde, Larastan sin errores y Pint aplicado. Si toca algo clínico, debe estar cubierto con casos de `tests/Fixtures/`.

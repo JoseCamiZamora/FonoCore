@@ -24,10 +24,12 @@ class CatalogosBaseSeeder extends Seeder
     ];
 
     /**
-     * Énfasis confirmados. SIMEON tiene 19; los demás se agregan cuando la profesional
-     * entregue la lista oficial (decisión del 9 de diciembre de 2026).
+     * Énfasis del piloto, que solo es de fonoaudiología: Tamiz (auditivo) y Voz (fonatorio).
+     * De los 19 de SIMEON no se cargan los de otras especialidades (decisión del 10 de diciembre de 2026);
+     * si se necesita otro, el Super admin lo agrega desde /admin.
      */
     private const ENFASIS = [
+        'sistema_auditivo' => 'Sistema Auditivo',
         'sistema_fonatorio' => 'Sistema Fonatorio',
     ];
 

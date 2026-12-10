@@ -84,7 +84,7 @@ app/
   Models/
   Policies/
 plantillas/                # JSON de plantillas versionadas en git (tamiz/v1.json, voz/v1.json)
-database/seeders/catalogos/ # CSV: CIE-10, CIUO-08, EPS, ARL, AFP, énfasis...
+database/seeders/catalogos/ # CSV oficiales (CIE-11, CIE-10, CUOC) + manifiesto.json
 resources/views/
   components/audiograma.blade.php   # SVG compartido pantalla/PDF
   pdf/                     # hc-tamiz, hc-voz, certificado-empresa
@@ -99,14 +99,16 @@ Todo vive en `routes/web.php`, con sesión y CSRF de Laravel:
 
 | Grupo | Prefijo | Roles | Contenido |
 | --- | --- | --- | --- |
-| Interno | `/` | Super admin, Registrador, Doctora | Registro, agenda, pendientes, buscador, HC (solo Doctora), reportes |
-| Administración | `/admin` | Admin | Usuarios, equipos, catálogos editables, publicación de plantillas |
+| Interno | `/` | Registrador, Doctora | Registro, agenda, pendientes, buscador, HC (solo Doctora), reportes |
+| Administración | `/admin` | Super admin | Usuarios, equipos, catálogos editables, publicación de plantillas |
 | Portal | `/portal` | Empresa | Solo certificados de sus trabajadores |
 | Archivos | `/archivos/{...}` | Según Policy | Descarga de PDF, fotos y firmas desde disco privado |
 
 - El Registrador registra y agenda, pero **no abre la HC clínica** (Policy `ExamenPolicy::verClinico`). El Super admin tampoco: solo administra usuarios, catálogos y auditoría.
 - El usuario Empresa busca a sus trabajadores **por cédula** y descarga sus certificados.
 - El usuario Empresa tiene `empresa_id`; un *global scope* en sus consultas y la `CertificadoPolicy` garantizan que solo vea lo suyo. Se prueba con un test que intenta leer el certificado de otra empresa.
+- **Policies base (F0):** `UserPolicy` (usuarios), `CatalogoPolicy` (una sola, registrada sobre la clase base `Catalogo`) y `AuditoriaPolicy`. Usuarios, códigos de catálogo y registros de auditoría nunca se borran. No hay `Gate::before` que conceda todo al Super admin.
+- **Cada modelo nace con su Policy:** `tests/Feature/Autorizacion/PoliciesTest.php` falla si un modelo de `app/Models` no tiene Policy, o si algún código pregunta por el nombre del rol. Las Policies de `Paciente`, `Orden`, `Examen` (`verClinico`) y `Certificado` se crean en F1, F3 y F5, junto con sus modelos.
 
 ### 3.4 Motor de plantillas
 
@@ -205,7 +207,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `audiometria_umbrales` | Examen, oído, vía, frecuencia, dB, masking, no respuesta | N por examen (lista para vía ósea) |
 | `audiometria_base` | Paciente, examen de referencia, vigente desde, reemplazada por | 1 vigente por paciente |
 | `vhi10_respuestas` | Examen, ítem 1–10, dominio, puntaje 0–4 | 10 por examen |
-| `diagnosticos` | Examen, CIE-10, tipo, origen, estado del origen, observaciones | N por examen |
+| `diagnosticos` | Examen, CIE-11 y CIE-10 (codificación dual mientras dure la transición), tipo, origen, estado del origen, observaciones | N por examen |
 | `sugerencias_clinicas` | Examen, regla, valor sugerido, valor elegido | Trazabilidad de GATISST/CUAT/CUAP/VHI |
 | `recomendaciones` y `remisiones` | Catálogo por tipo de examen (activo/inactivo) + selección por examen con observación | N por examen |
 | `consentimientos` | Orden, versión del texto, firma, fecha | Por orden |
@@ -213,7 +215,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre |
 | `users` | Rol, firma, registro profesional, `empresa_id` (portal) | Roles vía spatie |
 | `auditoria` | Tabla de `owen-it/laravel-auditing` (configurada con ese nombre) | Sobre todas las entidades |
-| Catálogos de referencia | `cie10`, `ciuo08`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`... | Cargados por seeder desde CSV |
+| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis` | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder` |
 
 ### 4.1 Convenciones de PostgreSQL
 
@@ -249,20 +251,21 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 
 ## 6. Plan por fases
 
-Unas 186 horas a 20 h/semana con el agente de Claude y tu rol como arquitecto; salida a producción el **22 de febrero de 2027**. F1 dura dos semanas por las fiestas.
+Unas 188 horas a 20 h/semana con el agente de Claude y tu rol como arquitecto; salida a producción el **22 de febrero de 2027**. F1 dura dos semanas por las fiestas.
 
 | Fase | Entregables | Horas | Criterio de éxito |
 | --- | --- | --- | --- |
-| **F0 Fundaciones** | Proyecto Laravel + starter kit Livewire, PostgreSQL, Laravel Cloud (staging y producción), roles y Policies base, auditoría, catálogos por seeder, layout en español, CLAUDE.md. **Spike**: PDF con dompdf de un audiograma SVG de prueba | 24 | Login por rol funciona, cada cambio queda auditado y el PDF de prueba se ve correcto en staging |
+| **F0 Fundaciones** | Proyecto Laravel + starter kit Livewire, PostgreSQL, roles y Policies base, auditoría, catálogos por seeder, layout en español, CLAUDE.md. **Spike**: PDF con dompdf de un audiograma SVG de prueba. *(Laravel Cloud pasó a F5.5, decisión del 10 dic 2026)* | 20 | Login por rol funciona, cada cambio queda auditado y el PDF de prueba se ve correcto en local |
 | **F1 Registro** | Pacientes (foto, sin duplicados), empresas, órdenes con exámenes y citas, consentimiento con firma, importación CSV | 30 | Registrar trabajador y orden con 2 exámenes en menos de 3 minutos |
 | **F2 Agenda** | Vista día/semana, estados y transiciones, pendientes 180 días, buscador, apertura de la HC | 20 | La agenda muestra las citas del día con estado correcto y abre el examen |
 | **F3 Motor + Tamiz** | Motor de plantillas, `plantillas:publicar`, encabezado heredado, formulario genérico, widgets (umbrales, filas dinámicas, diagnóstico, catálogo), `<x-audiograma>`, clases de dominio de audiometría, base y CUAT/CUAP, guardado automático, cierre inmutable, notas aclaratorias | 42 | Los 10 casos reales pasan como pruebas automáticas con resultados idénticos a los de la profesional |
 | **F4 Voz** | Plantilla Voz en JSON, widget VHI-10, remisiones y recomendaciones | 18 | Voz sale sin tocar el motor; VHI-10 validado con 5 casos |
 | **F5 Reportes y portal** | PDF de HC Tamiz y Voz, certificado, firmas, hash, portal `/portal`, listado exportable | 32 | La empresa descarga solo sus certificados (probado); PDF aprobado por la profesional |
+| **F5.5 Despliegue** | Laravel Cloud (staging y producción): región y cifrado según la Ley 1581, PostgreSQL gestionado, worker de colas, disco privado, copias diarias, variables de entorno. Revisión del PDF del audiograma en staging | 6 | La app corre en staging con los datos de prueba, el PDF del audiograma se ve correcto allí y producción está lista para F6 |
 | **F6 Validación** | Pruebas con datos reales, ajustes de UX, copias de seguridad verificadas, manual corto, capacitación | 20 | Una jornada completa atendida sin usar SIMEON |
-| **Total** | | **186** | |
+| **Total** | | **188** | |
 
-**Definición de terminado para cualquier fase:** pruebas Pest en verde, Larastan sin errores, Pint aplicado, desplegado en staging y revisado por la profesional cuando toca algo clínico.
+**Definición de terminado para cualquier fase:** pruebas Pest en verde contra PostgreSQL, Larastan sin errores, Pint aplicado y revisado por la profesional cuando toca algo clínico. Desde F5.5, además, desplegado en staging.
 
 ### Prompts para el agente (RAFA)
 
@@ -270,7 +273,7 @@ Guardar en `prompts/` del repositorio, uno por entrega, en este orden:
 
 | Prompt | Contenido |
 | --- | --- |
-| `HC-F0-01` | Crear proyecto, stack de la sección 2, estructura de 3.2, despliegue a Laravel Cloud |
+| `HC-F0-01` | Crear proyecto, stack de la sección 2, estructura de 3.2 |
 | `HC-F0-02` | Roles, Policies, auditoría, catálogos por seeder, spike de PDF |
 | `HC-F1-01` | Pacientes (búsqueda, foto, duplicados) |
 | `HC-F1-02` | Empresas, órdenes, citas, consentimiento con firma, importación |
@@ -281,6 +284,7 @@ Guardar en `prompts/` del repositorio, uno por entrega, en este orden:
 | `HC-F4-01` | Plantilla Voz y VHI-10 |
 | `HC-F5-01` | PDF de HC y certificado |
 | `HC-F5-02` | Portal de empresa y listado exportable |
+| `HC-F5.5-01` | Despliegue a Laravel Cloud (staging y producción) |
 
 Cada prompt debe citar la sección de este plan que implementa, los archivos esperados y las pruebas que deben pasar.
 
@@ -297,7 +301,13 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Formato de los PDF | Sin plantilla de referencia | Pedir un PDF actual de SIMEON de Tamiz y Voz | Profesional | Antes de F5 |
 | PDF con dompdf | Soporte de SVG/CSS limitado; el audiograma podría verse mal | **Resuelto en el spike de F0:** dompdf 3.1 no dibuja `<svg>` en línea, pero sí el SVG como `<img>` con data-URI (vectorial, sin Imagick) dentro de una caja de alto fijo. Comprobar: `php artisan fonocore:spike-pdf` | Arquitecto | F0 |
 | Formularios grandes en Livewire | ~250 campos pueden hacer pesadas las peticiones | `wire:model` diferido, secciones como componentes perezosos (`#[Lazy]`), umbrales en su propio componente | Arquitecto | F3 |
-| Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F1 |
+| Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F5.5 (el texto de la autorización de datos, antes de `HC-F1-02`) |
+| Auditoría con datos clínicos | Al auditar exámenes, los valores anterior y nuevo guardan contenido clínico, y el Super admin puede ver la auditoría (`auditoria.ver`) | Excluir o enmascarar los campos clínicos en la auditoría que ve el Super admin; la Doctora ve el historial de cambios de su HC | Arquitecto + Profesional | Antes de F3 |
+| Clasificación de diagnósticos | La Res. 1442 de 2024 adoptó la CIE-11; durante la transición (36 meses, Res. 1657 de 2025, hasta ~agosto de 2027) se sigue codificando en CIE-10 y quien adopta la CIE-11 hace codificación dual | **Decidido (10 dic 2026):** CIE-11 (OMS 2026-01) como principal + CIE-10 de SISPRO al lado, elegidas ambas por la profesional. Fecha de fin de la transición parametrizable; después, solo CIE-11 y las HC cerradas conservan los dos códigos | Usuario | Cerrado (pantalla en F3) |
+| Clasificación de ocupaciones | SIMEON usa CIUO-08 A.C., pero la vigente es la CUOC (Decreto 654 de 2021) | **Decidido (10 dic 2026):** CUOC 2026 del DANE (682 ocupaciones, 14.366 denominaciones para buscar) | Usuario | Cerrado |
+| Énfasis | SIMEON tiene 19 énfasis de varias especialidades | **Decidido (10 dic 2026):** solo Sistema Auditivo (Tamiz) y Sistema Fonatorio (Voz); otro se agrega desde `/admin` | Usuario | Cerrado |
+| EPS, ARL y AFP | No hay una tabla oficial descargable a la vista; no se inventan códigos ni NIT | Conseguir la lista oficial (SISPRO, Supersalud, Superfinanciera) o la del sistema actual; mientras tanto, datos ficticios de ejemplo | Usuario | Antes de `HC-F1-01` |
+| Búsqueda de diagnósticos | La búsqueda por fragmento mezcla resultados ("ruido" también encuentra "obstruido") | Ordenar primero las coincidencias por código y por palabra completa en el widget de diagnóstico | Arquitecto | F3 |
 | Datos del sistema externo | Doble digitación | Formulario + importación CSV; confirmar si el sistema externo exporta | Usuario | F1 |
 | Usuarios | ¿Una o varias profesionales? ¿recepción separada? | **Decidido (9 dic 2026):** Super admin, Registrador (registra y agenda), Doctora (única con acceso clínico), Empresa (certificados por cédula) | Usuario | Cerrado |
 | Calendario | Fiestas reducen horas | Holgura en F1; salida en febrero de 2027 | Usuario | — |

@@ -33,7 +33,7 @@ it('filtra los registros inactivos', function () {
     expect(Cie10::activos()->buscar('disfonia')->count())->toBe(0);
 });
 
-it('carga los tipos de evaluación y el énfasis confirmado, sin pisar ediciones', function () {
+it('carga los tipos de evaluación y los énfasis de fonoaudiología, sin pisar ediciones', function () {
     $this->seed(CatalogosBaseSeeder::class);
     TipoEvaluacion::where('codigo', 'periodico')->update(['nombre' => 'Periódico (editado)']);
 
@@ -41,7 +41,7 @@ it('carga los tipos de evaluación y el énfasis confirmado, sin pisar ediciones
 
     expect(TipoEvaluacion::count())->toBe(7)
         ->and(TipoEvaluacion::where('codigo', 'periodico')->sole()->nombre)->toBe('Periódico (editado)')
-        ->and(Enfasis::pluck('nombre')->all())->toBe(['Sistema Fonatorio']);
+        ->and(Enfasis::orderBy('orden')->pluck('nombre')->all())->toBe(['Sistema Auditivo', 'Sistema Fonatorio']);
 });
 
 it('marca los datos de ejemplo como tales', function () {
