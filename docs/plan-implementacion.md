@@ -84,7 +84,7 @@ app/
   Models/
   Policies/
 plantillas/                # JSON de plantillas versionadas en git (tamiz/v1.json, voz/v1.json)
-database/seeders/catalogos/ # CSV: CIE-10, CIUO-08, EPS, ARL, AFP, énfasis...
+database/seeders/catalogos/ # CSV oficiales (CIE-11, CIE-10, CUOC) + manifiesto.json
 resources/views/
   components/audiograma.blade.php   # SVG compartido pantalla/PDF
   pdf/                     # hc-tamiz, hc-voz, certificado-empresa
@@ -207,7 +207,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `audiometria_umbrales` | Examen, oído, vía, frecuencia, dB, masking, no respuesta | N por examen (lista para vía ósea) |
 | `audiometria_base` | Paciente, examen de referencia, vigente desde, reemplazada por | 1 vigente por paciente |
 | `vhi10_respuestas` | Examen, ítem 1–10, dominio, puntaje 0–4 | 10 por examen |
-| `diagnosticos` | Examen, CIE-10, tipo, origen, estado del origen, observaciones | N por examen |
+| `diagnosticos` | Examen, CIE-11 y CIE-10 (codificación dual mientras dure la transición), tipo, origen, estado del origen, observaciones | N por examen |
 | `sugerencias_clinicas` | Examen, regla, valor sugerido, valor elegido | Trazabilidad de GATISST/CUAT/CUAP/VHI |
 | `recomendaciones` y `remisiones` | Catálogo por tipo de examen (activo/inactivo) + selección por examen con observación | N por examen |
 | `consentimientos` | Orden, versión del texto, firma, fecha | Por orden |
@@ -215,7 +215,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre |
 | `users` | Rol, firma, registro profesional, `empresa_id` (portal) | Roles vía spatie |
 | `auditoria` | Tabla de `owen-it/laravel-auditing` (configurada con ese nombre) | Sobre todas las entidades |
-| Catálogos de referencia | `cie10`, `ciuo08`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`... | Cargados por seeder desde CSV |
+| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis` | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder` |
 
 ### 4.1 Convenciones de PostgreSQL
 
@@ -303,6 +303,11 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Formularios grandes en Livewire | ~250 campos pueden hacer pesadas las peticiones | `wire:model` diferido, secciones como componentes perezosos (`#[Lazy]`), umbrales en su propio componente | Arquitecto | F3 |
 | Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F5.5 (el texto de la autorización de datos, antes de `HC-F1-02`) |
 | Auditoría con datos clínicos | Al auditar exámenes, los valores anterior y nuevo guardan contenido clínico, y el Super admin puede ver la auditoría (`auditoria.ver`) | Excluir o enmascarar los campos clínicos en la auditoría que ve el Super admin; la Doctora ve el historial de cambios de su HC | Arquitecto + Profesional | Antes de F3 |
+| Clasificación de diagnósticos | La Res. 1442 de 2024 adoptó la CIE-11; durante la transición (36 meses, Res. 1657 de 2025, hasta ~agosto de 2027) se sigue codificando en CIE-10 y quien adopta la CIE-11 hace codificación dual | **Decidido (10 dic 2026):** CIE-11 (OMS 2026-01) como principal + CIE-10 de SISPRO al lado, elegidas ambas por la profesional. Fecha de fin de la transición parametrizable; después, solo CIE-11 y las HC cerradas conservan los dos códigos | Usuario | Cerrado (pantalla en F3) |
+| Clasificación de ocupaciones | SIMEON usa CIUO-08 A.C., pero la vigente es la CUOC (Decreto 654 de 2021) | **Decidido (10 dic 2026):** CUOC 2026 del DANE (682 ocupaciones, 14.366 denominaciones para buscar) | Usuario | Cerrado |
+| Énfasis | SIMEON tiene 19 énfasis de varias especialidades | **Decidido (10 dic 2026):** solo Sistema Auditivo (Tamiz) y Sistema Fonatorio (Voz); otro se agrega desde `/admin` | Usuario | Cerrado |
+| EPS, ARL y AFP | No hay una tabla oficial descargable a la vista; no se inventan códigos ni NIT | Conseguir la lista oficial (SISPRO, Supersalud, Superfinanciera) o la del sistema actual; mientras tanto, datos ficticios de ejemplo | Usuario | Antes de `HC-F1-01` |
+| Búsqueda de diagnósticos | La búsqueda por fragmento mezcla resultados ("ruido" también encuentra "obstruido") | Ordenar primero las coincidencias por código y por palabra completa en el widget de diagnóstico | Arquitecto | F3 |
 | Datos del sistema externo | Doble digitación | Formulario + importación CSV; confirmar si el sistema externo exporta | Usuario | F1 |
 | Usuarios | ¿Una o varias profesionales? ¿recepción separada? | **Decidido (9 dic 2026):** Super admin, Registrador (registra y agenda), Doctora (única con acceso clínico), Empresa (certificados por cédula) | Usuario | Cerrado |
 | Calendario | Fiestas reducen horas | Holgura en F1; salida en febrero de 2027 | Usuario | — |

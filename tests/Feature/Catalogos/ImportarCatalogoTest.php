@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Catalogos\Cie10;
+use App\Models\Catalogos\Cie11;
+use App\Models\Catalogos\CuocDenominacion;
 use App\Models\Catalogos\Eps;
 use Illuminate\Support\Facades\File;
 
@@ -114,4 +116,55 @@ it('desactiva ausentes aunque las dos importaciones ocurran en el mismo segundo'
 
     expect(Cie10::where('codigo', '0110')->sole()->activo)->toBeFalse()
         ->and(Cie10::where('codigo', '2266')->sole()->activo)->toBeTrue();
+});
+
+describe('columnas propias de cada catálogo', function () {
+    it('importa la CIE-11 con URI, capítulo y marcas de hoja y residual', function () {
+        importar('cie11', csvTemporal(
+            "codigo,nombre,uri,capitulo,es_hoja,es_residual\n"
+            ."MA82.1,Disfonía,http://id.who.int/icd/release/11/mms/936462533,21,false,false\n"
+            ."MA82.Z,\"Alteraciones de la voz, sin especificación\",http://id.who.int/icd/release/11/mms/1/unspecified,21,true,true\n"
+        ))->assertSuccessful();
+
+        $disfonia = Cie11::where('codigo', 'MA82.1')->sole();
+
+        expect(Cie11::count())->toBe(2)
+            ->and($disfonia->uri)->toBe('http://id.who.int/icd/release/11/mms/936462533')
+            ->and($disfonia->capitulo)->toBe('21')
+            ->and($disfonia->es_hoja)->toBeFalse()
+            ->and(Cie11::where('codigo', 'MA82.Z')->sole()->es_residual)->toBeTrue();
+    });
+
+    it('exige las columnas propias de la CIE-11', function () {
+        importar('cie11', csvTemporal("codigo,nombre\nMA82.1,Disfonía\n"))
+            ->expectsOutputToContain('le faltan las columnas: uri, capitulo, es_hoja, es_residual')
+            ->assertFailed();
+    });
+
+    it('rechaza URI, capítulo o booleanos inválidos sin guardar nada', function () {
+        importar('cie11', csvTemporal(
+            "codigo,nombre,uri,capitulo,es_hoja,es_residual\n"
+            ."AB37,Ruido,https://otro-sitio.com/1,10,true,false\n"
+            ."AB38,Otro,http://id.who.int/icd/release/11/mms/2,X,true,false\n"
+            ."AB39,Otro,http://id.who.int/icd/release/11/mms/3,10,quizas,false\n"
+        ))->expectsOutputToContain('3 error(es)')->assertFailed();
+
+        expect(Cie11::count())->toBe(0);
+    });
+
+    it('enlaza cada denominación con su ocupación CUOC', function () {
+        importar('cuoc', csvTemporal("codigo,nombre\n22660,Fonoaudiólogos y terapeutas del lenguaje\n"))->assertSuccessful();
+        importar('cuoc-denominaciones', csvTemporal("codigo,nombre,ocupacion\n22660.004,Audiólogo ocupacional / Audióloga ocupacional,22660\n"))
+            ->assertSuccessful();
+
+        expect(CuocDenominacion::sole()->ocupacion->codigo)->toBe('22660');
+    });
+
+    it('rechaza denominaciones de ocupaciones que no se han importado', function () {
+        importar('cuoc-denominaciones', csvTemporal("codigo,nombre,ocupacion\n22660.004,Audiólogo ocupacional,22660\n"))
+            ->expectsOutputToContain('importe primero el catálogo cuoc')
+            ->assertFailed();
+
+        expect(CuocDenominacion::count())->toBe(0);
+    });
 });

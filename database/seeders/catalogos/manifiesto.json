@@ -1,0 +1,64 @@
+{
+    "catalogos": [
+        {
+            "catalogo": "cie10",
+            "archivo": "cie10.csv",
+            "registros": 12634,
+            "sha256": "fc076dfe626053a7cdfd70a355ca7bf3a8ff656fba1e2f37630ec874ec7040c3",
+            "fuente": "MinSalud - SISPRO, tabla de referencia CIE10 (Res. 1895 de 2001)",
+            "version_fuente": "2026-10-22",
+            "url": "https://web.sispro.gov.co/WebPublico/Consultas/ConsultarDetalleReferenciaBasica.aspx?Code=CIE10",
+            "licencia": "Información pública del Ministerio de Salud y Protección Social",
+            "origen": {
+                "archivo": "TablaReferencia_CIE10__1.xlsx",
+                "sha256": "8d0b5a55115782a48f25365a113b0b4250571e921018e4e5a3d24daeb3315e89"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "cie11",
+            "archivo": "cie11.csv",
+            "registros": 17255,
+            "sha256": "17ea1281acef275fbfa03030d7b01d51b734de71dcc5ac836cfad09df1638198",
+            "fuente": "OMS - CIE-11 para estadísticas de mortalidad y morbilidad (MMS), tabulación simple en español",
+            "version_fuente": "2026-01",
+            "url": "https://icdcdn.who.int/static/releasefiles/2026-01/SimpleTabulation-ICD-11-MMS-es.zip",
+            "licencia": "CC BY-ND 3.0 IGO (OMS). Se conservan código, título y URI de cada entidad: https://icd.who.int/en/docs/ICD11-license.pdf",
+            "origen": {
+                "archivo": "SimpleTabulation-ICD-11-MMS-es.zip",
+                "sha256": "7c7e5a02706aefd6ff2c95675ad4d33e3f2b2a518a1cabc8bf9f10c07b33113f"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "cuoc",
+            "archivo": "cuoc.csv",
+            "registros": 682,
+            "sha256": "e2d8a1a49b0de4e70dfff93d901990cf0f84bea559f9a0daced16f62128f4d65",
+            "fuente": "DANE - Clasificación Única de Ocupaciones para Colombia (CUOC), estructura 2026 (Res. 1344 del 28 de octubre de 2026)",
+            "version_fuente": "2026",
+            "url": "https://www.dane.gov.co/files/sen/nomenclatura/cuoc/CUOC-Estructura-2026.xlsx",
+            "licencia": "Información pública del DANE",
+            "origen": {
+                "archivo": "CUOC-Estructura-2026.xlsx",
+                "sha256": "5d8bf591bdf807ab4b84bedb4f0ebde665bb2f43412971ec1d1858704489eb96"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "cuoc-denominaciones",
+            "archivo": "cuoc-denominaciones.csv",
+            "registros": 14366,
+            "sha256": "62731d9c92a1430b68996acdec60e7a839bd85198974ba43d02aadffc30e0d5f",
+            "fuente": "DANE - Clasificación Única de Ocupaciones para Colombia (CUOC), estructura 2026 (Res. 1344 del 28 de octubre de 2026)",
+            "version_fuente": "2026",
+            "url": "https://www.dane.gov.co/files/sen/nomenclatura/cuoc/CUOC-Estructura-2026.xlsx",
+            "licencia": "Información pública del DANE",
+            "origen": {
+                "archivo": "CUOC-Estructura-2026.xlsx",
+                "sha256": "5d8bf591bdf807ab4b84bedb4f0ebde665bb2f43412971ec1d1858704489eb96"
+            },
+            "convertido_en": "2026-12-10"
+        }
+    ]
+}
