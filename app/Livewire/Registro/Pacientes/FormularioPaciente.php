@@ -23,6 +23,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -44,6 +45,10 @@ class FormularioPaciente extends Component
     /** "documento" (búsqueda previa, solo al registrar) o "datos" (formulario completo). */
     #[Locked]
     public string $paso = 'documento';
+
+    /** Pestaña de la ficha: "datos" o "ordenes" (HC-F1-05). Va en la URL para volver a ella. */
+    #[Url]
+    public string $seccion = 'datos';
 
     public ?TemporaryUploadedFile $foto = null;
 
@@ -184,9 +189,15 @@ class FormularioPaciente extends Component
             ->get();
     }
 
+    public function updatedSeccion(): void
+    {
+        $this->seccion = in_array($this->seccion, ['datos', 'ordenes'], true) ? $this->seccion : 'datos';
+    }
+
     public function render(): View
     {
         $editando = $this->form->paciente !== null;
+        $this->updatedSeccion();
 
         return view('livewire.registro.pacientes.formulario-paciente', [
             'editando' => $editando,

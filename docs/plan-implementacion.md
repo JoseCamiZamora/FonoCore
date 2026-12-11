@@ -200,10 +200,10 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | --- | --- | --- |
 | `pacientes` | Tipo y número de documento (único), identificación completa (ver §4.2), foto, EPS/ARL/AFP, certificado de discapacidad (archivo), `empresa_id` (empresa actual, `NULL` si es independiente) y `es_independiente`, `registro_completo` | 1 : N órdenes |
 | `empresas` | Razón social, NIT (único), representante legal, teléfono, dirección, `activo` | Empresa actual del paciente; convenio y usuaria por orden |
-| `ordenes` | Consecutivo, fecha, tipo de evaluación, énfasis, modalidad, cargo, descripción, área, turno, rango salarial, fuente de exposición, `empresa_convenio_id`, `empresa_usuaria_id` (igual a la convenio por defecto; ambas `NULL` si el trabajador es independiente), acompañante y responsable | 1 : N exámenes |
+| `ordenes` | Consecutivo (secuencia `ordenes_consecutivo_seq`), fecha, tipo de evaluación, modalidad (solo intramural en el piloto), cargo, descripción, área, turno, rango salarial, fuente de exposición, `empresa_convenio_id`, `empresa_usuaria_id` (igual a la convenio por defecto; ambas `NULL` si el trabajador es independiente), acompañante y, si es otra persona, responsable | 1 : N exámenes |
 | `tipos_examen` | Especialidad y examen (Tamiz, Voz) | 1 : N plantillas |
 | `plantillas_examen` | Clave, versión, definición JSON, publicada en | Inmutable |
-| `examenes` | Orden, tipo, plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
+| `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
 | `profesionales` | `usuario_id` (único), registro profesional, especialidad, firma (archivo), `activo` | 1 : 1 usuario; N disponibilidades, citas y exámenes |
 | `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, parámetro) | La Doctora publica sus espacios; el Registrador agenda dentro de ellos |
 | `citas` | Profesional, inicio, duración, estado de la cita | 1 : N exámenes (Tamiz y Voz de una orden pueden ir en el mismo bloque) |
@@ -218,7 +218,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre |
 | `users` | Credenciales, `activo`, `empresa_id` (solo usuarios del portal). Sin datos clínicos ni profesionales: esos van en `profesionales` | Roles vía spatie (uno o varios por usuario) |
 | `auditoria` | Tabla de `owen-it/laravel-auditing` (configurada con ese nombre) | Sobre todas las entidades |
-| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`; desde F1 también `tipos_documento`, `paises`, `sexos` y `grupos_etnicos` (SISPRO), `departamentos` y `municipios` (DIVIPOLA), `identidades_genero`, `estados_civiles`, `niveles_educativos` y `tipos_examen`; la zona es el enum `Zona` (urbana/rural) | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder`. Internos: `CatalogosBaseSeeder` |
+| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`; desde F1 también `tipos_documento`, `paises`, `sexos` y `grupos_etnicos` (SISPRO), `departamentos` y `municipios` (DIVIPOLA), `identidades_genero`, `estados_civiles`, `niveles_educativos` y `tipos_examen`; desde HC-F1-05 `turnos`, `rangos_salariales` y `fuentes_exposicion`; la zona es el enum `Zona` (urbana/rural) | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder`. Internos: `CatalogosBaseSeeder` |
 
 ### 4.1 Convenciones de PostgreSQL
 

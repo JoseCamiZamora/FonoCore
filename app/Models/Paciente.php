@@ -20,9 +20,11 @@ use App\Support\Pacientes\Edad;
 use Carbon\CarbonImmutable;
 use Database\Factories\PacienteFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -70,6 +72,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Municipio|null $municipio
  * @property-read Eps|null $eps
  * @property-read Cuoc|null $ocupacion
+ * @property-read Collection<int, Orden> $ordenes
  */
 class Paciente extends Model implements Auditable
 {
@@ -239,5 +242,11 @@ class Paciente extends Model implements Auditable
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class);
+    }
+
+    /** @return HasMany<Orden, $this> */
+    public function ordenes(): HasMany
+    {
+        return $this->hasMany(Orden::class);
     }
 }
