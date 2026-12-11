@@ -1,6 +1,9 @@
 <?php
 
 use App\Enums\Area;
+use App\Enums\Permiso;
+use App\Livewire\Registro\Empresas\FormularioEmpresa;
+use App\Livewire\Registro\Empresas\ListadoEmpresas;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -11,17 +14,34 @@ use Livewire\Volt\Volt;
 | (lo verifica tests/Feature/Rutas/ProteccionDeRutasTest.php).
 */
 
+/*
+| Empresas (HC-F1-02): las mismas pantallas en el área interna y en /admin.
+| Cada área decide quién entra; el permiso empresas.gestionar y EmpresaPolicy deciden qué hace.
+*/
+$rutasEmpresas = function () {
+    Route::middleware('permission:'.Permiso::GestionarEmpresas->value)
+        ->prefix('empresas')
+        ->name('empresas.')
+        ->group(function () {
+            Route::livewire('/', ListadoEmpresas::class)->name('index');
+            Route::livewire('/crear', FormularioEmpresa::class)->name('crear');
+            Route::livewire('/{empresa}/editar', FormularioEmpresa::class)->name('editar');
+        });
+};
+
 // Interno: registrador y profesional.
-Route::middleware(['auth', Area::Interna->middleware()])->group(function () {
+Route::middleware(['auth', Area::Interna->middleware()])->group(function () use ($rutasEmpresas) {
     Route::view('/', 'inicio')->name('inicio');
+    $rutasEmpresas();
 });
 
 // Administración: super admin.
 Route::middleware(['auth', Area::Administracion->middleware()])
     ->prefix('admin')
     ->name('admin.')
-    ->group(function () {
+    ->group(function () use ($rutasEmpresas) {
         Route::view('/', 'admin.inicio')->name('inicio');
+        $rutasEmpresas();
     });
 
 // Portal de empresa.
