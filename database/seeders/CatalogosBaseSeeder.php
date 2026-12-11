@@ -6,10 +6,13 @@ use App\Models\Catalogos\Catalogo;
 use App\Models\Catalogos\Enfasis;
 use App\Models\Catalogos\Eps;
 use App\Models\Catalogos\EstadoCivil;
+use App\Models\Catalogos\FuenteExposicion;
 use App\Models\Catalogos\IdentidadGenero;
 use App\Models\Catalogos\NivelEducativo;
+use App\Models\Catalogos\RangoSalarial;
 use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\TipoExamen;
+use App\Models\Catalogos\Turno;
 use Illuminate\Database\Seeder;
 
 /**
@@ -73,6 +76,33 @@ class CatalogosBaseSeeder extends Seeder
         'doctorado' => 'Doctorado',
     ];
 
+    /**
+     * Información laboral de la orden (HC-F1-05). SIMEON pide turno, rango salarial y fuente de la exposición,
+     * pero el análisis no trae sus valores: estos son los iniciales aprobados el 11 de diciembre de 2026,
+     * que la profesional valida en HC-F1-08. Rangos en salarios mínimos mensuales legales vigentes (SMMLV).
+     */
+    private const TURNOS = [
+        'diurno' => 'Diurno',
+        'nocturno' => 'Nocturno',
+        'rotativo' => 'Rotativo',
+        'mixto' => 'Mixto',
+    ];
+
+    private const RANGOS_SALARIALES = [
+        'menos_1' => 'Menos de 1 SMMLV',
+        '1_a_2' => '1 a 2 SMMLV',
+        '2_a_4' => '2 a 4 SMMLV',
+        '4_a_6' => '4 a 6 SMMLV',
+        'mas_6' => 'Más de 6 SMMLV',
+    ];
+
+    /** Fuente de la exposición a riesgo, como en SIMEON (docs/analisis-referencia-simeon.md). */
+    private const FUENTES_EXPOSICION = [
+        'desconoce' => 'Desconoce',
+        'empresa' => 'Empresa',
+        'trabajador' => 'Trabajador',
+    ];
+
     /** Exámenes del piloto (docs/analisis-referencia-simeon.md). */
     private const TIPOS_EXAMEN = [
         'tamiz' => 'Audiometría Ocupacional Tamiz',
@@ -87,6 +117,9 @@ class CatalogosBaseSeeder extends Seeder
         $this->sembrar(EstadoCivil::class, self::ESTADOS_CIVILES);
         $this->sembrar(NivelEducativo::class, self::NIVELES_EDUCATIVOS);
         $this->sembrar(TipoExamen::class, self::TIPOS_EXAMEN, ['especialidad' => 'Fonoaudiología']);
+        $this->sembrar(Turno::class, self::TURNOS);
+        $this->sembrar(RangoSalarial::class, self::RANGOS_SALARIALES);
+        $this->sembrar(FuenteExposicion::class, self::FUENTES_EXPOSICION);
         $this->sembrarEpsNoRecuerda();
     }
 

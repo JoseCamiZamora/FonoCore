@@ -6,10 +6,13 @@ use App\Models\Catalogos\Catalogo;
 use App\Models\Catalogos\CatalogoOficial;
 use App\Models\Catalogos\Enfasis;
 use App\Models\Catalogos\EstadoCivil;
+use App\Models\Catalogos\FuenteExposicion;
 use App\Models\Catalogos\IdentidadGenero;
 use App\Models\Catalogos\NivelEducativo;
+use App\Models\Catalogos\RangoSalarial;
 use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\TipoExamen;
+use App\Models\Catalogos\Turno;
 
 /**
  * Catálogos que se administran en /admin/catalogos (HC-F1-03).
@@ -25,6 +28,9 @@ enum CatalogoAdministrable: string
     case TiposExamen = 'tipos-examen';
     case TiposEvaluacion = 'tipos-evaluacion';
     case Enfasis = 'enfasis';
+    case Turnos = 'turnos';
+    case RangosSalariales = 'rangos-salariales';
+    case FuentesExposicion = 'fuentes-exposicion';
 
     // Oficiales (solo activar o desactivar)
     case TiposDocumento = 'tipos-documento';
@@ -50,6 +56,9 @@ enum CatalogoAdministrable: string
             self::TiposExamen => 'Tipos de examen',
             self::TiposEvaluacion => 'Tipos de evaluación',
             self::Enfasis => 'Énfasis',
+            self::Turnos => 'Turnos',
+            self::RangosSalariales => 'Rangos salariales',
+            self::FuentesExposicion => 'Fuentes de exposición a riesgo',
             self::TiposDocumento => 'Tipos de documento',
             self::Sexos => 'Sexo biológico',
             self::GruposEtnicos => 'Grupo étnico',
@@ -76,6 +85,9 @@ enum CatalogoAdministrable: string
             self::TiposExamen => TipoExamen::class,
             self::TiposEvaluacion => TipoEvaluacion::class,
             self::Enfasis => Enfasis::class,
+            self::Turnos => Turno::class,
+            self::RangosSalariales => RangoSalarial::class,
+            self::FuentesExposicion => FuenteExposicion::class,
             default => CatalogoImportable::from($this->value)->modelo(),
         };
     }
