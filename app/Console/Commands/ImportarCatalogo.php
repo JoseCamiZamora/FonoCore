@@ -17,12 +17,15 @@ use SplFileObject;
  * - Cada registro guarda fuente, versión e instante de importación (trazabilidad).
  *
  * Formato: primera fila con encabezados; columnas obligatorias "codigo" y "nombre";
- * "nit" opcional para EPS, ARL y AFP. Las demás columnas se ignoran.
+ * "nit" opcional para EPS, ARL y AFP; las de CatalogoImportable::columnasExtra() obligatorias
+ * para CIE-11 (uri, capitulo, es_hoja, es_residual), denominaciones CUOC (ocupacion) y EPS
+ * (regimen, codigos_alternos, codigos_movilidad).
+ * Las demás columnas se ignoran.
  */
 class ImportarCatalogo extends Command
 {
     protected $signature = 'catalogos:importar
-        {catalogo : cie10, ciuo08, eps, arl o afp}
+        {catalogo : cie10, cie11, cuoc, cuoc-denominaciones, eps, arl o afp}
         {archivo : Ruta del archivo CSV}
         {--fuente= : Entidad y documento de origen, p. ej. "MinSalud - Tabla de referencia CIE10 SISPRO"}
         {--version-fuente= : Versión o fecha de publicación de la fuente}
@@ -31,11 +34,14 @@ class ImportarCatalogo extends Command
         {--desactivar-ausentes : Marca como inactivos los códigos que no vienen en el archivo}
         {--simular : Valida y muestra el resultado sin guardar nada}';
 
-    protected $description = 'Importa o actualiza un catálogo oficial (CIE-10, CIUO-08, EPS, ARL, AFP) desde CSV';
+    protected $description = 'Importa o actualiza un catálogo oficial (CIE-10, CIE-11, CUOC, EPS, ARL, AFP) desde CSV';
 
     private const LOTE = 500;
 
     private const MAX_ERRORES_MOSTRADOS = 20;
+
+    /** @var array<string, int>|null Códigos CUOC => id, cargados una vez por importación. */
+    private ?array $ocupaciones = null;
 
     public function handle(): int
     {
@@ -163,7 +169,16 @@ class ImportarCatalogo extends Command
                 continue;
             }
 
-            $filas[$codigo] = ['codigo' => $codigo, 'nombre' => $nombre] + ($catalogo->llevaNit() ? ['nit' => $nit === '' ? null : $nit] : []);
+            $extras = $this->leerExtras($catalogo, $columnas, $celdas, $linea, $codigo);
+            if (is_string($extras)) {
+                $errores[] = $extras;
+
+                continue;
+            }
+
+            $filas[$codigo] = ['codigo' => $codigo, 'nombre' => $nombre]
+                + ($catalogo->llevaNit() ? ['nit' => $nit === '' ? null : $nit] : [])
+                + $extras;
         }
 
         if ($columnas === null) {
@@ -182,7 +197,7 @@ class ImportarCatalogo extends Command
         $encabezados = array_map(fn (string $e) => mb_strtolower($e), $celdas);
         $columnas = [];
 
-        foreach (['codigo', 'nombre', ...($catalogo->llevaNit() ? ['nit'] : [])] as $nombre) {
+        foreach (['codigo', 'nombre', ...($catalogo->llevaNit() ? ['nit'] : []), ...$catalogo->columnasExtra()] as $nombre) {
             $posicion = array_search($nombre, $encabezados, true);
             if ($posicion !== false) {
                 $columnas[$nombre] = $posicion;
@@ -193,7 +208,84 @@ class ImportarCatalogo extends Command
             return 'La primera fila debe tener los encabezados "codigo" y "nombre". Encontrados: '.implode(', ', $celdas).'.';
         }
 
+        $faltantes = array_diff($catalogo->columnasExtra(), array_keys($columnas));
+        if ($faltantes !== []) {
+            return sprintf('Al catálogo %s le faltan las columnas: %s.', $catalogo->value, implode(', ', $faltantes));
+        }
+
         return $columnas;
+    }
+
+    /**
+     * Valida y convierte las columnas propias del catálogo (CatalogoImportable::columnasExtra()).
+     *
+     * @param  array<string, int>  $columnas
+     * @param  list<string>  $celdas
+     * @return array<string, string|int|bool|null>|string Valores para guardar, o el mensaje de error.
+     */
+    private function leerExtras(CatalogoImportable $catalogo, array $columnas, array $celdas, int $linea, string $codigo): array|string
+    {
+        $extras = [];
+
+        foreach ($catalogo->columnasExtra() as $columna) {
+            $valor = $celdas[$columnas[$columna]] ?? '';
+            $error = "Línea {$linea}: valor inválido en \"{$columna}\" (código {$codigo}).";
+
+            switch ($columna) {
+                case 'uri':
+                    if (! preg_match('#^https?://id\.who\.int/icd/\S{1,170}$#', $valor)) {
+                        return $error;
+                    }
+                    $extras['uri'] = $valor;
+                    break;
+                case 'capitulo':
+                    if (! preg_match('/^[0-9]{2}$/', $valor)) {
+                        return $error;
+                    }
+                    $extras['capitulo'] = $valor;
+                    break;
+                case 'es_hoja':
+                case 'es_residual':
+                    $booleano = filter_var($valor, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+                    if ($booleano === null || $valor === '') {
+                        return $error;
+                    }
+                    $extras[$columna] = $booleano;
+                    break;
+                case 'regimen':
+                    if (! in_array($valor, ['contributivo', 'subsidiado', 'ambos'], true)) {
+                        return $error;
+                    }
+                    $extras['regimen'] = $valor;
+                    break;
+                case 'codigos_alternos':
+                case 'codigos_movilidad':
+                    if (! preg_match('/^[A-Z0-9, ]{0,100}$/', $valor)) {
+                        return $error;
+                    }
+                    $extras[$columna] = $valor === '' ? null : $valor;
+                    break;
+                case 'ocupacion':
+                    $ocupacion = $this->ocupaciones()[mb_strtoupper($valor)] ?? null;
+                    if ($ocupacion === null) {
+                        return "Línea {$linea}: la ocupación \"{$valor}\" no existe en la CUOC; importe primero el catálogo cuoc (código {$codigo}).";
+                    }
+                    $extras['cuoc_id'] = $ocupacion;
+                    break;
+            }
+        }
+
+        return $extras;
+    }
+
+    /**
+     * Códigos CUOC importados => id, para enlazar las denominaciones.
+     *
+     * @return array<string, int>
+     */
+    private function ocupaciones(): array
+    {
+        return $this->ocupaciones ??= DB::table('cuoc')->pluck('id', 'codigo')->map(fn ($id) => (int) $id)->all();
     }
 
     private function normalizarTexto(string $valor, string $codificacion): string

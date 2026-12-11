@@ -12,6 +12,8 @@ enum Permiso: string
     case GestionarUsuarios = 'usuarios.gestionar';
     case GestionarCatalogos = 'catalogos.gestionar';
     case VerAuditoria = 'auditoria.ver';
+    // Ver lo inactivo, desactivar y reactivar (empresas, catálogos, usuarios, profesionales). Plan §4.3.
+    case GestionarInactivos = 'inactivos.gestionar';
 
     // Registro y agenda
     case VerPacientes = 'pacientes.ver';

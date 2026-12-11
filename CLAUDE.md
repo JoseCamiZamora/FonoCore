@@ -7,9 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 1. Stack y contexto
 
 - **Proyecto:** FonoCore, piloto de Historia Clínica (HC) de Fonoaudiología Ocupacional: Registro, Agenda/HC de Tamiz y Voz, Reportes PDF y Portal de Empresa.
-- **Stack:** PHP 8.4+, Laravel (versión estable), **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360). El despliegue a Laravel Cloud es la fase **F5.5**; hasta entonces todo se prueba en local.
+- **Stack:** PHP 8.4+, **Laravel 13**, **PostgreSQL**, Laravel Cloud (misma base arquitectónica que Integra 360). El despliegue a Laravel Cloud es la fase **F5.5**; hasta entonces todo se prueba en local.
 - **Interfaz:** aplicación Laravel monolítica con **Blade + Livewire + Alpine.js + Tailwind** (Vite). **No hay API ni frontend separado:** no crear `routes/api.php`, no instalar Sanctum/Passport, no usar Vue/React/Inertia. Todas las rutas van en `routes/web.php`.
-- **Flujo de trabajo:** desarrollo incremental por prompts RAFA (`HC-F0-01` hasta `HC-F5-02`, en `prompts/`), una tarea a la vez.
+- **Flujo de trabajo:** desarrollo incremental por prompts (`prompts/HC-F0-01.md` en adelante; ver `prompts/README.md`), una tarea a la vez: un prompt, una rama `feature/*` desde `develop` y un PR.
 - **Documentos de referencia:**
   - `docs/plan-implementacion.md`: arquitectura, modelo de datos, fases y riesgos. Es la fuente de verdad técnica.
   - `docs/analisis-referencia-simeon.md`: campos y secciones de Tamiz y Voz observados en SIMEON. Es la fuente para escribir las plantillas.
@@ -22,9 +22,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 4. **Reserva legal de la HC:** se rige por la Res. 1843 de 2025 (evaluaciones ocupacionales), la Res. 1995 de 1999 (historia clínica) y la Ley 1581 de 2012 (datos personales). El portal de empresa y el certificado laboral **NUNCA** exponen antecedentes, respuestas clínicas ni detalles de la HC; solo muestran el resultado (normal/anormal), las restricciones y las recomendaciones. La HC completa es solo para el trabajador y el archivo.
 5. **Auditoría obligatoria:** toda creación, edición, cambio de estado o cierre queda en la tabla `auditoria` (quién, qué, cuándo, valor anterior y nuevo), mediante `owen-it/laravel-auditing` configurado con esa tabla.
 6. **Control de roles estricto:** cuatro roles (`App\Enums\Rol`), con su matriz de permisos en `Rol::permisos()` y aplicada por `RolesYPermisosSeeder`:
-   - **Super admin** (`super_admin`): usuarios, catálogos y auditoría. **No ve contenido clínico** de la HC.
+   - **Super admin** (`super_admin`): usuarios, catálogos, empresas, auditoría y lo inactivo (único con `inactivos.gestionar`: ve, desactiva y reactiva). **No ve contenido clínico** de la HC.
    - **Registrador** (`registrador`): registra paciente, empresa, orden y consentimiento, y agenda las citas. No es la doctora y no abre la HC.
-   - **Doctora / profesional** (`profesional`): la única que ve, diligencia y cierra la HC.
+   - **Doctora / profesional** (`profesional`): la única que ve, diligencia y cierra la HC. También registra pacientes y crea o edita empresas.
    - **Empresa** (`empresa`): busca a sus trabajadores por cédula y descarga solo sus certificados (global scope por `empresa_id` + Policy + prueba que lo verifica).
 
    Se autoriza siempre por **permiso** (`App\Enums\Permiso`, Policies o middleware `permission:`), nunca preguntando por el nombre del rol. No hay registro público: los usuarios los crea el Super admin.
@@ -48,8 +48,12 @@ Capas (ver `docs/plan-implementacion.md` §3):
 ## 4. Base de datos: PostgreSQL
 
 - **Motor:** PostgreSQL 16 o superior en todos los entornos: local, pruebas, staging y producción (Laravel Cloud). `DB_CONNECTION=pgsql`. **No usar SQLite ni MySQL**, tampoco en pruebas: el código depende de `jsonb`, `ILIKE` e índices propios de Postgres.
-- **Núcleo relacional** (consultable/calculable): `pacientes`, `empresas`, `ordenes`, `citas`, `examenes`, `audiometria_umbrales`, `audiometria_base`, `vhi10_respuestas`, `diagnosticos`, `recomendaciones`, `remisiones`, `consentimientos`, `equipos`, `usuarios` (tabla `users` de Laravel con rol, firma, registro profesional y `empresa_id`) y `auditoria`.
-- **Tablas de soporte:** `tipos_examen`, `plantillas_examen`, `notas_aclaratorias`, `sugerencias_clinicas`, y los catálogos de referencia (`cie10`, `ciuo08`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`), cargados por seeder desde CSV en `database/seeders/catalogos/`.
+- **Núcleo relacional** (consultable/calculable): `pacientes`, `empresas`, `ordenes`, `citas`, `examenes`, `audiometria_umbrales`, `audiometria_base`, `vhi10_respuestas`, `diagnosticos`, `recomendaciones`, `remisiones`, `consentimientos`, `equipos`, `usuarios` (tabla `users` de Laravel: credenciales, `activo`, `empresa_id` y uno o varios roles), `profesionales` (registro profesional y firma, ligada a su usuario), `disponibilidades` y `auditoria`.
+- **Activos e inactivos** (plan §4.3): catálogos, empresas, usuarios y profesionales se activan o desactivan, nunca se borran; lo inactivo sale de selectores y listados, pero sigue visible donde ya se usó. Pacientes y órdenes no se desactivan.
+- **Tablas de soporte:** `tipos_examen`, `plantillas_examen`, `notas_aclaratorias`, `sugerencias_clinicas`, y los catálogos de referencia (`cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`).
+- **Catálogos oficiales:** CIE-11 (OMS), CIE-10, ARL y AFP (SISPRO), EPS (listado de EPS vigentes del Ministerio de Salud, una fila por entidad) y CUOC (DANE) van como CSV en `database/seeders/catalogos/`, con `manifiesto.json` (fuente, versión, URL, SHA-256) y `LEEME.md`. `CatalogosOficialesSeeder` los carga en todos los entornos y verifica el SHA-256. **No se editan a mano:** se regeneran con `php artisan catalogos:convertir` desde el archivo de la fuente (convertidores en `app/Support/Catalogos`). Nada se borra: lo que sale de la fuente queda `activo = false`.
+- **Diagnósticos: codificación dual.** El diagnóstico principal es CIE-11 (Res. 1442 de 2024); mientras dure la transición (36 meses, Res. 1657 de 2025) cada diagnóstico lleva también su código CIE-10, elegido por la profesional. La fecha de fin de la transición es un parámetro, no va quemada. La CIE-11 conserva código, título y URI de la OMS (licencia CC BY-ND 3.0 IGO); no se usan las tablas de equivalencia CIE-10 ↔ CIE-11 de la OMS (requieren acuerdo aparte).
+- **Ocupación:** CUOC (Decreto 654 de 2021), no CIUO-08. Se busca por denominación (`cuoc_denominaciones`) y se guarda la ocupación de 5 dígitos.
 - **Formulario dinámico:** el resto de respuestas clínicas va en `examenes.respuestas` como **`jsonb`** (`$table->jsonb(...)`), validado contra su `plantillas_examen`. `plantillas_examen.definicion` también es `jsonb`. Si se filtra por claves del JSON, usar un índice GIN.
 - **Convenciones de migraciones:**
   - Fechas y horas con `timestampTz()` / `timestampsTz()`; la zona de la app es `America/Bogota`.
@@ -80,7 +84,8 @@ php artisan test --filter=EntornoTest    # una prueba o clase
 ```bash
 php artisan db:seed                      # roles/permisos y catálogos base (idempotente; en local/testing también datos de ejemplo)
 php artisan fonocore:crear-super-admin   # primer usuario de cada entorno (pide los datos en consola)
-php artisan catalogos:importar cie10 ruta.csv --fuente="..." --version-fuente="..." [--desactivar-ausentes] [--simular]
+php artisan catalogos:convertir cie11 archivo-oficial --fuente="..." --version-fuente="..." [--url=...] [--licencia=...]   # cie10 | arl | afp | eps | cie11 | cuoc → CSV + manifiesto
+php artisan catalogos:importar cie11 ruta.csv --fuente="..." --version-fuente="..." [--desactivar-ausentes] [--simular]
 ```
 
 ```bash
@@ -96,7 +101,9 @@ Comandos previstos que aún no existen (se agregan en su fase): `php artisan pla
 
 ## 6.1 Notas del starter kit
 
-- La base es el starter kit oficial de Livewire (Laravel 12, **Livewire 4**, Volt, Flux gratuito). `config/livewire.php` fija `component_layout` en `components.layouts.app`, porque el valor por defecto de Livewire 4 (`layouts::app`) no existe en el kit.
+- La base es el starter kit oficial de Livewire (Laravel 12, **Livewire 4**, Volt, Flux gratuito), migrado a **Laravel 13** con Pest 5 y PHPUnit 13 el 10 de diciembre de 2026 (Laravel 12 deja de recibir parches de seguridad en febrero de 2027).
+- `composer.json` ignora dos avisos de seguridad (`config.policy.advisories.ignore-id`) porque Packagist publicó mal sus rangos y bloqueaba todo Laravel 13; la razón y el rango real están junto a cada ID. No agregar más excepciones sin verificar el aviso en GitHub, y quitarlas cuando Packagist corrija los datos. `composer audit` debe quedar limpio.
+- `tests/Feature/IdiomaEspanolTest.php` compara `lang/es/*.php` con los mensajes del framework: si una actualización de Laravel agrega o cambia textos, falla hasta traducirlos. `config/livewire.php` fija `component_layout` en `components.layouts.app`, porque el valor por defecto de Livewire 4 (`layouts::app`) no existe en el kit.
 - Las vistas del kit (login, recuperación de contraseña, ajustes) ya están en español, pero conservan el estilo del kit; se reemplazan por el diseño aprobado al construir cada módulo. Los textos de pantalla van escritos en español directamente en las vistas; los mensajes del framework (validación, autenticación, correos, páginas de error, spatie) se traducen en `lang/es/*.php` y `lang/es.json`.
 
 ## 7. Reglas de código para el agente

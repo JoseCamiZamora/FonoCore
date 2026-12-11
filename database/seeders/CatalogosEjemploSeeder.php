@@ -2,20 +2,16 @@
 
 namespace Database\Seeders;
 
-use App\Models\Catalogos\Afp;
-use App\Models\Catalogos\Arl;
 use App\Models\Catalogos\CatalogoOficial;
 use App\Models\Catalogos\Cie10;
-use App\Models\Catalogos\Ciuo08;
-use App\Models\Catalogos\Eps;
+use App\Models\Catalogos\Cuoc;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
- * SOLO DESARROLLO Y PRUEBAS. Unos pocos registros para trabajar mientras se cargan
- * los catálogos oficiales con "php artisan catalogos:importar".
- * - CIE-10 y CIUO-08: códigos reales, relevantes para fonoaudiología ocupacional.
- * - EPS, ARL y AFP: entidades FICTICIAS (código con prefijo X), para no inventar datos de entidades reales.
+ * SOLO DESARROLLO Y PRUEBAS. Unos pocos registros para pruebas rápidas, sin cargar los catálogos completos.
+ * - CIE-10 y CUOC: códigos reales, relevantes para fonoaudiología ocupacional. En local los catálogos
+ *   oficiales (CatalogosOficialesSeeder) ya traen estos códigos, así que aquí no se tocan.
  * Todos quedan con fuente = "ejemplo-desarrollo"; una importación oficial con --desactivar-ausentes los inactiva.
  */
 class CatalogosEjemploSeeder extends Seeder
@@ -36,19 +32,12 @@ class CatalogosEjemploSeeder extends Seeder
             ['codigo' => 'J380', 'nombre' => 'Parálisis de las cuerdas vocales y de la laringe'],
         ]);
 
-        $this->sembrar(Ciuo08::class, [
-            ['codigo' => '2266', 'nombre' => 'Audiólogos y logopedas'],
-            ['codigo' => '4222', 'nombre' => 'Empleados de centros de llamadas'],
-            ['codigo' => '7112', 'nombre' => 'Albañiles'],
-            ['codigo' => '8160', 'nombre' => 'Operadores de máquinas para elaborar alimentos y productos afines'],
+        $this->sembrar(Cuoc::class, [
+            ['codigo' => '22660', 'nombre' => 'Fonoaudiólogos y terapeutas del lenguaje / Fonoaudiólogas y terapeutas del lenguaje'],
+            ['codigo' => '42220', 'nombre' => 'Empleados de centros de llamadas / Empleadas de centros de llamadas'],
+            ['codigo' => '71120', 'nombre' => 'Albañiles y oficiales de construcción'],
         ]);
 
-        foreach ([Eps::class => 'EPS', Arl::class => 'ARL', Afp::class => 'AFP'] as $modelo => $sigla) {
-            $this->sembrar($modelo, [
-                ['codigo' => "X{$sigla}01", 'nombre' => "{$sigla} de ejemplo uno"],
-                ['codigo' => "X{$sigla}02", 'nombre' => "{$sigla} de ejemplo dos"],
-            ]);
-        }
     }
 
     /**

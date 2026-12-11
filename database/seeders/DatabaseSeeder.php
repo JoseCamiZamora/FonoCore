@@ -15,9 +15,10 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesYPermisosSeeder::class,
             CatalogosBaseSeeder::class,
+            CatalogosOficialesSeeder::class,
         ]);
 
-        // Solo en local y pruebas: unos pocos registros para trabajar sin los catálogos oficiales.
+        // Solo en local y pruebas: unos pocos códigos reales de CIE-10 y CUOC para pruebas rápidas.
         if (app()->environment(['local', 'testing'])) {
             $this->call(CatalogosEjemploSeeder::class);
         }

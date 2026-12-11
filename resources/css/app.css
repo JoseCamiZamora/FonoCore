@@ -23,16 +23,17 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
-    --color-accent: var(--color-neutral-800);
-    --color-accent-content: var(--color-neutral-800);
+    /* Acento de FonoCore (maqueta aprobada de HC-F1-02): verde azulado con contraste AA sobre blanco. */
+    --color-accent: #0b5f5f;
+    --color-accent-content: #0b5f5f;
     --color-accent-foreground: var(--color-white);
 }
 
 @layer theme {
     .dark {
-        --color-accent: var(--color-white);
-        --color-accent-content: var(--color-white);
-        --color-accent-foreground: var(--color-neutral-800);
+        --color-accent: #5fb3b3;
+        --color-accent-content: #7cc4c4;
+        --color-accent-foreground: #0b1f1f;
     }
 }
 

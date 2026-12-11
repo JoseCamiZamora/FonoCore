@@ -26,9 +26,11 @@ enum Rol: string
     /**
      * Permisos del rol.
      *
-     * - Super admin: solo lo administrativo; NO ve contenido clínico de la HC (reserva de la HC).
+     * - Super admin: solo lo administrativo (incluido el maestro de empresas y lo inactivo);
+     *   NO ve contenido clínico de la HC (reserva de la HC).
      * - Registrador: registra paciente, empresa, orden y consentimiento, y agenda; NO abre la HC.
-     * - Profesional: la única que ve, diligencia y cierra la HC.
+     * - Profesional: la única que ve, diligencia y cierra la HC. También registra pacientes y
+     *   crea o edita empresas (decisión del 10 dic 2026).
      * - Empresa: solo los certificados de sus propios trabajadores, buscando por cédula.
      *
      * @return list<Permiso>
@@ -40,6 +42,8 @@ enum Rol: string
                 Permiso::GestionarUsuarios,
                 Permiso::GestionarCatalogos,
                 Permiso::VerAuditoria,
+                Permiso::GestionarEmpresas,
+                Permiso::GestionarInactivos,
             ],
             self::Registrador => [
                 Permiso::VerPacientes,
@@ -52,6 +56,7 @@ enum Rol: string
             self::Profesional => [
                 Permiso::VerPacientes,
                 Permiso::GestionarPacientes,
+                Permiso::GestionarEmpresas,
                 Permiso::VerAgenda,
                 Permiso::VerHistoriaClinica,
                 Permiso::DiligenciarHistoriaClinica,

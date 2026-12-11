@@ -52,3 +52,21 @@ it('limita a la empresa a descargar sus certificados', function () {
     expect($empresa->getAllPermissions()->pluck('name')->all())
         ->toBe([Permiso::DescargarCertificadosPropios->value]);
 });
+
+it('deja gestionar empresas al super admin, al registrador y a la profesional, pero no a la empresa', function () {
+    $conEmpresas = collect(Rol::cases())
+        ->filter(fn (Rol $rol) => in_array(Permiso::GestionarEmpresas, $rol->permisos(), true))
+        ->values()
+        ->all();
+
+    expect($conEmpresas)->toBe([Rol::SuperAdmin, Rol::Registrador, Rol::Profesional]);
+});
+
+it('deja lo inactivo (ver, desactivar y reactivar) solo al super admin', function () {
+    $conInactivos = collect(Rol::cases())
+        ->filter(fn (Rol $rol) => in_array(Permiso::GestionarInactivos, $rol->permisos(), true))
+        ->values()
+        ->all();
+
+    expect($conInactivos)->toBe([Rol::SuperAdmin]);
+});
