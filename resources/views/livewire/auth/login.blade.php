@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Autenticacion\ResolverDestinoInicial;
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -29,11 +30,20 @@ new #[Layout('components.layouts.auth')] class extends Component {
 
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember)) {
+        $credenciales = ['email' => $this->email, 'password' => $this->password];
+
+        // Solo entran los usuarios activos (plan §4.3).
+        if (! Auth::attemptWhen($credenciales, fn (User $usuario) => $usuario->activo, $this->remember)) {
             RateLimiter::hit($this->throttleKey());
 
+            // Con la contraseña correcta se le dice por qué no entra; si no, el mensaje genérico
+            // (no se revela qué correos existen).
+            $intentado = Auth::guard('web')->getLastAttempted();
+            $inactivo = $intentado instanceof User && ! $intentado->activo
+                && Auth::guard('web')->getProvider()->validateCredentials($intentado, $credenciales);
+
             throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
+                'email' => $inactivo ? User::MENSAJE_INACTIVO : __('auth.failed'),
             ]);
         }
 

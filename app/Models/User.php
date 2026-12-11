@@ -5,7 +5,9 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Area;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -13,8 +15,17 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property bool $activo
+ * @property int|null $empresa_id
+ */
 class User extends Authenticatable implements Auditable // , MustVerifyEmail
 {
+    public const MENSAJE_INACTIVO = 'Tu usuario está inactivo. Comunícate con el administrador.';
+
     use AuditableTrait;
 
     /** @use HasFactory<UserFactory> */
@@ -44,6 +55,13 @@ class User extends Authenticatable implements Auditable // , MustVerifyEmail
     ];
 
     /**
+     * Nace activo. "activo" no es asignable en bloque: lo cambia la Acción CambiarEstadoUsuario.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['activo' => true];
+
+    /**
      * The attributes that should be hidden for serialization.
      *
      * @var list<string>
@@ -63,7 +81,36 @@ class User extends Authenticatable implements Auditable // , MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'activo' => 'boolean',
         ];
+    }
+
+    /**
+     * Empresa del usuario del portal (solo rol Empresa).
+     *
+     * @return BelongsTo<Empresa, $this>
+     */
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class);
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeActivos(Builder $query): void
+    {
+        $query->where('activo', true);
+    }
+
+    /**
+     * Un usuario inactivo no recibe enlaces para restablecer la contraseña: no podría entrar igual.
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        if ($this->activo) {
+            parent::sendPasswordResetNotification($token);
+        }
     }
 
     /**

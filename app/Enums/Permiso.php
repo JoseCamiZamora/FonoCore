@@ -14,6 +14,8 @@ enum Permiso: string
     case VerAuditoria = 'auditoria.ver';
     // Ver lo inactivo, desactivar y reactivar (empresas, catálogos, usuarios, profesionales). Plan §4.3.
     case GestionarInactivos = 'inactivos.gestionar';
+    // Datos profesionales que firman la HC: registro, especialidad y firma (HC-F1-03).
+    case GestionarProfesionales = 'profesionales.gestionar';
 
     // Registro y agenda
     case VerPacientes = 'pacientes.ver';
