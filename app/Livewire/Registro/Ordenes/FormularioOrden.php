@@ -25,8 +25,8 @@ use Livewire\Component;
  *
  * Se abre desde la ficha del paciente. La empresa convenio se propone desde la empresa actual del paciente;
  * la usuaria solo se pide si se marca que es otra. El acompañante es obligatorio si el paciente es menor
- * de edad a la fecha de la orden (calculado en el servidor) o si se marca. Al crearla vuelve a la ficha,
- * en la pestaña de órdenes.
+ * de edad a la fecha de la orden (calculado en el servidor) o si se marca. Al crearla se abre la firma del
+ * consentimiento (HC-F1-06).
  */
 class FormularioOrden extends Component
 {
@@ -81,8 +81,9 @@ class FormularioOrden extends Component
         $orden = $this->form->guardar($this->paciente);
         $examenes = $orden->examenes->count();
 
-        session()->flash('estado', "Orden {$orden->numero} creada con {$examenes} ".($examenes === 1 ? 'examen' : 'exámenes').' en estado Asignado.');
-        $this->redirect(route('pacientes.editar', ['paciente' => $this->paciente, 'seccion' => 'ordenes']), navigate: true);
+        // Después de crear la orden se firma el consentimiento (HC-F1-06); «Firmar después» vuelve a la ficha.
+        session()->flash('estado', "Orden {$orden->numero} creada con {$examenes} ".($examenes === 1 ? 'examen' : 'exámenes').'. Falta el consentimiento.');
+        $this->redirectRoute('pacientes.ordenes.consentimiento', ['paciente' => $this->paciente, 'orden' => $orden], navigate: true);
     }
 
     #[Computed]

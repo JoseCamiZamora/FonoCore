@@ -5,7 +5,7 @@
         </div>
     @else
         <div class="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-            <table class="w-full min-w-[44rem] text-sm">
+            <table class="w-full min-w-[52rem] text-sm">
                 <caption class="sr-only">Órdenes de {{ $paciente->nombre_completo }}</caption>
                 <thead>
                     <tr class="text-start text-xs uppercase tracking-wide text-zinc-600 dark:text-zinc-300">
@@ -14,6 +14,7 @@
                         <th scope="col" class="px-4 py-3 text-start font-semibold">Evaluación</th>
                         <th scope="col" class="px-4 py-3 text-start font-semibold">Convenio</th>
                         <th scope="col" class="px-4 py-3 text-start font-semibold">Exámenes</th>
+                        <th scope="col" class="px-4 py-3 text-start font-semibold">Consentimiento</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -39,6 +40,22 @@
                                             {{ $examen->tipoExamen->nombre }} · {{ $examen->estado->etiqueta() }}
                                         </flux:badge>
                                     @endforeach
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                @php($consentimiento = route('pacientes.ordenes.consentimiento', ['paciente' => $paciente, 'orden' => $orden]))
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if ($orden->tieneConsentimiento())
+                                        <flux:badge size="sm" color="green">Firmado {{ $orden->consentimientos->first()->firmado_en->timezone(config('app.timezone'))->format('d/m/Y') }}</flux:badge>
+                                        <flux:link :href="$consentimiento" wire:navigate class="text-sm">Ver</flux:link>
+                                    @else
+                                        <flux:badge size="sm" color="amber">Pendiente</flux:badge>
+                                        @can('create', \App\Models\Consentimiento::class)
+                                            <flux:link :href="$consentimiento" wire:navigate class="text-sm font-semibold">Firmar</flux:link>
+                                        @else
+                                            <flux:link :href="$consentimiento" wire:navigate class="text-sm">Ver</flux:link>
+                                        @endcan
+                                    @endif
                                 </div>
                             </td>
                         </tr>

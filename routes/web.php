@@ -3,11 +3,13 @@
 use App\Enums\Area;
 use App\Enums\Permiso;
 use App\Http\Controllers\ArchivoPacienteController;
+use App\Http\Controllers\FirmaConsentimientoController;
 use App\Http\Controllers\FirmaProfesionalController;
 use App\Livewire\Admin\Catalogos\GestionCatalogos;
 use App\Livewire\Admin\Profesionales\GestionProfesionales;
 use App\Livewire\Admin\Usuarios\FormularioUsuario;
 use App\Livewire\Admin\Usuarios\ListadoUsuarios;
+use App\Livewire\Registro\Consentimientos\ConsentimientoOrden;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
 use App\Livewire\Registro\Ordenes\FormularioOrden;
@@ -61,6 +63,13 @@ Route::middleware(['auth', Area::Interna->middleware()])->group(function () use 
                 ->whereNumber('paciente')
                 ->middleware('permission:'.Permiso::GestionarOrdenes->value)
                 ->name('ordenes.crear');
+
+            // Consentimiento de la orden (HC-F1-06): lo ve quien ve la orden; registrar la firma, ordenes.gestionar
+            // (ConsentimientoPolicy). Si la orden no es de ese paciente, 404 (lo verifica el componente: scopeBindings
+            // buscaría la relación "ordens" con el plural en inglés).
+            Route::livewire('/{paciente}/ordenes/{orden}/consentimiento', ConsentimientoOrden::class)
+                ->whereNumber(['paciente', 'orden'])
+                ->name('ordenes.consentimiento');
         });
 });
 
@@ -114,6 +123,12 @@ Route::middleware(['auth'])->prefix('archivos')->name('archivos.')->group(functi
             Route::get('/foto', 'foto')->name('foto');
             Route::get('/certificado-discapacidad', 'certificado')->name('certificado');
         });
+
+    // Firma del consentimiento de una orden: quien puede ver la orden (ConsentimientoPolicy::verFirma).
+    Route::get('/ordenes/{orden}/firma-consentimiento', FirmaConsentimientoController::class)
+        ->whereNumber('orden')
+        ->middleware('permission:'.Permiso::VerPacientes->value)
+        ->name('consentimiento.firma');
 });
 
 // Ajustes de la cuenta: cualquier usuario autenticado.

@@ -32,7 +32,7 @@ class OrdenesPaciente extends Component
     public function ordenes(): Collection
     {
         return $this->paciente->ordenes()
-            ->with(['tipoEvaluacion', 'empresaConvenio', 'empresaUsuaria', 'examenes.tipoExamen'])
+            ->with(['tipoEvaluacion', 'empresaConvenio', 'empresaUsuaria', 'examenes.tipoExamen', 'consentimientos'])
             ->orderByDesc('fecha')
             ->orderByDesc('consecutivo')
             ->get();
