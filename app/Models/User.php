@@ -8,6 +8,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -93,6 +94,16 @@ class User extends Authenticatable implements Auditable // , MustVerifyEmail
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class);
+    }
+
+    /**
+     * Datos profesionales (registro, especialidad y firma) si diligencia historias clínicas.
+     *
+     * @return HasOne<Profesional, $this>
+     */
+    public function profesional(): HasOne
+    {
+        return $this->hasOne(Profesional::class, 'usuario_id');
     }
 
     /** @param  Builder<self>  $query */

@@ -2,6 +2,8 @@
 
 use App\Enums\Area;
 use App\Enums\Permiso;
+use App\Http\Controllers\FirmaProfesionalController;
+use App\Livewire\Admin\Profesionales\GestionProfesionales;
 use App\Livewire\Admin\Usuarios\FormularioUsuario;
 use App\Livewire\Admin\Usuarios\ListadoUsuarios;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
@@ -53,6 +55,10 @@ Route::middleware(['auth', Area::Administracion->middleware()])
                 Route::livewire('/crear', FormularioUsuario::class)->name('crear');
                 Route::livewire('/{usuario}/editar', FormularioUsuario::class)->name('editar');
             });
+
+        Route::livewire('/profesionales', GestionProfesionales::class)
+            ->middleware('permission:'.Permiso::GestionarProfesionales->value)
+            ->name('profesionales.index');
     });
 
 // Portal de empresa.
@@ -62,6 +68,14 @@ Route::middleware(['auth', Area::Portal->middleware()])
     ->group(function () {
         Route::view('/', 'portal.inicio')->name('inicio');
     });
+
+// Archivos en disco privado: cada uno lo autoriza su Policy (plan §3.3).
+Route::middleware(['auth'])->prefix('archivos')->name('archivos.')->group(function () {
+    // Firma: la ven quien administra profesionales y la propia profesional (ProfesionalPolicy::verFirma).
+    Route::get('/firmas/{profesional}', FirmaProfesionalController::class)
+        ->middleware('permission:'.Permiso::GestionarProfesionales->value.'|'.Permiso::DiligenciarHistoriaClinica->value)
+        ->name('firma');
+});
 
 // Ajustes de la cuenta: cualquier usuario autenticado.
 Route::middleware(['auth'])->group(function () {
