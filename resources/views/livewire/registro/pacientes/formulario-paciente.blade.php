@@ -216,12 +216,14 @@
                             <flux:select.option :value="$opcion->id">{{ $opcion->nombre }}{{ $opcion->activo ? '' : ' (inactiva)' }}</flux:select.option>
                         @endforeach
                     </flux:select>
-                    <flux:select wire:model="form.arl_id" label="ARL" placeholder="Sin ARL">
+                    <flux:select wire:model="form.arl_id" label="ARL">
+                        <flux:select.option value="">Sin ARL</flux:select.option>
                         @foreach ($arl as $opcion)
                             <flux:select.option :value="$opcion->id">{{ $opcion->nombre }}{{ $opcion->activo ? '' : ' (inactiva)' }}</flux:select.option>
                         @endforeach
                     </flux:select>
-                    <flux:select wire:model="form.afp_id" label="AFP" placeholder="Sin AFP">
+                    <flux:select wire:model="form.afp_id" label="AFP">
+                        <flux:select.option value="">Sin AFP</flux:select.option>
                         @foreach ($afp as $opcion)
                             <flux:select.option :value="$opcion->id">{{ $opcion->nombre }}{{ $opcion->activo ? '' : ' (inactiva)' }}</flux:select.option>
                         @endforeach
@@ -246,22 +248,26 @@
             <flux:fieldset>
                 <flux:legend>Datos sociodemográficos <span class="font-normal text-zinc-500">(opcionales)</span></flux:legend>
                 <div class="grid gap-5 sm:grid-cols-2">
-                    <flux:select wire:model="form.identidad_genero_id" label="Identidad de género" placeholder="Sin dato">
+                    <flux:select wire:model="form.identidad_genero_id" label="Identidad de género">
+                        <flux:select.option value="">Sin dato</flux:select.option>
                         @foreach ($identidadesGenero as $opcion)
                             <flux:select.option :value="$opcion->id">{{ $opcion->nombre }}</flux:select.option>
                         @endforeach
                     </flux:select>
-                    <flux:select wire:model="form.grupo_etnico_id" label="Grupo étnico" placeholder="Sin dato">
+                    <flux:select wire:model="form.grupo_etnico_id" label="Grupo étnico">
+                        <flux:select.option value="">Sin dato</flux:select.option>
                         @foreach ($gruposEtnicos as $opcion)
                             <flux:select.option :value="$opcion->id">{{ $opcion->nombre }}</flux:select.option>
                         @endforeach
                     </flux:select>
-                    <flux:select wire:model="form.estado_civil_id" label="Estado civil" placeholder="Sin dato">
+                    <flux:select wire:model="form.estado_civil_id" label="Estado civil">
+                        <flux:select.option value="">Sin dato</flux:select.option>
                         @foreach ($estadosCiviles as $opcion)
                             <flux:select.option :value="$opcion->id">{{ $opcion->nombre }}</flux:select.option>
                         @endforeach
                     </flux:select>
-                    <flux:select wire:model="form.nivel_educativo_id" label="Nivel educativo" placeholder="Sin dato">
+                    <flux:select wire:model="form.nivel_educativo_id" label="Nivel educativo">
+                        <flux:select.option value="">Sin dato</flux:select.option>
                         @foreach ($nivelesEducativos as $opcion)
                             <flux:select.option :value="$opcion->id">{{ $opcion->nombre }}</flux:select.option>
                         @endforeach

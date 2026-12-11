@@ -5,9 +5,11 @@ use App\Enums\Zona;
 use App\Livewire\Registro\Pacientes\BuscadorCatalogo;
 use App\Livewire\Registro\Pacientes\FormularioPaciente;
 use App\Livewire\Registro\Pacientes\ListadoPacientes;
+use App\Models\Catalogos\Arl;
 use App\Models\Catalogos\Cuoc;
 use App\Models\Catalogos\CuocDenominacion;
 use App\Models\Catalogos\Eps;
+use App\Models\Catalogos\EstadoCivil;
 use App\Models\Catalogos\Municipio;
 use App\Models\Catalogos\Pais;
 use App\Models\Catalogos\Sexo;
@@ -234,6 +236,23 @@ describe('formulario', function () {
             ->assertRedirect(route('pacientes.editar', $paciente));
 
         expect($paciente->fresh())->direccion->toBe('Nueva 2')->foto_ruta->toBe($foto);
+    });
+
+    it('deja volver a «Sin dato» en los campos opcionales', function () {
+        $arl = Arl::firstOrCreate(['codigo' => 'ARL-PRUEBA'], ['nombre' => 'ARL de prueba']);
+        $estadoCivil = EstadoCivil::firstOrCreate(['codigo' => 'soltero-prueba'], ['nombre' => 'Soltero de prueba']);
+        $paciente = Paciente::factory()->create(['arl_id' => $arl->id, 'estado_civil_id' => $estadoCivil->id]);
+
+        Livewire::actingAs(usuarioDePacientes())
+            ->test(FormularioPaciente::class, ['paciente' => $paciente])
+            ->assertSee('Sin ARL')
+            ->assertDontSeeHtml('class="placeholder">Sin ARL')
+            ->set('form.arl_id', '')
+            ->set('form.estado_civil_id', '')
+            ->call('guardar')
+            ->assertHasNoErrors();
+
+        expect($paciente->fresh())->arl_id->toBeNull()->estado_civil_id->toBeNull();
     });
 
     it('no deja guardar a quien no gestiona pacientes', function () {
