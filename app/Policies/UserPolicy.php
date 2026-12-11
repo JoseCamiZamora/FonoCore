@@ -10,7 +10,8 @@ use App\Models\User;
  * los consulta, crea y edita. No hay registro público.
  *
  * Los usuarios nunca se borran, ni por el Super admin ni por sí mismos: firman historias clínicas
- * y aparecen en la auditoría. Cuando llegue el módulo de administración se desactivarán.
+ * y aparecen en la auditoría. Se desactivan (HC-F1-03): ver, editar y cambiar el estado de un
+ * usuario inactivo exige además "inactivos.gestionar".
  */
 class UserPolicy
 {
@@ -21,7 +22,7 @@ class UserPolicy
 
     public function view(User $usuario, User $otro): bool
     {
-        return $usuario->can(Permiso::GestionarUsuarios->value);
+        return $this->viewAny($usuario) && ($otro->activo || $this->gestionaInactivos($usuario));
     }
 
     public function create(User $usuario): bool
@@ -31,7 +32,12 @@ class UserPolicy
 
     public function update(User $usuario, User $otro): bool
     {
-        return $usuario->can(Permiso::GestionarUsuarios->value);
+        return $this->view($usuario, $otro);
+    }
+
+    public function cambiarEstado(User $usuario, User $otro): bool
+    {
+        return $this->viewAny($usuario) && $this->gestionaInactivos($usuario);
     }
 
     public function delete(User $usuario, User $otro): bool
@@ -47,5 +53,10 @@ class UserPolicy
     public function forceDelete(User $usuario, User $otro): bool
     {
         return false;
+    }
+
+    private function gestionaInactivos(User $usuario): bool
+    {
+        return $usuario->can(Permiso::GestionarInactivos->value);
     }
 }

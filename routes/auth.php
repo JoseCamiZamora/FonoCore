@@ -15,6 +15,10 @@ Route::middleware('guest')->group(function () {
     Volt::route('reset-password/{token}', 'auth.reset-password')
         ->name('password.reset');
 
+    // Primer ingreso de un usuario creado por el Super admin (HC-F1-03).
+    Volt::route('bienvenida/{token}', 'auth.crear-contrasena')
+        ->name('bienvenida');
+
 });
 
 Route::middleware('auth')->group(function () {

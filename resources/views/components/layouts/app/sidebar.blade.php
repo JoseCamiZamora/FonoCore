@@ -23,11 +23,25 @@
                 @endif
 
                 @if (\App\Enums\Area::Administracion->permiteA(auth()->user()))
-                    <flux:navlist.item icon="shield-check" :href="route('admin.inicio')" :current="request()->routeIs('admin.inicio')" wire:navigate>Administración</flux:navlist.item>
+                    <flux:navlist.group heading="Configuración" class="mt-4">
+                        <flux:navlist.item icon="shield-check" :href="route('admin.inicio')" :current="request()->routeIs('admin.inicio')" wire:navigate>Administración</flux:navlist.item>
 
-                    @can('viewAny', \App\Models\Empresa::class)
-                        <flux:navlist.item icon="building-office-2" :href="route('admin.empresas.index')" :current="request()->routeIs('admin.empresas.*')" wire:navigate>Empresas (administración)</flux:navlist.item>
-                    @endcan
+                        @can('viewAny', \App\Models\User::class)
+                            <flux:navlist.item icon="users" :href="route('admin.usuarios.index')" :current="request()->routeIs('admin.usuarios.*')" wire:navigate>Usuarios</flux:navlist.item>
+                        @endcan
+
+                        @can('viewAny', \App\Models\Profesional::class)
+                            <flux:navlist.item icon="identification" :href="route('admin.profesionales.index')" :current="request()->routeIs('admin.profesionales.*')" wire:navigate>Profesionales</flux:navlist.item>
+                        @endcan
+
+                        @can('viewAny', \App\Models\Empresa::class)
+                            <flux:navlist.item icon="building-office-2" :href="route('admin.empresas.index')" :current="request()->routeIs('admin.empresas.*')" wire:navigate>Empresas</flux:navlist.item>
+                        @endcan
+
+                        @can(\App\Enums\Permiso::GestionarCatalogos->value)
+                            <flux:navlist.item icon="list-bullet" :href="route('admin.catalogos.index')" :current="request()->routeIs('admin.catalogos.*')" wire:navigate>Catálogos</flux:navlist.item>
+                        @endcan
+                    </flux:navlist.group>
                 @endif
 
                 @if (\App\Enums\Area::Portal->permiteA(auth()->user()))

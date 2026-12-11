@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AsegurarUsuarioActivo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
+
+        // Un usuario desactivado pierde la sesión abierta en su siguiente petición.
+        $middleware->web(append: [AsegurarUsuarioActivo::class]);
 
         // Un usuario con sesión que abre /login va al inicio de su área, no a "/".
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->rutaDeInicio()));
