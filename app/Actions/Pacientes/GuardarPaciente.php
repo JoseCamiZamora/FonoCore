@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -50,7 +51,7 @@ abstract class GuardarPaciente
         try {
             if ($foto !== null) {
                 $nuevos['foto_ruta'] = config('registro.carpeta_fotos').'/'.Str::uuid().'.jpg';
-                $disco->put($nuevos['foto_ruta'], CompresorFoto::comprimir($foto->getRealPath()));
+                $disco->put($nuevos['foto_ruta'], $this->comprimir($foto));
             }
 
             if ($certificado !== null) {
@@ -84,6 +85,18 @@ abstract class GuardarPaciente
             }
 
             throw $e;
+        }
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function comprimir(UploadedFile $foto): string
+    {
+        try {
+            return CompresorFoto::comprimir((string) $foto->getRealPath());
+        } catch (RuntimeException) {
+            throw ValidationException::withMessages(['foto' => 'No se pudo leer la foto. Tómela de nuevo o suba otro archivo.']);
         }
     }
 }
