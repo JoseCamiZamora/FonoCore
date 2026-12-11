@@ -22,9 +22,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 4. **Reserva legal de la HC:** se rige por la Res. 1843 de 2025 (evaluaciones ocupacionales), la Res. 1995 de 1999 (historia clínica) y la Ley 1581 de 2012 (datos personales). El portal de empresa y el certificado laboral **NUNCA** exponen antecedentes, respuestas clínicas ni detalles de la HC; solo muestran el resultado (normal/anormal), las restricciones y las recomendaciones. La HC completa es solo para el trabajador y el archivo.
 5. **Auditoría obligatoria:** toda creación, edición, cambio de estado o cierre queda en la tabla `auditoria` (quién, qué, cuándo, valor anterior y nuevo), mediante `owen-it/laravel-auditing` configurado con esa tabla.
 6. **Control de roles estricto:** cuatro roles (`App\Enums\Rol`), con su matriz de permisos en `Rol::permisos()` y aplicada por `RolesYPermisosSeeder`:
-   - **Super admin** (`super_admin`): usuarios, catálogos y auditoría. **No ve contenido clínico** de la HC.
+   - **Super admin** (`super_admin`): usuarios, catálogos, empresas, auditoría y lo inactivo (único con `inactivos.gestionar`: ve, desactiva y reactiva). **No ve contenido clínico** de la HC.
    - **Registrador** (`registrador`): registra paciente, empresa, orden y consentimiento, y agenda las citas. No es la doctora y no abre la HC.
-   - **Doctora / profesional** (`profesional`): la única que ve, diligencia y cierra la HC.
+   - **Doctora / profesional** (`profesional`): la única que ve, diligencia y cierra la HC. También registra pacientes y crea o edita empresas.
    - **Empresa** (`empresa`): busca a sus trabajadores por cédula y descarga solo sus certificados (global scope por `empresa_id` + Policy + prueba que lo verifica).
 
    Se autoriza siempre por **permiso** (`App\Enums\Permiso`, Policies o middleware `permission:`), nunca preguntando por el nombre del rol. No hay registro público: los usuarios los crea el Super admin.

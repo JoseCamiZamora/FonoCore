@@ -255,7 +255,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 ## 5. Alcance del piloto
 
 ### Módulo 1. Registro
-- Empresas primero: razón social, NIT, representante legal, teléfono y dirección. Las crea el Registrador o el Super admin; desde el registro del paciente y de la orden se crean con un modal rápido sin salir del formulario.
+- Empresas primero: razón social, NIT, representante legal, teléfono y dirección. Las crean y editan el Registrador, la Doctora y el Super admin; solo el Super admin las desactiva y reactiva. Las mismas pantallas viven en `/empresas` y `/admin/empresas`. Desde el registro del paciente y de la orden se crean con el selector `SelectorEmpresa` (ventana rápida) sin salir del formulario.
 - Paciente: búsqueda por documento antes de crear (sin duplicados), campos de §4.2, foto por cámara web (Alpine + `getUserMedia` → subida Livewire), edad calculada, empresa actual o Independiente.
 - Orden: consecutivo, datos de evaluación e información laboral, empresa convenio (y usuaria si es otra), acompañante cuando aplique, exámenes solicitados (Tamiz, Voz o ambos) en estado Asignado y **sin cita**: la cita se pone después, dentro de la disponibilidad de la Doctora (Módulo 2).
 - Consentimiento y autorización de datos con texto versionado y firma en pantalla.

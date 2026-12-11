@@ -12,12 +12,22 @@
             </a>
 
             <flux:navlist variant="outline">
-                @if (\App\Enums\Area::Interna->permiteA(auth()->user()))
+                @php($areaInterna = \App\Enums\Area::Interna->permiteA(auth()->user()))
+
+                @if ($areaInterna)
                     <flux:navlist.item icon="home" :href="route('inicio')" :current="request()->routeIs('inicio')" wire:navigate>Inicio</flux:navlist.item>
+
+                    @can('viewAny', \App\Models\Empresa::class)
+                        <flux:navlist.item icon="building-office-2" :href="route('empresas.index')" :current="request()->routeIs('empresas.*')" wire:navigate>Empresas</flux:navlist.item>
+                    @endcan
                 @endif
 
                 @if (\App\Enums\Area::Administracion->permiteA(auth()->user()))
-                    <flux:navlist.item icon="shield-check" :href="route('admin.inicio')" :current="request()->routeIs('admin.*')" wire:navigate>Administración</flux:navlist.item>
+                    <flux:navlist.item icon="shield-check" :href="route('admin.inicio')" :current="request()->routeIs('admin.inicio')" wire:navigate>Administración</flux:navlist.item>
+
+                    @can('viewAny', \App\Models\Empresa::class)
+                        <flux:navlist.item icon="building-office-2" :href="route('admin.empresas.index')" :current="request()->routeIs('admin.empresas.*')" wire:navigate>Empresas (administración)</flux:navlist.item>
+                    @endcan
                 @endif
 
                 @if (\App\Enums\Area::Portal->permiteA(auth()->user()))
