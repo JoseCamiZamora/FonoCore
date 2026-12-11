@@ -78,3 +78,15 @@ it('da el permiso de profesionales solo al super admin', function () {
 
     expect($conPermiso)->toBe([Rol::SuperAdmin]);
 });
+
+it('deja ver, editar y cambiar el estado de usuarios inactivos solo a quien gestiona lo inactivo', function () {
+    $admin = User::factory()->create()->assignRole(Rol::SuperAdmin->value);
+    $registrador = User::factory()->create()->assignRole(Rol::Registrador->value);
+    $inactivo = User::factory()->inactivo()->create();
+
+    expect($admin->can('update', $inactivo))->toBeTrue()
+        ->and($admin->can('cambiarEstado', $inactivo))->toBeTrue()
+        ->and($registrador->can('update', $inactivo))->toBeFalse()
+        ->and($registrador->can('cambiarEstado', $registrador))->toBeFalse()
+        ->and($admin->can('delete', $inactivo))->toBeFalse();
+});

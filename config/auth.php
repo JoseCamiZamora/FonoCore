@@ -99,6 +99,15 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Enlace de bienvenida para que un usuario nuevo cree su contraseña (HC-F1-03).
+        // Dura más que el de restablecer porque llega sin que el usuario lo pida.
+        'bienvenida' => [
+            'provider' => 'users',
+            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'expire' => (int) env('AUTH_BIENVENIDA_EXPIRA_MINUTOS', 4320),
+            'throttle' => 60,
+        ],
     ],
 
     /*
