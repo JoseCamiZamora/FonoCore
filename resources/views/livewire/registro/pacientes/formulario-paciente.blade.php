@@ -155,7 +155,8 @@
                         <flux:input wire:model="form.primer_apellido" label="Primer apellido" required maxlength="60" autocomplete="off" />
                         <flux:input wire:model="form.segundo_apellido" label="Segundo apellido" maxlength="60" autocomplete="off" />
 
-                        <flux:select wire:model="form.sexo_id" label="Sexo biológico" placeholder="Elija…" required>
+                        <flux:select wire:model="form.sexo_id" label="Sexo biológico" required>
+                            <flux:select.option value="">Elija…</flux:select.option>
                             @foreach ($sexos as $sexo)
                                 <flux:select.option :value="$sexo->id">{{ $sexo->nombre }}</flux:select.option>
                             @endforeach
@@ -169,7 +170,8 @@
                         </div>
 
                         @if ($this->pideNacionalidad())
-                            <flux:select wire:model="form.nacionalidad_id" label="Nacionalidad" placeholder="Elija el país…" required>
+                            <flux:select wire:model="form.nacionalidad_id" label="Nacionalidad" required>
+                                <flux:select.option value="">Elija el país…</flux:select.option>
                                 @foreach ($paises as $pais)
                                     <flux:select.option :value="$pais->id">{{ $pais->nombre }}</flux:select.option>
                                 @endforeach
@@ -211,7 +213,8 @@
             <flux:fieldset>
                 <flux:legend>Seguridad social</flux:legend>
                 <div class="grid gap-5 sm:grid-cols-3">
-                    <flux:select wire:model="form.eps_id" label="EPS" placeholder="Elija…" required>
+                    <flux:select wire:model="form.eps_id" label="EPS" required>
+                        <flux:select.option value="">Elija…</flux:select.option>
                         @foreach ($eps as $opcion)
                             <flux:select.option :value="$opcion->id">{{ $opcion->nombre }}{{ $opcion->activo ? '' : ' (inactiva)' }}</flux:select.option>
                         @endforeach
