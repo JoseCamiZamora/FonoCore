@@ -5,6 +5,8 @@ namespace App\Policies;
 use App\Enums\Area;
 use App\Enums\Permiso;
 use App\Models\Catalogos\Catalogo;
+use App\Models\Catalogos\CatalogoOficial;
+use App\Models\Catalogos\Eps;
 use App\Models\User;
 
 /**
@@ -13,7 +15,10 @@ use App\Models\User;
  *
  * - Consultar: el área interna (registrador y profesional los usan al registrar y en la HC)
  *   y quien los administra.
- * - Crear y editar: solo "catalogos.gestionar" (Super admin).
+ * - Crear y editar: solo "catalogos.gestionar" (Super admin), y solo los internos: los oficiales
+ *   vienen de su fuente (catalogos:importar).
+ * - Activar y desactivar: "catalogos.gestionar" + "inactivos.gestionar", en internos y oficiales,
+ *   salvo las opciones del sistema (EPS "No recuerda").
  * - Borrar: nunca. Un código usado en una orden o un diagnóstico se inactiva, no se elimina.
  */
 class CatalogoPolicy
@@ -36,7 +41,17 @@ class CatalogoPolicy
 
     public function update(User $usuario, Catalogo $catalogo): bool
     {
-        return $usuario->can(Permiso::GestionarCatalogos->value);
+        return $usuario->can(Permiso::GestionarCatalogos->value) && ! $catalogo instanceof CatalogoOficial;
+    }
+
+    public function cambiarEstado(User $usuario, Catalogo $catalogo): bool
+    {
+        if ($catalogo instanceof Eps && $catalogo->es_del_sistema) {
+            return false;
+        }
+
+        return $usuario->can(Permiso::GestionarCatalogos->value)
+            && $usuario->can(Permiso::GestionarInactivos->value);
     }
 
     public function delete(User $usuario, Catalogo $catalogo): bool

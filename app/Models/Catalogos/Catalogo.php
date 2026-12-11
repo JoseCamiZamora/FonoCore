@@ -11,6 +11,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * Base de todos los catálogos: activos/inactivos y búsqueda por código o nombre sin tildes.
  * Las ediciones manuales (Super admin) quedan auditadas; las importaciones masivas no pasan
  * por Eloquent y se rastrean con fuente, version_fuente e importado_en.
+ *
+ * @property int $id
+ * @property string $codigo
+ * @property string $nombre
+ * @property bool $activo
  */
 abstract class Catalogo extends Model implements Auditable
 {

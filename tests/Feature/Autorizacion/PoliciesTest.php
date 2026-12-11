@@ -99,12 +99,16 @@ describe('CatalogoPolicy', function () {
         'empresa' => [Rol::Empresa, false],
     ]);
 
-    it('deja crear y editar catálogos solo al super admin', function (Rol $rol, bool $puede) {
+    it('deja crear y editar catálogos internos y activar o desactivar cualquiera solo al super admin', function (Rol $rol, bool $puede) {
         $usuario = usuarioConRol($rol);
+        $enfasis = Enfasis::create(['codigo' => 'xprueba', 'nombre' => 'Énfasis de prueba']);
         $eps = Eps::create(['codigo' => 'XPRUEBA', 'nombre' => 'EPS de prueba']);
 
-        expect($usuario->can('create', Eps::class))->toBe($puede)
-            ->and($usuario->can('update', $eps))->toBe($puede);
+        expect($usuario->can('create', Enfasis::class))->toBe($puede)
+            ->and($usuario->can('update', $enfasis))->toBe($puede)
+            ->and($usuario->can('cambiarEstado', $enfasis))->toBe($puede)
+            ->and($usuario->can('cambiarEstado', $eps))->toBe($puede)
+            ->and($usuario->can('update', $eps))->toBeFalse();
     })->with([
         'super admin' => [Rol::SuperAdmin, true],
         'registrador' => [Rol::Registrador, false],

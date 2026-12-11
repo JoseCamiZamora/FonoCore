@@ -3,6 +3,7 @@
 use App\Enums\Area;
 use App\Enums\Permiso;
 use App\Http\Controllers\FirmaProfesionalController;
+use App\Livewire\Admin\Catalogos\GestionCatalogos;
 use App\Livewire\Admin\Profesionales\GestionProfesionales;
 use App\Livewire\Admin\Usuarios\FormularioUsuario;
 use App\Livewire\Admin\Usuarios\ListadoUsuarios;
@@ -59,6 +60,10 @@ Route::middleware(['auth', Area::Administracion->middleware()])
         Route::livewire('/profesionales', GestionProfesionales::class)
             ->middleware('permission:'.Permiso::GestionarProfesionales->value)
             ->name('profesionales.index');
+
+        Route::livewire('/catalogos', GestionCatalogos::class)
+            ->middleware('permission:'.Permiso::GestionarCatalogos->value)
+            ->name('catalogos.index');
     });
 
 // Portal de empresa.
