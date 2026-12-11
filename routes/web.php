@@ -2,6 +2,7 @@
 
 use App\Enums\Area;
 use App\Enums\Permiso;
+use App\Http\Controllers\ArchivoPacienteController;
 use App\Http\Controllers\FirmaProfesionalController;
 use App\Livewire\Admin\Catalogos\GestionCatalogos;
 use App\Livewire\Admin\Profesionales\GestionProfesionales;
@@ -9,6 +10,8 @@ use App\Livewire\Admin\Usuarios\FormularioUsuario;
 use App\Livewire\Admin\Usuarios\ListadoUsuarios;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
+use App\Livewire\Registro\Pacientes\FormularioPaciente;
+use App\Livewire\Registro\Pacientes\ListadoPacientes;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -38,6 +41,19 @@ $rutasEmpresas = function () {
 Route::middleware(['auth', Area::Interna->middleware()])->group(function () use ($rutasEmpresas) {
     Route::view('/', 'inicio')->name('inicio');
     $rutasEmpresas();
+
+    // Pacientes (HC-F1-04): los ve quien tiene pacientes.ver; registrar y editar exige pacientes.gestionar.
+    Route::middleware('permission:'.Permiso::VerPacientes->value)
+        ->prefix('pacientes')
+        ->name('pacientes.')
+        ->group(function () {
+            Route::livewire('/', ListadoPacientes::class)->name('index');
+
+            Route::middleware('permission:'.Permiso::GestionarPacientes->value)->group(function () {
+                Route::livewire('/registrar', FormularioPaciente::class)->name('registrar');
+                Route::livewire('/{paciente}', FormularioPaciente::class)->whereNumber('paciente')->name('editar');
+            });
+        });
 });
 
 // Administración: super admin.
@@ -80,6 +96,16 @@ Route::middleware(['auth'])->prefix('archivos')->name('archivos.')->group(functi
     Route::get('/firmas/{profesional}', FirmaProfesionalController::class)
         ->middleware('permission:'.Permiso::GestionarProfesionales->value.'|'.Permiso::DiligenciarHistoriaClinica->value)
         ->name('firma');
+
+    // Foto y certificado de discapacidad del paciente: quien ve pacientes (PacientePolicy::verArchivos).
+    Route::middleware('permission:'.Permiso::VerPacientes->value)
+        ->prefix('pacientes/{paciente}')
+        ->name('paciente.')
+        ->controller(ArchivoPacienteController::class)
+        ->group(function () {
+            Route::get('/foto', 'foto')->name('foto');
+            Route::get('/certificado-discapacidad', 'certificado')->name('certificado');
+        });
 });
 
 // Ajustes de la cuenta: cualquier usuario autenticado.
