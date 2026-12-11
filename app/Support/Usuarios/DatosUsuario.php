@@ -93,4 +93,36 @@ final class DatosUsuario
 
         return false;
     }
+
+    /**
+     * Roles para el formulario: valor => [etiqueta, ayuda]. Las pantallas no usan el enum Rol.
+     *
+     * @return array<string, array{etiqueta: string, ayuda: string}>
+     */
+    public static function opcionesDeRoles(): array
+    {
+        $ayudas = [
+            Rol::SuperAdmin->value => 'Configuración, usuarios, catálogos y auditoría. No ve la historia clínica.',
+            Rol::Registrador->value => 'Registra pacientes, empresas y órdenes, y agenda.',
+            Rol::Profesional->value => 'Única que ve, diligencia y cierra la historia clínica.',
+            Rol::Empresa->value => 'Portal de certificados. Va solo: no se combina con otros roles.',
+        ];
+
+        $opciones = [];
+        foreach (Rol::cases() as $rol) {
+            $opciones[$rol->value] = ['etiqueta' => $rol->etiqueta(), 'ayuda' => $ayudas[$rol->value]];
+        }
+
+        return $opciones;
+    }
+
+    public static function etiquetaDeRol(string $rol): string
+    {
+        return Rol::tryFrom($rol)?->etiqueta() ?? $rol;
+    }
+
+    public static function rolEmpresa(): string
+    {
+        return Rol::Empresa->value;
+    }
 }

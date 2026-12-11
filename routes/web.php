@@ -2,6 +2,8 @@
 
 use App\Enums\Area;
 use App\Enums\Permiso;
+use App\Livewire\Admin\Usuarios\FormularioUsuario;
+use App\Livewire\Admin\Usuarios\ListadoUsuarios;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +44,15 @@ Route::middleware(['auth', Area::Administracion->middleware()])
     ->group(function () use ($rutasEmpresas) {
         Route::view('/', 'admin.inicio')->name('inicio');
         $rutasEmpresas();
+
+        Route::middleware('permission:'.Permiso::GestionarUsuarios->value)
+            ->prefix('usuarios')
+            ->name('usuarios.')
+            ->group(function () {
+                Route::livewire('/', ListadoUsuarios::class)->name('index');
+                Route::livewire('/crear', FormularioUsuario::class)->name('crear');
+                Route::livewire('/{usuario}/editar', FormularioUsuario::class)->name('editar');
+            });
     });
 
 // Portal de empresa.

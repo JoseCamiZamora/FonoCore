@@ -1,0 +1,142 @@
+<?php
+
+use App\Enums\Rol;
+use App\Livewire\Admin\Usuarios\FormularioUsuario;
+use App\Livewire\Admin\Usuarios\ListadoUsuarios;
+use App\Models\Empresa;
+use App\Models\User;
+use App\Notifications\BienvenidaUsuario;
+use Database\Seeders\RolesYPermisosSeeder;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->seed(RolesYPermisosSeeder::class);
+    Notification::fake();
+});
+
+function adminDeUsuarios(): User
+{
+    return User::factory()->create(['name' => 'Admin Principal'])->assignRole(Rol::SuperAdmin->value);
+}
+
+it('abre las pantallas de usuarios solo a quien los administra', function (Rol $rol, int $estado) {
+    $usuario = User::factory()->create()->assignRole($rol->value);
+
+    $this->actingAs($usuario)->get(route('admin.usuarios.index'))->assertStatus($estado);
+    $this->actingAs($usuario)->get(route('admin.usuarios.crear'))->assertStatus($estado);
+})->with([
+    'super admin' => [Rol::SuperAdmin, 200],
+    'registrador' => [Rol::Registrador, 403],
+    'profesional' => [Rol::Profesional, 403],
+    'empresa' => [Rol::Empresa, 403],
+]);
+
+it('deja entrar a una Doctora que también es Super admin a / y a /admin', function () {
+    $doctoraAdmin = User::factory()->create()->assignRole(Rol::Profesional->value, Rol::SuperAdmin->value);
+
+    $this->actingAs($doctoraAdmin)->get(route('inicio'))->assertOk();
+    $this->actingAs($doctoraAdmin)->get(route('admin.usuarios.index'))->assertOk();
+});
+
+it('separa activos e inactivos y busca sin tildes', function () {
+    $admin = adminDeUsuarios();
+    User::factory()->create(['name' => 'José Pérez']);
+    User::factory()->inactivo()->create(['name' => 'Usuario Retirado']);
+
+    Livewire::actingAs($admin)
+        ->test(ListadoUsuarios::class)
+        ->assertSee('José Pérez')
+        ->assertDontSee('Usuario Retirado')
+        ->set('buscar', 'jose perez')
+        ->assertSee('José Pérez')
+        ->assertDontSee('Admin Principal')
+        ->set('buscar', '')
+        ->call('verEstado', 'inactivos')
+        ->assertSee('Usuario Retirado')
+        ->assertDontSee('José Pérez');
+});
+
+it('desactiva, reactiva y no ofrece desactivarse a sí mismo', function () {
+    $admin = adminDeUsuarios();
+    $otro = User::factory()->create(['name' => 'Otra Persona']);
+
+    Livewire::actingAs($admin)
+        ->test(ListadoUsuarios::class)
+        ->call('cambiarEstado', $otro->id, false)
+        ->assertSee('quedó inactivo')
+        ->call('cambiarEstado', $admin->id, false)
+        ->assertHasErrors('estado');
+
+    expect($otro->refresh()->activo)->toBeFalse()
+        ->and($admin->refresh()->activo)->toBeTrue();
+});
+
+it('reenvía el enlace de bienvenida a quien no ha creado su contraseña', function () {
+    $admin = adminDeUsuarios();
+    $nuevo = User::factory()->unverified()->create();
+
+    Livewire::actingAs($admin)
+        ->test(ListadoUsuarios::class)
+        ->assertSee('Sin contraseña')
+        ->call('reenviarEnlace', $nuevo->id)
+        ->assertSee('enlace nuevo');
+
+    Notification::assertSentTo($nuevo, BienvenidaUsuario::class);
+});
+
+it('crea un usuario con varios roles y le envía el enlace', function () {
+    Livewire::actingAs(adminDeUsuarios())
+        ->test(FormularioUsuario::class)
+        ->set('form.name', 'Doctora Nueva')
+        ->set('form.email', 'doctora.nueva@demo.local')
+        ->set('form.roles', ['profesional', 'super_admin'])
+        ->assertSee('complete sus datos profesionales')
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('admin.usuarios.index'));
+
+    $usuario = User::where('email', 'doctora.nueva@demo.local')->sole();
+
+    expect($usuario->getRoleNames()->sort()->values()->all())->toBe(['profesional', 'super_admin']);
+    Notification::assertSentTo($usuario, BienvenidaUsuario::class);
+});
+
+it('al marcar Empresa quita los demás roles y pide la empresa', function () {
+    $empresa = Empresa::factory()->create();
+
+    Livewire::actingAs(adminDeUsuarios())
+        ->test(FormularioUsuario::class)
+        ->set('form.name', 'Talento Humano')
+        ->set('form.email', 'rrhh@empresa.demo')
+        ->set('form.roles', ['registrador', 'empresa'])
+        ->assertSet('form.roles', ['empresa'])
+        ->call('guardar')
+        ->assertHasErrors('form.empresa_id')
+        ->set('form.empresa_id', $empresa->id)
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    expect(User::where('email', 'rrhh@empresa.demo')->sole()->empresa_id)->toBe($empresa->id);
+});
+
+it('al marcar otro rol después de Empresa quita Empresa y su empresa', function () {
+    Livewire::actingAs(adminDeUsuarios())
+        ->test(FormularioUsuario::class)
+        ->set('form.roles', ['empresa'])
+        ->set('form.empresa_id', Empresa::factory()->create()->id)
+        ->set('form.roles', ['empresa', 'registrador'])
+        ->assertSet('form.roles', ['registrador'])
+        ->assertSet('form.empresa_id', null);
+});
+
+it('edita roles y muestra el error si dejaría el sistema sin administrador', function () {
+    $admin = adminDeUsuarios();
+
+    Livewire::actingAs($admin)
+        ->test(FormularioUsuario::class, ['usuario' => $admin])
+        ->assertSet('form.roles', ['super_admin'])
+        ->set('form.roles', ['registrador'])
+        ->call('guardar')
+        ->assertHasErrors('form.roles');
+});
