@@ -25,4 +25,26 @@ return [
     /* Nacionalidad que se asigna cuando el documento es colombiano: código ISO 3166 numérico de la tabla Pais de SISPRO. */
     'pais_colombia' => '170',
 
+    /*
+    | Pacientes (HC-F1-04). Foto y certificado de discapacidad van a un disco privado (nunca público)
+    | y se sirven por ruta protegida con PacientePolicy.
+    */
+    'disco_archivos' => env('PACIENTES_DISCO_ARCHIVOS', 'local'),
+    'carpeta_fotos' => 'pacientes/fotos',
+    'carpeta_certificados' => 'pacientes/certificados',
+
+    // Foto: archivo que se acepta y cómo se comprime al guardar (JPG, lado más largo en píxeles, calidad 0-100).
+    'foto_formatos' => ['jpg', 'jpeg', 'png'],
+    'foto_max_kb' => 10240,
+    'foto_lado_maximo' => 800,
+    'foto_calidad_jpg' => 80,
+
+    // Certificado de discapacidad: PDF o imagen, sin comprimir.
+    'certificado_formatos' => ['pdf', 'jpg', 'jpeg', 'png'],
+    'certificado_max_kb' => 5120,
+
+    // Listado y buscadores de pacientes.
+    'pacientes_por_pagina' => 25,
+    'resultados_buscador' => 10,
+
 ];
