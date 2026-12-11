@@ -104,6 +104,96 @@
                 "sha256": "4cccfa39c85e427f82b5dcc49c4528876c1e1e8e7c326f13ca5844bab6202ea2"
             },
             "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "tipos-documento",
+            "archivo": "tipos-documento.csv",
+            "registros": 17,
+            "sha256": "d3b2c25f97b88cb2e56a7707c0760edbe0ef3057dcfa5abad3fbbf264f739bb4",
+            "fuente": "MinSalud - SISPRO, tabla de referencia TipoIdPISIS",
+            "version_fuente": "2026-07-26",
+            "url": "https://web.sispro.gov.co/WebPublico/Consultas/ConsultarDetalleReferenciaBasica.aspx?Code=TipoIdPISIS",
+            "licencia": "Información pública del Ministerio de Salud y Protección Social",
+            "origen": {
+                "archivo": "TablaReferencia_TipoIdPISIS__1.xlsx",
+                "sha256": "a546e0bf63466de3df250c4a9d2eb473629fc6ac12426a6b50b5e823bf6d452d"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "paises",
+            "archivo": "paises.csv",
+            "registros": 249,
+            "sha256": "ab1f7dab5e6ef7de150ce7444a4afe5082e688a0758cc6cf2327361ccd4abcec",
+            "fuente": "MinSalud - SISPRO, tabla de referencia Pais",
+            "version_fuente": "2018-10-03",
+            "url": "https://web.sispro.gov.co/WebPublico/Consultas/ConsultarDetalleReferenciaBasica.aspx?Code=Pais",
+            "licencia": "Información pública del Ministerio de Salud y Protección Social",
+            "origen": {
+                "archivo": "TablaReferencia_Pais__1.xlsx",
+                "sha256": "4d1669281f961a1e7e818faeea30ed56c1cb0fd87bbb34f2221fae1b07a40cc9"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "sexos",
+            "archivo": "sexos.csv",
+            "registros": 3,
+            "sha256": "bd99e899ae4aa778525d5c7829bb3b4445488a13f01486bd5d70284bb4625294",
+            "fuente": "MinSalud - SISPRO, tabla de referencia Sexo",
+            "version_fuente": "2025-05-21",
+            "url": "https://web.sispro.gov.co/WebPublico/Consultas/ConsultarDetalleReferenciaBasica.aspx?Code=Sexo",
+            "licencia": "Información pública del Ministerio de Salud y Protección Social",
+            "origen": {
+                "archivo": "TablaReferencia_Sexo__1.xlsx",
+                "sha256": "9fcb7f220ca7358e22e05414acd3f18d81843f85219f8b71cb49f60f96443830"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "grupos-etnicos",
+            "archivo": "grupos-etnicos.csv",
+            "registros": 6,
+            "sha256": "ce89d363cf7e4e1ff8549e85c2e89885f6b98ce30b8975e5d7b5464318057c84",
+            "fuente": "MinSalud - SISPRO, tabla de referencia GrupoEtnico",
+            "version_fuente": "2022-01-26",
+            "url": "https://web.sispro.gov.co/WebPublico/Consultas/ConsultarDetalleReferenciaBasica.aspx?Code=GrupoEtnico",
+            "licencia": "Información pública del Ministerio de Salud y Protección Social",
+            "origen": {
+                "archivo": "TablaReferencia_GrupoEtnico__1.xlsx",
+                "sha256": "a7cea9c444d0f34cd9138d60f0781976dbad85eaf7e5d5e7ede1e6653771db05"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "departamentos",
+            "archivo": "departamentos.csv",
+            "registros": 33,
+            "sha256": "343bf068426cbc20e382f43f534336a43a0a4a8e85c775f3ef2f338a26397ca9",
+            "fuente": "DANE - DIVIPOLA, códigos de municipios (portal de datos abiertos datos.gov.co)",
+            "version_fuente": "2025-01-24",
+            "url": "https://www.datos.gov.co/api/views/gdxc-w37w/rows.csv?accessType=DOWNLOAD",
+            "licencia": "Datos abiertos del Estado colombiano (datos.gov.co)",
+            "origen": {
+                "archivo": "divipola.csv",
+                "sha256": "159b4b84595a11be5bf623fdf25c6fd5c9ac8c3ed898cf7928b2b3f321b9b492"
+            },
+            "convertido_en": "2026-12-10"
+        },
+        {
+            "catalogo": "municipios",
+            "archivo": "municipios.csv",
+            "registros": 1122,
+            "sha256": "db1c4300b4c8a16cc0651c71791e15ca0c92fd8dbb8f663935b457ed09ad2ab4",
+            "fuente": "DANE - DIVIPOLA, códigos de municipios (portal de datos abiertos datos.gov.co)",
+            "version_fuente": "2025-01-24",
+            "url": "https://www.datos.gov.co/api/views/gdxc-w37w/rows.csv?accessType=DOWNLOAD",
+            "licencia": "Datos abiertos del Estado colombiano (datos.gov.co)",
+            "origen": {
+                "archivo": "divipola.csv",
+                "sha256": "159b4b84595a11be5bf623fdf25c6fd5c9ac8c3ed898cf7928b2b3f321b9b492"
+            },
+            "convertido_en": "2026-12-10"
         }
     ]
 }

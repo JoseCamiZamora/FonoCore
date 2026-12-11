@@ -1,0 +1,18 @@
+codigo,nombre
+AS,"Adulto sin identificacion"
+CC,"Cedula de Ciudadania"
+CD,"Carnet Diplomatico"
+CE,"Cedula de Extranjeria"
+CN,"Certificado de nacido vivo"
+DE,"Documento extranjero"
+MS,"Menor sin identificacion"
+NI,"Número de identificación tributario NIT"
+NV,"Certificado nacido vivo"
+PA,Pasaporte
+PC,"PET Tutor"
+PE,"Permiso Especial de Permanencia"
+PT,"Permiso por protección temporal"
+RC,"Registro civil"
+SC,Salvoconducto
+SI,"Sin identificación"
+TI,"Tarjeta de Identidad"

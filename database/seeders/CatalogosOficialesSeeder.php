@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Carga los catálogos oficiales de database/seeders/catalogos/ (CIE-10, CIE-11, CUOC) según manifiesto.json.
+ * Carga los catálogos oficiales de database/seeders/catalogos/ según manifiesto.json.
  * Se ejecuta en todos los entornos con "php artisan db:seed".
  *
  * - Verifica el SHA-256 de cada CSV contra el manifiesto antes de importar.
@@ -60,7 +60,8 @@ class CatalogosOficialesSeeder extends Seeder
     private function yaCargado(CatalogoImportable $catalogo, string $fuente, string $version, int $registros): bool
     {
         $tabla = (new ($catalogo->modelo()))->getTable();
-        $activos = DB::table($tabla)->where('activo', true);
+        $activos = DB::table($tabla)->where('activo', true)
+            ->when($catalogo->tieneOpcionesDelSistema(), fn ($q) => $q->where('es_del_sistema', false));
 
         return (clone $activos)->count() === $registros
             && $activos->where('fuente', $fuente)->where('version_fuente', $version)->count() === $registros;

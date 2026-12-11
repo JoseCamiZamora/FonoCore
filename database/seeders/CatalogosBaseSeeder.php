@@ -2,13 +2,22 @@
 
 namespace Database\Seeders;
 
+use App\Models\Catalogos\Catalogo;
 use App\Models\Catalogos\Enfasis;
+use App\Models\Catalogos\Eps;
+use App\Models\Catalogos\EstadoCivil;
+use App\Models\Catalogos\IdentidadGenero;
+use App\Models\Catalogos\NivelEducativo;
 use App\Models\Catalogos\TipoEvaluacion;
+use App\Models\Catalogos\TipoExamen;
 use Illuminate\Database\Seeder;
 
 /**
  * Catálogos propios de la operación, seguros en producción.
  * Usa firstOrCreate: crea lo que falta y nunca sobrescribe lo que el Super admin haya editado.
+ *
+ * Las listas del registro (identidad de género, estado civil, nivel educativo) son una propuesta que
+ * la profesional valida en HC-F1-08; el Super admin las ajusta desde /admin sin tocar código.
  */
 class CatalogosBaseSeeder extends Seeder
 {
@@ -33,21 +42,90 @@ class CatalogosBaseSeeder extends Seeder
         'sistema_fonatorio' => 'Sistema Fonatorio',
     ];
 
+    private const IDENTIDADES_GENERO = [
+        'masculino' => 'Masculino',
+        'femenino' => 'Femenino',
+        'transgenero' => 'Transgénero',
+        'no_binario' => 'No binario',
+        'otra' => 'Otra',
+        'prefiere_no_decir' => 'Prefiere no decir',
+    ];
+
+    private const ESTADOS_CIVILES = [
+        'soltero' => 'Soltero(a)',
+        'casado' => 'Casado(a)',
+        'union_libre' => 'Unión libre',
+        'separado' => 'Separado(a) o divorciado(a)',
+        'viudo' => 'Viudo(a)',
+    ];
+
+    private const NIVELES_EDUCATIVOS = [
+        'ninguno' => 'Ninguno',
+        'preescolar' => 'Preescolar',
+        'basica_primaria' => 'Básica primaria',
+        'basica_secundaria' => 'Básica secundaria',
+        'media' => 'Media',
+        'tecnico' => 'Técnico',
+        'tecnologo' => 'Tecnólogo',
+        'universitario' => 'Universitario',
+        'especializacion' => 'Especialización',
+        'maestria' => 'Maestría',
+        'doctorado' => 'Doctorado',
+    ];
+
+    /** Exámenes del piloto (docs/analisis-referencia-simeon.md). */
+    private const TIPOS_EXAMEN = [
+        'tamiz' => 'Audiometría Ocupacional Tamiz',
+        'voz' => 'Evaluación Ocupacional de la Voz',
+    ];
+
     public function run(): void
     {
         $this->sembrar(TipoEvaluacion::class, self::TIPOS_EVALUACION);
         $this->sembrar(Enfasis::class, self::ENFASIS);
+        $this->sembrar(IdentidadGenero::class, self::IDENTIDADES_GENERO);
+        $this->sembrar(EstadoCivil::class, self::ESTADOS_CIVILES);
+        $this->sembrar(NivelEducativo::class, self::NIVELES_EDUCATIVOS);
+        $this->sembrar(TipoExamen::class, self::TIPOS_EXAMEN, ['especialidad' => 'Fonoaudiología']);
+        $this->sembrarEpsNoRecuerda();
     }
 
     /**
-     * @param  class-string<TipoEvaluacion|Enfasis>  $modelo
+     * @param  class-string<Catalogo>  $modelo
      * @param  array<string, string>  $items
+     * @param  array<string, string>  $extras  Columnas adicionales de cada registro nuevo.
      */
-    private function sembrar(string $modelo, array $items): void
+    private function sembrar(string $modelo, array $items, array $extras = []): void
     {
         $orden = 0;
         foreach ($items as $codigo => $nombre) {
-            $modelo::firstOrCreate(['codigo' => $codigo], ['nombre' => $nombre, 'orden' => $orden += 10]);
+            $modelo::firstOrCreate(['codigo' => $codigo], ['nombre' => $nombre, 'orden' => $orden += 10] + $extras);
+        }
+    }
+
+    /**
+     * Opción "No recuerda" de la EPS (decisión del 10 de diciembre de 2026): no bloquea la admisión si el
+     * paciente no sabe su afiliación. Es una opción del sistema, no del listado del Ministerio de Salud.
+     */
+    private function sembrarEpsNoRecuerda(): void
+    {
+        $eps = Eps::firstOrNew(['codigo' => Eps::CODIGO_NO_RECUERDA]);
+
+        if (! $eps->exists) {
+            $eps->forceFill([
+                'nombre' => 'No recuerda',
+                'es_del_sistema' => true,
+                'fuente' => 'FonoCore (opción del sistema)',
+                'version_fuente' => 'n/a',
+            ])->save();
+
+            return;
+        }
+
+        // La fila existe pero perdió la marca (p. ej. tras revertir y repetir la migración) y una importación
+        // pudo desactivarla: se restaura. Si ya tiene la marca, se respeta lo que haya editado el Super admin.
+        if (! $eps->es_del_sistema) {
+            $eps->forceFill(['es_del_sistema' => true, 'activo' => true])->save();
         }
     }
 }

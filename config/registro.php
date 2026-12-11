@@ -1,0 +1,28 @@
+<?php
+
+/*
+| Parámetros del registro de pacientes (HC-F1-01; plan §4.2). Los códigos son los de la tabla de
+| referencia TipoIdPISIS de SISPRO (catálogo tipos_documento).
+*/
+
+return [
+
+    /*
+    | Documentos expedidos en Colombia. Con ellos la nacionalidad es colombiana y el formulario no pregunta
+    | el país (decisión del 10 de diciembre de 2026). Con cualquier otro tipo (cédula de extranjería,
+    | pasaporte, permisos de permanencia, documento extranjero, salvoconducto o "sin identificación")
+    | se pide la nacionalidad.
+    | CC cédula de ciudadanía, TI tarjeta de identidad, RC registro civil, CN y NV certificado de nacido vivo.
+    */
+    'documentos_colombianos' => ['CC', 'TI', 'RC', 'CN', 'NV'],
+
+    /*
+    | Tipos de la tabla oficial que no identifican a una persona y no se ofrecen al registrar pacientes.
+    | NI = NIT.
+    */
+    'documentos_no_paciente' => ['NI'],
+
+    /* Nacionalidad que se asigna cuando el documento es colombiano: código ISO 3166 numérico de la tabla Pais de SISPRO. */
+    'pais_colombia' => '170',
+
+];

@@ -13,6 +13,8 @@ use RuntimeException;
  * - CIE10: el nombre es la columna "Nombre" (códigos de 4 caracteres: "H833"; los de 3 llevan X, "I10X").
  * - ARL y AFP: el nombre es la razón social ("Descripcion"); el nombre corto se repite (dos "ISS").
  *   SISPRO no publica el NIT en estas tablas.
+ * - TipoIdPISIS, Pais, Sexo y GrupoEtnico: el nombre es la columna "Nombre" (en Sexo, "Descripcion" dice
+ *   "Masculino/Femenino" y "Nombre" dice "Hombre/Mujer", que es el sexo biológico que pide el registro).
  */
 final class ConvertidorTablaSispro implements Convertidor
 {
@@ -35,6 +37,26 @@ final class ConvertidorTablaSispro implements Convertidor
     public static function afp(): self
     {
         return new self('AFP', 'afp.csv', 'Descripcion');
+    }
+
+    public static function tiposDocumento(): self
+    {
+        return new self('TipoIdPISIS', 'tipos-documento.csv', 'Nombre');
+    }
+
+    public static function paises(): self
+    {
+        return new self('Pais', 'paises.csv', 'Nombre');
+    }
+
+    public static function sexos(): self
+    {
+        return new self('Sexo', 'sexos.csv', 'Nombre');
+    }
+
+    public static function gruposEtnicos(): self
+    {
+        return new self('GrupoEtnico', 'grupos-etnicos.csv', 'Nombre');
     }
 
     public function convertir(string $rutaOrigen): array
