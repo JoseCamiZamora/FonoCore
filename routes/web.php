@@ -2,6 +2,7 @@
 
 use App\Enums\Area;
 use App\Enums\Permiso;
+use App\Http\Controllers\ArchivoPacienteController;
 use App\Http\Controllers\FirmaProfesionalController;
 use App\Livewire\Admin\Catalogos\GestionCatalogos;
 use App\Livewire\Admin\Profesionales\GestionProfesionales;
@@ -80,6 +81,16 @@ Route::middleware(['auth'])->prefix('archivos')->name('archivos.')->group(functi
     Route::get('/firmas/{profesional}', FirmaProfesionalController::class)
         ->middleware('permission:'.Permiso::GestionarProfesionales->value.'|'.Permiso::DiligenciarHistoriaClinica->value)
         ->name('firma');
+
+    // Foto y certificado de discapacidad del paciente: quien ve pacientes (PacientePolicy::verArchivos).
+    Route::middleware('permission:'.Permiso::VerPacientes->value)
+        ->prefix('pacientes/{paciente}')
+        ->name('paciente.')
+        ->controller(ArchivoPacienteController::class)
+        ->group(function () {
+            Route::get('/foto', 'foto')->name('foto');
+            Route::get('/certificado-discapacidad', 'certificado')->name('certificado');
+        });
 });
 
 // Ajustes de la cuenta: cualquier usuario autenticado.
