@@ -17,6 +17,23 @@
     @endif
 
     <div class="flex flex-wrap items-center gap-3">
+        @if ($this->puedeVerInactivas())
+            <div role="tablist" aria-label="Estado" class="inline-flex gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-700">
+                @foreach (['activas' => 'Activas', 'inactivas' => 'Inactivas'] as $valor => $texto)
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected="{{ $estado === $valor ? 'true' : 'false' }}"
+                        wire:click="verEstado('{{ $valor }}')"
+                        @class([
+                            'min-h-9 rounded-md px-4 text-sm',
+                            'bg-white font-semibold shadow-sm dark:bg-zinc-900' => $estado === $valor,
+                            'text-zinc-600 dark:text-zinc-300' => $estado !== $valor,
+                        ])
+                    >{{ $texto }}</button>
+                @endforeach
+            </div>
+        @endif
         <div class="w-full max-w-md">
             <flux:input
                 wire:model.live.debounce.300ms="buscar"
@@ -27,7 +44,7 @@
             />
         </div>
         <flux:text>
-            {{ $this->empresas->total() }} {{ $this->empresas->total() === 1 ? 'empresa activa' : 'empresas activas' }}
+            {{ $this->empresas->total() }} {{ $this->empresas->total() === 1 ? 'empresa' : 'empresas' }} {{ $estado === 'activas' ? ($this->empresas->total() === 1 ? 'activa' : 'activas') : ($this->empresas->total() === 1 ? 'inactiva' : 'inactivas') }}
         </flux:text>
     </div>
 
@@ -65,7 +82,11 @@
                                 <flux:button size="sm" :href="route($prefijo.'empresas.editar', $empresa)" wire:navigate>Editar</flux:button>
                             @endcan
                             @can('cambiarEstado', $empresa)
-                                <flux:button size="sm" variant="danger" wire:click="desactivar({{ $empresa->id }})">Desactivar</flux:button>
+                                @if ($empresa->activo)
+                                    <flux:button size="sm" variant="danger" wire:click="desactivar({{ $empresa->id }})">Desactivar</flux:button>
+                                @else
+                                    <flux:button size="sm" variant="primary" wire:click="reactivar({{ $empresa->id }})">Reactivar</flux:button>
+                                @endif
                             @endcan
                         </div>
                     </flux:table.cell>
@@ -73,7 +94,7 @@
             @empty
                 <flux:table.row>
                     <flux:table.cell colspan="6" class="py-10 text-center">
-                        Ninguna empresa activa coincide con la búsqueda.
+                        Ninguna empresa {{ $estado === 'activas' ? 'activa' : 'inactiva' }} coincide con la búsqueda.
                     </flux:table.cell>
                 </flux:table.row>
             @endforelse

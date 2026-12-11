@@ -140,3 +140,15 @@ it('edita roles y muestra el error si dejaría el sistema sin administrador', fu
         ->call('guardar')
         ->assertHasErrors('form.roles');
 });
+
+it('muestra en el menú de Configuración solo lo que el usuario puede administrar', function () {
+    $this->actingAs(adminDeUsuarios())->get(route('admin.inicio'))
+        ->assertSee(route('admin.usuarios.index'))
+        ->assertSee(route('admin.profesionales.index'))
+        ->assertSee(route('admin.empresas.index'))
+        ->assertSee(route('admin.catalogos.index'));
+
+    $this->actingAs(User::factory()->create()->assignRole(Rol::Registrador->value))->get(route('inicio'))
+        ->assertDontSee(route('admin.usuarios.index'))
+        ->assertDontSee(route('admin.catalogos.index'));
+});
