@@ -5,6 +5,10 @@
         <flux:callout variant="success" icon="check-circle" :heading="session('estado')" />
     @endif
 
+    @if (session('aviso'))
+        <flux:callout variant="warning" icon="exclamation-triangle" :heading="session('aviso')" />
+    @endif
+
     @if ($paso === 'documento')
         {{-- Paso 1: búsqueda previa por documento, para no crear duplicados. --}}
         <div>
@@ -44,11 +48,45 @@
                     @endif
                 </flux:subheading>
             </div>
-            @if ($editando && ! $form->paciente->registro_completo)
-                <flux:badge color="amber" icon="exclamation-triangle">Registro incompleto</flux:badge>
-            @endif
+            <div class="flex flex-wrap items-center gap-3">
+                @if ($editando && ! $form->paciente->registro_completo)
+                    <flux:badge color="amber" icon="exclamation-triangle">Registro incompleto</flux:badge>
+                @endif
+                @if ($editando)
+                    @can('create', \App\Models\Orden::class)
+                        @if ($form->paciente->registro_completo)
+                            <flux:button variant="primary" icon="plus" :href="route('pacientes.ordenes.crear', $form->paciente)" wire:navigate>Nueva orden</flux:button>
+                        @else
+                            <flux:button variant="primary" icon="plus" disabled aria-describedby="motivo-sin-orden">Nueva orden</flux:button>
+                            <span id="motivo-sin-orden" class="w-full text-sm text-zinc-600 dark:text-zinc-300">Complete el registro para poder crearle una orden.</span>
+                        @endif
+                    @endcan
+                @endif
+            </div>
         </div>
 
+        @if ($editando)
+            <nav aria-label="Secciones de la ficha" class="flex gap-1 border-b border-zinc-200 dark:border-zinc-700">
+                @foreach (['datos' => 'Datos del paciente', 'ordenes' => 'Órdenes'] as $valor => $titulo)
+                    <button
+                        type="button"
+                        wire:click="$set('seccion', '{{ $valor }}')"
+                        @if ($seccion === $valor) aria-current="page" @endif
+                        @class([
+                            'min-h-11 border-b-2 px-4 text-sm',
+                            'border-accent font-semibold text-accent-content' => $seccion === $valor,
+                            'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white' => $seccion !== $valor,
+                        ])
+                    >
+                        {{ $titulo }}@if ($valor === 'ordenes') ({{ $form->paciente->ordenes()->count() }})@endif
+                    </button>
+                @endforeach
+            </nav>
+        @endif
+
+        @if ($editando && $seccion === 'ordenes')
+            <livewire:registro.ordenes.ordenes-paciente :paciente="$form->paciente" :key="'ordenes-'.$form->paciente->id" />
+        @else
         <form wire:submit="guardar" class="flex flex-col gap-8">
             {{-- Identificación --}}
             <flux:fieldset>
@@ -318,5 +356,6 @@
                 </flux:button>
             </div>
         </form>
+        @endif
     @endif
 </div>

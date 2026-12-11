@@ -2,6 +2,7 @@
 
 use App\Enums\Rol;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
+use App\Livewire\Registro\Ordenes\FormularioOrden;
 use App\Livewire\Registro\Pacientes\FormularioPaciente;
 use App\Models\Empresa;
 use App\Models\Paciente;
@@ -17,7 +18,7 @@ use Livewire\Livewire;
 | de guardar queda fuera, sin hacer nada. Y si la ventana de "Crear empresa" queda dentro del formulario de
 | afuera, sus campos obligatorios (escondidos) bloquean el envío sin mostrar aviso. Las pruebas de Livewire
 | llaman a los métodos directamente y no lo notan, así que se revisa el HTML con el analizador HTML5 de PHP,
-| que sigue las mismas reglas que el navegador. (Ocurrió con SelectorEmpresa dentro del paciente.)
+| que sigue las mismas reglas que el navegador. (Ocurrió con SelectorEmpresa dentro del paciente y la orden.)
 */
 
 beforeEach(fn () => $this->seed([RolesYPermisosSeeder::class, CatalogosBaseSeeder::class]));
@@ -61,6 +62,19 @@ it('deja el botón de guardar dentro de la ficha de un paciente con empresa, sin
     expect($html)->toContain('Crear y seleccionar')
         ->and($formulario['boton'])->toBeTrue()
         ->and($formulario['campos'])->toContain('form.direccion')
+        ->not->toContain('form.razon_social');
+});
+
+it('deja el botón de crear dentro de la nueva orden de un empleado, sin la ventana de empresa', function () {
+    $html = Livewire::actingAs(registradorParaFormularios())
+        ->test(FormularioOrden::class, ['paciente' => Paciente::factory()->deEmpresa()->create()])
+        ->html();
+
+    $formulario = formularioComoLoVeElNavegador($html, 'guardar');
+
+    expect($html)->toContain('Crear y seleccionar')
+        ->and($formulario['boton'])->toBeTrue()
+        ->and($formulario['campos'])->toContain('form.cargo')
         ->not->toContain('form.razon_social');
 });
 
