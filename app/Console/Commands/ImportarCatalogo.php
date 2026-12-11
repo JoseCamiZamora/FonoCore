@@ -14,18 +14,19 @@ use SplFileObject;
  * - Inserta los códigos nuevos y actualiza los existentes (por "codigo"); nunca duplica.
  * - Todo o nada: si una sola fila es inválida no se escribe nada.
  * - Nunca borra: con --desactivar-ausentes, lo que no viene en el archivo queda activo = false.
+ * - Las opciones propias de FonoCore (es_del_sistema, p. ej. la EPS "No recuerda") no se tocan ni se desactivan.
  * - Cada registro guarda fuente, versión e instante de importación (trazabilidad).
  *
  * Formato: primera fila con encabezados; columnas obligatorias "codigo" y "nombre";
  * "nit" opcional para EPS, ARL y AFP; las de CatalogoImportable::columnasExtra() obligatorias
- * para CIE-11 (uri, capitulo, es_hoja, es_residual), denominaciones CUOC (ocupacion) y EPS
- * (regimen, codigos_alternos, codigos_movilidad).
+ * para CIE-11 (uri, capitulo, es_hoja, es_residual), denominaciones CUOC (ocupacion), municipios
+ * (departamento) y EPS (regimen, codigos_alternos, codigos_movilidad).
  * Las demás columnas se ignoran.
  */
 class ImportarCatalogo extends Command
 {
     protected $signature = 'catalogos:importar
-        {catalogo : cie10, cie11, cuoc, cuoc-denominaciones, eps, arl o afp}
+        {catalogo : cie10, cie11, cuoc, cuoc-denominaciones, eps, arl, afp, tipos-documento, paises, sexos, grupos-etnicos, departamentos o municipios}
         {archivo : Ruta del archivo CSV}
         {--fuente= : Entidad y documento de origen, p. ej. "MinSalud - Tabla de referencia CIE10 SISPRO"}
         {--version-fuente= : Versión o fecha de publicación de la fuente}
@@ -34,7 +35,7 @@ class ImportarCatalogo extends Command
         {--desactivar-ausentes : Marca como inactivos los códigos que no vienen en el archivo}
         {--simular : Valida y muestra el resultado sin guardar nada}';
 
-    protected $description = 'Importa o actualiza un catálogo oficial (CIE-10, CIE-11, CUOC, EPS, ARL, AFP) desde CSV';
+    protected $description = 'Importa o actualiza un catálogo oficial (CIE-10, CIE-11, CUOC, EPS, ARL, AFP, tablas de SISPRO, DIVIPOLA) desde CSV';
 
     private const LOTE = 500;
 
@@ -43,8 +44,15 @@ class ImportarCatalogo extends Command
     /** @var array<string, int>|null Códigos CUOC => id, cargados una vez por importación. */
     private ?array $ocupaciones = null;
 
+    /** @var array<string, int>|null Códigos de departamento => id, cargados una vez por importación. */
+    private ?array $departamentos = null;
+
     public function handle(): int
     {
+        // Artisan reutiliza la instancia del comando: cada importación lee de nuevo las tablas padre.
+        $this->ocupaciones = null;
+        $this->departamentos = null;
+
         $catalogo = CatalogoImportable::tryFrom((string) $this->argument('catalogo'));
         if ($catalogo === null) {
             $this->error('Catálogo no válido. Opciones: '.implode(', ', CatalogoImportable::valores()).'.');
@@ -91,6 +99,13 @@ class ImportarCatalogo extends Command
 
         if ($filas === []) {
             $this->error('El archivo no tiene filas de datos. No se importó nada.');
+
+            return self::FAILURE;
+        }
+
+        $reservados = $this->codigosReservados($catalogo, array_map(strval(...), array_keys($filas)));
+        if ($reservados !== []) {
+            $this->error('El archivo trae códigos reservados para opciones del sistema: '.implode(', ', $reservados).'. No se importó nada.');
 
             return self::FAILURE;
         }
@@ -272,6 +287,16 @@ class ImportarCatalogo extends Command
                     }
                     $extras['cuoc_id'] = $ocupacion;
                     break;
+                case 'departamento':
+                    $departamento = $this->departamentos()[$valor] ?? null;
+                    if ($departamento === null) {
+                        return "Línea {$linea}: el departamento \"{$valor}\" no existe en la DIVIPOLA; importe primero el catálogo departamentos (código {$codigo}).";
+                    }
+                    if (! str_starts_with($codigo, $valor)) {
+                        return "Línea {$linea}: el municipio {$codigo} no pertenece al departamento {$valor}.";
+                    }
+                    $extras['departamento_id'] = $departamento;
+                    break;
             }
         }
 
@@ -286,6 +311,33 @@ class ImportarCatalogo extends Command
     private function ocupaciones(): array
     {
         return $this->ocupaciones ??= DB::table('cuoc')->pluck('id', 'codigo')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /**
+     * Códigos del archivo que ya usa una opción propia de FonoCore (es_del_sistema): no se pueden sobrescribir.
+     *
+     * @param  list<string>  $codigos
+     * @return list<string>
+     */
+    private function codigosReservados(CatalogoImportable $catalogo, array $codigos): array
+    {
+        if (! $catalogo->tieneOpcionesDelSistema()) {
+            return [];
+        }
+
+        $tabla = (new ($catalogo->modelo()))->getTable();
+
+        return DB::table($tabla)->where('es_del_sistema', true)->whereIn('codigo', $codigos)->pluck('codigo')->map(fn ($c) => (string) $c)->values()->all();
+    }
+
+    /**
+     * Códigos de departamento importados => id, para enlazar los municipios.
+     *
+     * @return array<string, int>
+     */
+    private function departamentos(): array
+    {
+        return $this->departamentos ??= DB::table('departamentos')->pluck('id', 'codigo')->map(fn ($id) => (int) $id)->all();
     }
 
     private function normalizarTexto(string $valor, string $codificacion): string
@@ -346,6 +398,7 @@ class ImportarCatalogo extends Command
 
                 $resumen['desactivados'] = DB::table($tabla)
                     ->where('activo', true)
+                    ->when($catalogo->tieneOpcionesDelSistema(), fn ($q) => $q->where('es_del_sistema', false))
                     ->whereRaw('NOT (codigo = ANY (?::text[]))', [$codigos])
                     ->update(['activo' => false, 'updated_at' => $marca]);
             }

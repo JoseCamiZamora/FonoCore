@@ -218,7 +218,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre |
 | `users` | Credenciales, `activo`, `empresa_id` (solo usuarios del portal). Sin datos clínicos ni profesionales: esos van en `profesionales` | Roles vía spatie (uno o varios por usuario) |
 | `auditoria` | Tabla de `owen-it/laravel-auditing` (configurada con ese nombre) | Sobre todas las entidades |
-| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`; desde F1 también tipos de documento, países, municipios (DIVIPOLA), sexo biológico, identidad de género, grupo étnico, estado civil y nivel educativo | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder`. Internos: `CatalogosBaseSeeder` |
+| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`; desde F1 también `tipos_documento`, `paises`, `sexos` y `grupos_etnicos` (SISPRO), `departamentos` y `municipios` (DIVIPOLA), `identidades_genero`, `estados_civiles`, `niveles_educativos` y `tipos_examen`; la zona es el enum `Zona` (urbana/rural) | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder`. Internos: `CatalogosBaseSeeder` |
 
 ### 4.1 Convenciones de PostgreSQL
 
@@ -234,7 +234,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 
 | Tipo | Campos |
 | --- | --- |
-| **Obligatorios** | Foto (cámara web o archivo); tipo y número de documento; nombres y apellidos; sexo biológico; nacionalidad; fecha de nacimiento (la edad se calcula en pantalla); ciudad (municipio DIVIPOLA), dirección y zona (urbana/rural); teléfono (al menos uno); EPS |
+| **Obligatorios** | Foto (cámara web o archivo); tipo y número de documento; nombres y apellidos; sexo biológico; nacionalidad (solo si el tipo de documento no es colombiano; con CC, TI, RC, CN o NV es Colombia, lista en `config/registro.php`); fecha de nacimiento (la edad se calcula en pantalla); ciudad (municipio DIVIPOLA), dirección y zona (urbana/rural); teléfono (al menos uno); EPS |
 | **Opcionales** | Identidad de género; grupo étnico; estado civil; composición familiar (texto); nivel educativo; ocupación (CUOC); correo; discapacidad (interruptor, "No" por defecto) y su certificado; ARL y AFP |
 | **Condicionales** | Acompañante y responsable: se guardan en la **orden**, porque cambian en cada atención. Obligatorios si el paciente es menor de edad (se calcula con la fecha de nacimiento) o si el Registrador marca que lo requiere (adulto mayor dependiente, por ejemplo) |
 | **Eliminados** | Hora de nacimiento, estrato, localidad y comuna |

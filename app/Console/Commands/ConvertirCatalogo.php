@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\CatalogoImportable;
 use App\Support\Catalogos\Convertidores\ConvertidorCie11;
 use App\Support\Catalogos\Convertidores\ConvertidorCuoc;
+use App\Support\Catalogos\Convertidores\ConvertidorDivipola;
 use App\Support\Catalogos\Convertidores\ConvertidorEpsMinsalud;
 use App\Support\Catalogos\Convertidores\ConvertidorTablaSispro;
 use App\Support\Catalogos\ManifiestoCatalogos;
@@ -23,7 +24,7 @@ use RuntimeException;
 class ConvertirCatalogo extends Command
 {
     protected $signature = 'catalogos:convertir
-        {fuente-oficial : cie10, arl o afp (Excel de SISPRO), eps (PDF del Ministerio de Salud), cie11 (zip de la OMS) o cuoc (Excel del DANE)}
+        {fuente-oficial : cie10, arl, afp, tipos-documento, paises, sexos o grupos-etnicos (Excel de SISPRO), eps (PDF del Ministerio de Salud), cie11 (zip de la OMS), cuoc (Excel del DANE) o divipola (CSV del DANE en datos.gov.co)}
         {archivo : Ruta del archivo tal como lo publica la fuente}
         {--fuente= : Entidad y documento de origen, p. ej. "OMS - CIE-11 MMS en español"}
         {--version-fuente= : Versión o fecha de publicación, p. ej. "2026-01"}
@@ -31,7 +32,7 @@ class ConvertirCatalogo extends Command
         {--licencia= : Licencia o condiciones de uso de la fuente}
         {--destino= : Carpeta de salida (por defecto database/seeders/catalogos)}';
 
-    protected $description = 'Convierte un archivo oficial (CIE-10, ARL y AFP de SISPRO, EPS del Ministerio de Salud, CIE-11 de la OMS, CUOC del DANE) en los CSV del seeder';
+    protected $description = 'Convierte un archivo oficial (tablas de SISPRO, EPS del Ministerio de Salud, CIE-11 de la OMS, CUOC y DIVIPOLA del DANE) en los CSV del seeder';
 
     public function handle(): int
     {
@@ -39,14 +40,19 @@ class ConvertirCatalogo extends Command
             'cie10' => ConvertidorTablaSispro::cie10(),
             'arl' => ConvertidorTablaSispro::arl(),
             'afp' => ConvertidorTablaSispro::afp(),
+            'tipos-documento' => ConvertidorTablaSispro::tiposDocumento(),
+            'paises' => ConvertidorTablaSispro::paises(),
+            'sexos' => ConvertidorTablaSispro::sexos(),
+            'grupos-etnicos' => ConvertidorTablaSispro::gruposEtnicos(),
             'eps' => new ConvertidorEpsMinsalud,
             'cie11' => new ConvertidorCie11,
             'cuoc' => new ConvertidorCuoc,
+            'divipola' => new ConvertidorDivipola,
             default => null,
         };
 
         if ($convertidor === null) {
-            $this->error('Fuente no válida. Opciones: cie10, cie11, cuoc, eps, arl, afp.');
+            $this->error('Fuente no válida. Opciones: cie10, cie11, cuoc, eps, arl, afp, tipos-documento, paises, sexos, grupos-etnicos, divipola.');
 
             return self::FAILURE;
         }
