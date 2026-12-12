@@ -84,7 +84,7 @@ describe('catalogos:convertir', function () {
             ->assertFailed();
 
         $this->artisan('catalogos:convertir', ['fuente-oficial' => 'ciuo08', 'archivo' => zipCie11DePrueba(), '--fuente' => 'x', '--version-fuente' => 'x'])
-            ->expectsOutputToContain('Opciones: cie10, cie11, cuoc, eps, arl, afp')
+            ->expectsOutputToContain('Opciones: cie10, cie11, cuoc, eps, arl, afp, tipos-documento, paises, sexos, grupos-etnicos, divipola')
             ->assertFailed();
     });
 });
@@ -124,7 +124,7 @@ it('mantiene íntegros los catálogos oficiales del repositorio', function () {
     $manifiesto = new ManifiestoCatalogos(ManifiestoCatalogos::directorio());
     $entradas = collect($manifiesto->entradas())->keyBy('catalogo');
 
-    expect($entradas->keys()->all())->toBe(['cie10', 'cie11', 'cuoc', 'cuoc-denominaciones', 'eps', 'arl', 'afp']);
+    expect($entradas->keys()->all())->toBe(['cie10', 'cie11', 'cuoc', 'cuoc-denominaciones', 'eps', 'arl', 'afp', 'tipos-documento', 'paises', 'sexos', 'grupos-etnicos', 'departamentos', 'municipios']);
 
     foreach ($entradas as $entrada) {
         $ruta = $manifiesto->rutaCsv($entrada['archivo']);

@@ -2,8 +2,19 @@
 
 use App\Enums\Area;
 use App\Enums\Permiso;
+use App\Http\Controllers\ArchivoPacienteController;
+use App\Http\Controllers\FirmaConsentimientoController;
+use App\Http\Controllers\FirmaProfesionalController;
+use App\Livewire\Admin\Catalogos\GestionCatalogos;
+use App\Livewire\Admin\Profesionales\GestionProfesionales;
+use App\Livewire\Admin\Usuarios\FormularioUsuario;
+use App\Livewire\Admin\Usuarios\ListadoUsuarios;
+use App\Livewire\Registro\Consentimientos\ConsentimientoOrden;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
+use App\Livewire\Registro\Ordenes\FormularioOrden;
+use App\Livewire\Registro\Pacientes\FormularioPaciente;
+use App\Livewire\Registro\Pacientes\ListadoPacientes;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -33,6 +44,33 @@ $rutasEmpresas = function () {
 Route::middleware(['auth', Area::Interna->middleware()])->group(function () use ($rutasEmpresas) {
     Route::view('/', 'inicio')->name('inicio');
     $rutasEmpresas();
+
+    // Pacientes (HC-F1-04): los ve quien tiene pacientes.ver; registrar y editar exige pacientes.gestionar.
+    // La ficha muestra también las órdenes del paciente (HC-F1-05).
+    Route::middleware('permission:'.Permiso::VerPacientes->value)
+        ->prefix('pacientes')
+        ->name('pacientes.')
+        ->group(function () {
+            Route::livewire('/', ListadoPacientes::class)->name('index');
+
+            Route::middleware('permission:'.Permiso::GestionarPacientes->value)->group(function () {
+                Route::livewire('/registrar', FormularioPaciente::class)->name('registrar');
+                Route::livewire('/{paciente}', FormularioPaciente::class)->whereNumber('paciente')->name('editar');
+            });
+
+            // Órdenes (HC-F1-05): se crean desde la ficha del paciente con ordenes.gestionar (OrdenPolicy).
+            Route::livewire('/{paciente}/ordenes/crear', FormularioOrden::class)
+                ->whereNumber('paciente')
+                ->middleware('permission:'.Permiso::GestionarOrdenes->value)
+                ->name('ordenes.crear');
+
+            // Consentimiento de la orden (HC-F1-06): lo ve quien ve la orden; registrar la firma, ordenes.gestionar
+            // (ConsentimientoPolicy). Si la orden no es de ese paciente, 404 (lo verifica el componente: scopeBindings
+            // buscaría la relación "ordens" con el plural en inglés).
+            Route::livewire('/{paciente}/ordenes/{orden}/consentimiento', ConsentimientoOrden::class)
+                ->whereNumber(['paciente', 'orden'])
+                ->name('ordenes.consentimiento');
+        });
 });
 
 // Administración: super admin.
@@ -42,6 +80,23 @@ Route::middleware(['auth', Area::Administracion->middleware()])
     ->group(function () use ($rutasEmpresas) {
         Route::view('/', 'admin.inicio')->name('inicio');
         $rutasEmpresas();
+
+        Route::middleware('permission:'.Permiso::GestionarUsuarios->value)
+            ->prefix('usuarios')
+            ->name('usuarios.')
+            ->group(function () {
+                Route::livewire('/', ListadoUsuarios::class)->name('index');
+                Route::livewire('/crear', FormularioUsuario::class)->name('crear');
+                Route::livewire('/{usuario}/editar', FormularioUsuario::class)->name('editar');
+            });
+
+        Route::livewire('/profesionales', GestionProfesionales::class)
+            ->middleware('permission:'.Permiso::GestionarProfesionales->value)
+            ->name('profesionales.index');
+
+        Route::livewire('/catalogos', GestionCatalogos::class)
+            ->middleware('permission:'.Permiso::GestionarCatalogos->value)
+            ->name('catalogos.index');
     });
 
 // Portal de empresa.
@@ -51,6 +106,30 @@ Route::middleware(['auth', Area::Portal->middleware()])
     ->group(function () {
         Route::view('/', 'portal.inicio')->name('inicio');
     });
+
+// Archivos en disco privado: cada uno lo autoriza su Policy (plan §3.3).
+Route::middleware(['auth'])->prefix('archivos')->name('archivos.')->group(function () {
+    // Firma: la ven quien administra profesionales y la propia profesional (ProfesionalPolicy::verFirma).
+    Route::get('/firmas/{profesional}', FirmaProfesionalController::class)
+        ->middleware('permission:'.Permiso::GestionarProfesionales->value.'|'.Permiso::DiligenciarHistoriaClinica->value)
+        ->name('firma');
+
+    // Foto y certificado de discapacidad del paciente: quien ve pacientes (PacientePolicy::verArchivos).
+    Route::middleware('permission:'.Permiso::VerPacientes->value)
+        ->prefix('pacientes/{paciente}')
+        ->name('paciente.')
+        ->controller(ArchivoPacienteController::class)
+        ->group(function () {
+            Route::get('/foto', 'foto')->name('foto');
+            Route::get('/certificado-discapacidad', 'certificado')->name('certificado');
+        });
+
+    // Firma del consentimiento de una orden: quien puede ver la orden (ConsentimientoPolicy::verFirma).
+    Route::get('/ordenes/{orden}/firma-consentimiento', FirmaConsentimientoController::class)
+        ->whereNumber('orden')
+        ->middleware('permission:'.Permiso::VerPacientes->value)
+        ->name('consentimiento.firma');
+});
 
 // Ajustes de la cuenta: cualquier usuario autenticado.
 Route::middleware(['auth'])->group(function () {

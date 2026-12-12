@@ -10,8 +10,17 @@ el SHA-256 de cada CSV contra `manifiesto.json`. **No edite los CSV a mano:** se
 | `cie10.csv` | MinSalud, tabla de referencia CIE10 de SISPRO | Diagnóstico dual mientras dure la transición a la CIE-11 |
 | `cuoc.csv`, `cuoc-denominaciones.csv` | DANE, CUOC (Decreto 654 de 2021) | Ocupación del trabajador |
 | `arl.csv`, `afp.csv` | MinSalud, tablas de referencia ARL y AFP de SISPRO (sin NIT; nombre = razón social) | Afiliación del trabajador |
-
 | `eps.csv` | MinSalud, listado "EPS vigentes del régimen contributivo y subsidiado" (PDF) | Afiliación del trabajador; una fila por entidad con NIT y régimen |
+| `tipos-documento.csv` | MinSalud, tabla de referencia TipoIdPISIS de SISPRO | Tipo de documento del paciente |
+| `sexos.csv` | MinSalud, tabla de referencia Sexo de SISPRO (columna Nombre: Hombre, Mujer, Indeterminado o Intersexual) | Sexo biológico |
+| `grupos-etnicos.csv` | MinSalud, tabla de referencia GrupoEtnico de SISPRO | Grupo étnico (opcional) |
+| `departamentos.csv`, `municipios.csv` | DANE, DIVIPOLA "Códigos municipios" en datos.gov.co (CSV) | Ciudad del paciente |
+
+La EPS **"No recuerda"** no está en el listado del Ministerio: es una opción del sistema (`es_del_sistema`) que crea
+`CatalogosBaseSeeder`. La importación oficial no la cuenta, no la sobrescribe y no la desactiva.
+
+Qué tipos de documento son colombianos (no se pregunta la nacionalidad) y cuáles no se ofrecen para pacientes (NIT)
+se configura en `config/registro.php`, no en el CSV.
 
 SISPRO conserva entidades históricas como habilitadas (por ejemplo ISS, Cajanal o BBVA Horizonte en AFP).
 Cuáles se ofrecen al registrar se decide inactivándolas desde `/admin`; nunca se borran.
@@ -36,7 +45,9 @@ CIE-10 ↔ CIE-11 de la OMS no se usan: requieren un acuerdo aparte con la OMS.
      --fuente="OMS - CIE-11 ..." --version-fuente="2027-01" --url="..." --licencia="..."
    ```
 
-   Fuentes: `cie10`, `arl`, `afp` (Excel de SISPRO), `eps` (PDF del Ministerio de Salud), `cie11` (zip de la OMS),
-   `cuoc` (Excel de estructura del DANE). El PDF de EPS se lee con `smalot/pdfparser` (dependencia de desarrollo).
+   Fuentes: `cie10`, `arl`, `afp`, `tipos-documento`, `paises`, `sexos`, `grupos-etnicos` (Excel de SISPRO),
+   `eps` (PDF del Ministerio de Salud), `cie11` (zip de la OMS), `cuoc` (Excel de estructura del DANE),
+   `divipola` (CSV del DANE en datos.gov.co, produce departamentos y municipios).
+   El Excel de SISPRO se obtiene con el botón "Exportar a Excel" de la tabla de referencia, que pide un correo. El PDF de EPS se lee con `smalot/pdfparser` (dependencia de desarrollo).
 3. Revise el diff, haga commit de los CSV y del manifiesto, y corra `php artisan db:seed` en cada entorno.
    Los códigos que ya no vengan quedan inactivos; nunca se borran.

@@ -40,6 +40,9 @@ php artisan migrate --seed
 
 # 5. Primer usuario (no hay registro público)
 php artisan fonocore:crear-super-admin
+# Los demás usuarios los crea el Super admin en /admin/usuarios y reciben un correo para crear
+# su contraseña. En local (MAIL_MAILER=log) el correo queda en storage/logs/laravel.log:
+# copie de ahí el enlace /bienvenida/... para probar el primer ingreso.
 
 # 6. Compilar assets y levantar todo (servidor, cola, logs y Vite)
 npm run build

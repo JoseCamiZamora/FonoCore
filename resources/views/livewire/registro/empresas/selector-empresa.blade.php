@@ -50,18 +50,25 @@
         @endif
     @endif
 
-    <flux:modal wire:model="mostrarCrear" class="w-full max-w-xl">
-        <form wire:submit="crear" class="flex flex-col gap-6">
-            <flux:heading size="lg">Crear empresa</flux:heading>
+    {{-- La ventana se dibuja al final de <body> (@teleport), fuera del formulario del paciente o de la orden donde vive
+         el selector: un <form> dentro de otro hace que el navegador cierre el de afuera antes de su botón de guardar,
+         y los campos obligatorios de esta ventana, escondidos, bloquearían el envío del formulario de afuera. --}}
+    @teleport('body')
+        <div>
+            <flux:modal wire:model="mostrarCrear" class="w-full max-w-xl">
+                <form wire:submit="crear" class="flex flex-col gap-6">
+                    <flux:heading size="lg">Crear empresa</flux:heading>
 
-            @include('livewire.registro.empresas.campos-empresa')
+                    @include('livewire.registro.empresas.campos-empresa')
 
-            <div class="flex justify-end gap-3">
-                <flux:modal.close>
-                    <flux:button>Cancelar</flux:button>
-                </flux:modal.close>
-                <flux:button type="submit" variant="primary">Crear y seleccionar</flux:button>
-            </div>
-        </form>
-    </flux:modal>
+                    <div class="flex justify-end gap-3">
+                        <flux:modal.close>
+                            <flux:button>Cancelar</flux:button>
+                        </flux:modal.close>
+                        <flux:button type="submit" variant="primary">Crear y seleccionar</flux:button>
+                    </div>
+                </form>
+            </flux:modal>
+        </div>
+    @endteleport
 </div>

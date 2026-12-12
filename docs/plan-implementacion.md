@@ -200,10 +200,10 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | --- | --- | --- |
 | `pacientes` | Tipo y número de documento (único), identificación completa (ver §4.2), foto, EPS/ARL/AFP, certificado de discapacidad (archivo), `empresa_id` (empresa actual, `NULL` si es independiente) y `es_independiente`, `registro_completo` | 1 : N órdenes |
 | `empresas` | Razón social, NIT (único), representante legal, teléfono, dirección, `activo` | Empresa actual del paciente; convenio y usuaria por orden |
-| `ordenes` | Consecutivo, fecha, tipo de evaluación, énfasis, modalidad, cargo, descripción, área, turno, rango salarial, fuente de exposición, `empresa_convenio_id`, `empresa_usuaria_id` (igual a la convenio por defecto; ambas `NULL` si el trabajador es independiente), acompañante y responsable | 1 : N exámenes |
+| `ordenes` | Consecutivo (secuencia `ordenes_consecutivo_seq`), fecha, tipo de evaluación, modalidad (solo intramural en el piloto), cargo, descripción, área, turno, rango salarial, fuente de exposición, `empresa_convenio_id`, `empresa_usuaria_id` (igual a la convenio por defecto; ambas `NULL` si el trabajador es independiente), acompañante y, si es otra persona, responsable | 1 : N exámenes |
 | `tipos_examen` | Especialidad y examen (Tamiz, Voz) | 1 : N plantillas |
 | `plantillas_examen` | Clave, versión, definición JSON, publicada en | Inmutable |
-| `examenes` | Orden, tipo, plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
+| `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
 | `profesionales` | `usuario_id` (único), registro profesional, especialidad, firma (archivo), `activo` | 1 : 1 usuario; N disponibilidades, citas y exámenes |
 | `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, parámetro) | La Doctora publica sus espacios; el Registrador agenda dentro de ellos |
 | `citas` | Profesional, inicio, duración, estado de la cita | 1 : N exámenes (Tamiz y Voz de una orden pueden ir en el mismo bloque) |
@@ -213,12 +213,13 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `diagnosticos` | Examen, CIE-11 y CIE-10 (codificación dual mientras dure la transición), tipo, origen, estado del origen, observaciones | N por examen |
 | `sugerencias_clinicas` | Examen, regla, valor sugerido, valor elegido | Trazabilidad de GATISST/CUAT/CUAP/VHI |
 | `recomendaciones` y `remisiones` | Catálogo por tipo de examen (activo/inactivo) + selección por examen con observación | N por examen |
-| `consentimientos` | Orden, versión del texto, firma, fecha | Por orden |
+| `consentimientos` | Orden, tipo (consentimiento del examen o autorización de datos), versión exacta del texto (`texto_legal_id`), quién firmó (paciente o acompañante), firma PNG con SHA-256, fecha y quién la registró | 2 por orden; no se editan |
+| `textos_legales` | Tipo, versión, título, texto, SHA-256, borrador, publicado en. Se publican desde `resources/textos-legales/{tipo}/v{n}.md` con `TextosLegalesSeeder` | Una versión publicada no cambia |
 | `equipos` | Audiómetro, serie, fecha de calibración, vence en | N exámenes |
 | `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre |
 | `users` | Credenciales, `activo`, `empresa_id` (solo usuarios del portal). Sin datos clínicos ni profesionales: esos van en `profesionales` | Roles vía spatie (uno o varios por usuario) |
 | `auditoria` | Tabla de `owen-it/laravel-auditing` (configurada con ese nombre) | Sobre todas las entidades |
-| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`; desde F1 también tipos de documento, países, municipios (DIVIPOLA), sexo biológico, identidad de género, grupo étnico, estado civil y nivel educativo | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder`. Internos: `CatalogosBaseSeeder` |
+| Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`; desde F1 también `tipos_documento`, `paises`, `sexos` y `grupos_etnicos` (SISPRO), `departamentos` y `municipios` (DIVIPOLA), `identidades_genero`, `estados_civiles`, `niveles_educativos` y `tipos_examen`; desde HC-F1-05 `turnos`, `rangos_salariales` y `fuentes_exposicion`; la zona es el enum `Zona` (urbana/rural) | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder`. Internos: `CatalogosBaseSeeder` |
 
 ### 4.1 Convenciones de PostgreSQL
 
@@ -234,7 +235,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 
 | Tipo | Campos |
 | --- | --- |
-| **Obligatorios** | Foto (cámara web o archivo); tipo y número de documento; nombres y apellidos; sexo biológico; nacionalidad; fecha de nacimiento (la edad se calcula en pantalla); ciudad (municipio DIVIPOLA), dirección y zona (urbana/rural); teléfono (al menos uno); EPS |
+| **Obligatorios** | Foto (cámara web o archivo); tipo y número de documento; nombres y apellidos; sexo biológico; nacionalidad (solo si el tipo de documento no es colombiano; con CC, TI, RC, CN o NV es Colombia, lista en `config/registro.php`); fecha de nacimiento (la edad se calcula en pantalla); ciudad (municipio DIVIPOLA), dirección y zona (urbana/rural); teléfono (al menos uno); EPS |
 | **Opcionales** | Identidad de género; grupo étnico; estado civil; composición familiar (texto); nivel educativo; ocupación (CUOC); correo; discapacidad (interruptor, "No" por defecto) y su certificado; ARL y AFP |
 | **Condicionales** | Acompañante y responsable: se guardan en la **orden**, porque cambian en cada atención. Obligatorios si el paciente es menor de edad (se calcula con la fecha de nacimiento) o si el Registrador marca que lo requiere (adulto mayor dependiente, por ejemplo) |
 | **Eliminados** | Hora de nacimiento, estrato, localidad y comuna |
@@ -335,8 +336,8 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Formato de los PDF | Sin plantilla de referencia | Pedir un PDF actual de SIMEON de Tamiz y Voz | Profesional | Antes de F5 |
 | PDF con dompdf | Soporte de SVG/CSS limitado; el audiograma podría verse mal | **Resuelto en el spike de F0:** dompdf 3.1 no dibuja `<svg>` en línea, pero sí el SVG como `<img>` con data-URI (vectorial, sin Imagick) dentro de una caja de alto fijo. Comprobar: `php artisan fonocore:spike-pdf` | Arquitecto | F0 |
 | Formularios grandes en Livewire | ~250 campos pueden hacer pesadas las peticiones | `wire:model` diferido, secciones como componentes perezosos (`#[Lazy]`), umbrales en su propio componente | Arquitecto | F3 |
-| Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F5.5 (el texto de la autorización de datos, antes de `HC-F1-04`) |
-| Auditoría con datos clínicos | Al auditar exámenes, los valores anterior y nuevo guardan contenido clínico, y el Super admin puede ver la auditoría (`auditoria.ver`) | Excluir o enmascarar los campos clínicos en la auditoría que ve el Super admin; la Doctora ve el historial de cambios de su HC | Arquitecto + Profesional | Antes de F3 |
+| Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F5.5. El texto del consentimiento y de la autorización de datos sigue pendiente: `HC-F1-06` se construyó con textos de prueba marcados como borrador, que en producción no se pueden firmar (11 dic 2026) |
+| Auditoría con datos clínicos | Al auditar exámenes, los valores anterior y nuevo guardan contenido clínico, y el Super admin puede ver la auditoría (`auditoria.ver`) | Excluir o enmascarar los campos clínicos en la auditoría que ve el Super admin; la Doctora ve el historial de cambios de su HC. **Hecho para la discapacidad del paciente (`HC-F1-04`):** se audita como `[dato reservado]` con `DatoReservado` | Arquitecto + Profesional | Antes de F3 |
 | Clasificación de diagnósticos | La Res. 1442 de 2024 adoptó la CIE-11; durante la transición (36 meses, Res. 1657 de 2025, hasta ~agosto de 2027) se sigue codificando en CIE-10 y quien adopta la CIE-11 hace codificación dual | **Decidido (10 dic 2026):** CIE-11 (OMS 2026-01) como principal + CIE-10 de SISPRO al lado, elegidas ambas por la profesional. Fecha de fin de la transición parametrizable; después, solo CIE-11 y las HC cerradas conservan los dos códigos | Usuario | Cerrado (pantalla en F3) |
 | Clasificación de ocupaciones | SIMEON usa CIUO-08 A.C., pero la vigente es la CUOC (Decreto 654 de 2021) | **Decidido (10 dic 2026):** CUOC 2026 del DANE (682 ocupaciones, 14.366 denominaciones para buscar) | Usuario | Cerrado |
 | Énfasis | SIMEON tiene 19 énfasis de varias especialidades | **Decidido (10 dic 2026):** solo Sistema Auditivo (Tamiz) y Sistema Fonatorio (Voz); otro se agrega desde `/admin` | Usuario | Cerrado |

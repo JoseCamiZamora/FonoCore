@@ -172,3 +172,31 @@ describe('formulario', function () {
             ->assertForbidden();
     });
 });
+
+describe('inactivas (HC-F1-03)', function () {
+    it('el super admin ve la pestaña Inactivas y reactiva', function () {
+        $inactiva = Empresa::factory()->inactiva()->create(['razon_social' => 'Empresa Dormida S.A.S.']);
+
+        Livewire::actingAs(usuarioDeEmpresas(Rol::SuperAdmin))
+            ->test(ListadoEmpresas::class)
+            ->assertDontSee('Empresa Dormida S.A.S.')
+            ->call('verEstado', 'inactivas')
+            ->assertSee('Empresa Dormida S.A.S.')
+            ->call('reactivar', $inactiva->id)
+            ->assertSee('quedó activa de nuevo');
+
+        expect($inactiva->refresh()->activo)->toBeTrue();
+    });
+
+    it('el registrador no ve inactivas aunque las pida por la URL ni puede reactivar', function () {
+        $inactiva = Empresa::factory()->inactiva()->create(['razon_social' => 'Empresa Dormida S.A.S.']);
+
+        Livewire::withQueryParams(['estado' => 'inactivas'])
+            ->actingAs(usuarioDeEmpresas(Rol::Registrador))
+            ->test(ListadoEmpresas::class)
+            ->assertSet('estado', 'activas')
+            ->assertDontSee('Empresa Dormida S.A.S.')
+            ->call('reactivar', $inactiva->id)
+            ->assertForbidden();
+    });
+});

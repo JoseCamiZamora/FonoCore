@@ -2,6 +2,7 @@
 
 use App\Support\Catalogos\Convertidores\ConvertidorCie11;
 use App\Support\Catalogos\Convertidores\ConvertidorCuoc;
+use App\Support\Catalogos\Convertidores\ConvertidorDivipola;
 use App\Support\Catalogos\Convertidores\ConvertidorEpsMinsalud;
 use App\Support\Catalogos\Convertidores\ConvertidorTablaSispro;
 use App\Support\Catalogos\LectorXlsx;
@@ -175,6 +176,59 @@ describe('tablas de referencia de SISPRO', function () {
             ['ARL', '14-23', 'POSITIVA', 'POSITIVA COMPAÑIA DE SEGUROS', 'SI'],
         ]));
     })->throws(RuntimeException::class, 'no es la tabla de referencia AFP');
+
+    it('toma el sexo biológico de la columna Nombre (Hombre/Mujer), no la Descripcion', function () {
+        $filas = ConvertidorTablaSispro::sexos()->desdeHoja(...hojaSispro([
+            ['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'],
+            ['Sexo', 'H', 'Hombre', 'Masculino', 'SI'],
+            ['Sexo', 'M', 'Mujer', 'Femenino', 'SI'],
+        ]));
+
+        expect($filas)->toBe([['codigo' => 'H', 'nombre' => 'Hombre'], ['codigo' => 'M', 'nombre' => 'Mujer']]);
+    });
+
+    it('lee tipos de documento, países y grupos étnicos, sin los deshabilitados', function () {
+        $hoja = fn (string $tabla, array $fila) => hojaSispro([['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'], [$tabla, ...$fila]]);
+
+        expect(ConvertidorTablaSispro::tiposDocumento()->desdeHoja(...$hoja('TipoIdPISIS', ['CC', 'Cedula de Ciudadania', '', 'SI'])))
+            ->toBe([['codigo' => 'CC', 'nombre' => 'Cedula de Ciudadania']])
+            ->and(ConvertidorTablaSispro::paises()->desdeHoja(...$hoja('Pais', ['170', 'COLOMBIA', 'COLOMBIA', 'SI'])))
+            ->toBe([['codigo' => '170', 'nombre' => 'COLOMBIA']])
+            ->and(ConvertidorTablaSispro::gruposEtnicos()->desdeHoja(...$hoja('GrupoEtnico', ['7', 'Otro', '', 'NO'])))
+            ->toBe([]);
+    });
+});
+
+describe('DIVIPOLA (DANE)', function () {
+    $encabezado = 'Código Departamento,Nombre Departamento,Código Municipio,Nombre Municipio,Tipo: Municipio / Isla / Área no municipalizada,longitud,Latitud';
+
+    it('separa departamentos y municipios, ordenados por código y con los nombres tal cual', function () use ($encabezado) {
+        $resultado = (new ConvertidorDivipola)->desdeCsv("\xEF\xBB\xBF".$encabezado."\r\n"
+            .'11,"BOGOTÁ, D.C.",11001,"BOGOTÁ, D.C.",Municipio,"-74,106992","4,649251"'."\r\n"
+            .'05,ANTIOQUIA,05002,ABEJORRAL,Municipio,"-75,428739","5,789315"'."\r\n"
+            .'05,ANTIOQUIA,05001,MEDELLÍN,Municipio,"-75,581775","6,246631"'."\r\n");
+
+        expect($resultado['departamentos.csv'])->toBe([
+            ['codigo' => '05', 'nombre' => 'ANTIOQUIA'],
+            ['codigo' => '11', 'nombre' => 'BOGOTÁ, D.C.'],
+        ])->and($resultado['municipios.csv'])->toBe([
+            ['codigo' => '05001', 'nombre' => 'MEDELLÍN', 'departamento' => '05'],
+            ['codigo' => '05002', 'nombre' => 'ABEJORRAL', 'departamento' => '05'],
+            ['codigo' => '11001', 'nombre' => 'BOGOTÁ, D.C.', 'departamento' => '11'],
+        ]);
+    });
+
+    it('rechaza un municipio que no pertenece a su departamento', function () use ($encabezado) {
+        (new ConvertidorDivipola)->desdeCsv($encabezado."\n05,ANTIOQUIA,08001,BARRANQUILLA,Municipio,0,0\n");
+    })->throws(RuntimeException::class, 'no pertenece al departamento 05');
+
+    it('rechaza códigos sin el formato de la DIVIPOLA', function () use ($encabezado) {
+        (new ConvertidorDivipola)->desdeCsv($encabezado."\n5,ANTIOQUIA,5001,MEDELLÍN,Municipio,0,0\n");
+    })->throws(RuntimeException::class, 'formato inesperado');
+
+    it('falla si el DANE cambia las columnas', function () {
+        (new ConvertidorDivipola)->desdeCsv("Departamento,Municipio\n05,05001\n");
+    })->throws(RuntimeException::class, 'no tiene la columna');
 });
 
 describe('EPS vigentes (Ministerio de Salud)', function () {

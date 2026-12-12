@@ -44,6 +44,7 @@ enum Rol: string
                 Permiso::VerAuditoria,
                 Permiso::GestionarEmpresas,
                 Permiso::GestionarInactivos,
+                Permiso::GestionarProfesionales,
             ],
             self::Registrador => [
                 Permiso::VerPacientes,

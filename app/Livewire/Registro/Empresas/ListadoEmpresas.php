@@ -14,8 +14,8 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * Listado de empresas activas con búsqueda por razón social o NIT (HC-F1-02).
- * Desactivar solo aparece a quien tiene "inactivos.gestionar"; se puede deshacer al momento.
+ * Listado de empresas con búsqueda por razón social o NIT (HC-F1-02).
+ * Quien tiene "inactivos.gestionar" desactiva (con deshacer) y ve la pestaña Inactivas para reactivar (HC-F1-03).
  */
 #[Title('Empresas')]
 class ListadoEmpresas extends Component
@@ -26,6 +26,9 @@ class ListadoEmpresas extends Component
     #[Url(as: 'q', except: '')]
     public string $buscar = '';
 
+    #[Url(except: 'activas')]
+    public string $estado = 'activas';
+
     #[Locked]
     public ?int $desactivadaId = null;
 
@@ -33,6 +36,34 @@ class ListadoEmpresas extends Component
     {
         $this->authorize('viewAny', Empresa::class);
         $this->fijarPrefijoDeArea();
+
+        if (! $this->puedeVerInactivas()) {
+            $this->estado = 'activas';
+        }
+    }
+
+    public function verEstado(string $estado): void
+    {
+        $this->estado = $estado === 'inactivas' && $this->puedeVerInactivas() ? 'inactivas' : 'activas';
+        $this->desactivadaId = null;
+        $this->resetPage();
+    }
+
+    public function reactivar(int $empresaId): void
+    {
+        $empresa = Empresa::findOrFail($empresaId);
+        $this->authorize('cambiarEstado', $empresa);
+
+        app(CambiarEstadoEmpresa::class)($empresa, true);
+        session()->flash('estado', "«{$empresa->razon_social}» quedó activa de nuevo.");
+    }
+
+    /**
+     * Ver y reactivar inactivas es de quien gestiona lo inactivo (HC-F1-03).
+     */
+    public function puedeVerInactivas(): bool
+    {
+        return (bool) auth()->user()?->can('cambiarEstado', new Empresa);
     }
 
     public function updatedBuscar(): void
@@ -64,7 +95,8 @@ class ListadoEmpresas extends Component
     #[Computed]
     public function empresas(): LengthAwarePaginator
     {
-        return Empresa::activas()
+        return Empresa::query()
+            ->where('activo', $this->estado === 'activas')
             ->buscar($this->buscar)
             ->orderBy('razon_social')
             ->paginate((int) config('empresas.por_pagina'));
