@@ -8,6 +8,7 @@ use App\Models\Catalogos\TipoDocumento;
 use App\Models\Paciente;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\Rules\Unique;
 
 /**
  * Limpieza y reglas de los campos del paciente (plan §4.2, decisión del 10 de diciembre de 2026),
@@ -162,6 +163,34 @@ final class DatosPaciente
     }
 
     /**
+     * Reglas de una fila del Excel de importación (HC-F1-07): las mismas del formulario para las columnas del
+     * Excel, pero solo exige las obligatorias del Excel (documento, primer nombre y primer apellido); lo demás
+     * se completa en la sede. Sin la regla de documento único: un paciente existente se actualiza.
+     *
+     * @param  array<string, mixed>  $datos  Datos ya normalizados.
+     * @return array<string, list<mixed>>
+     */
+    public static function reglasImportacion(array $datos, ?Paciente $paciente = null): array
+    {
+        $reglas = self::reglas($datos, $paciente);
+        $obligatorios = ColumnasImportacion::obligatorios();
+        $resultado = [];
+
+        foreach (ColumnasImportacion::COLUMNAS as $columna) {
+            $campo = $columna['campo'];
+            $reglasCampo = array_filter($reglas[$campo], fn (mixed $regla) => ! $regla instanceof Unique);
+
+            if (! in_array($campo, $obligatorios, true)) {
+                $reglasCampo = array_map(fn (mixed $regla) => $regla === 'required' ? 'nullable' : $regla, $reglasCampo);
+            }
+
+            $resultado[$campo] = array_values($reglasCampo);
+        }
+
+        return $resultado;
+    }
+
+    /**
      * Reglas de la foto (obligatoria si el paciente aún no tiene) y del certificado de discapacidad
      * (opcional, y solo si la discapacidad está marcada).
      *
@@ -236,6 +265,25 @@ final class DatosPaciente
             'foto' => 'foto',
             'certificado' => 'certificado de discapacidad',
         ];
+    }
+
+    /**
+     * Lo que le falta a un registro incompleto (foto y obligatorios vacíos), con su nombre para mostrar.
+     *
+     * @return list<string>
+     */
+    public static function faltantes(Paciente $paciente): array
+    {
+        $atributos = self::atributos();
+        $faltan = $paciente->foto_ruta === null ? [$atributos['foto']] : [];
+
+        foreach (self::OBLIGATORIOS as $campo) {
+            if ($paciente->getAttribute($campo) === null || $paciente->getAttribute($campo) === '') {
+                $faltan[] = $atributos[$campo];
+            }
+        }
+
+        return $faltan;
     }
 
     /**
