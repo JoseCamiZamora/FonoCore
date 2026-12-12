@@ -5,11 +5,18 @@
             <flux:subheading>Busque por nombre o por número de documento.</flux:subheading>
         </div>
 
-        @can('create', \App\Models\Paciente::class)
-            <flux:button variant="primary" icon="plus" :href="route('pacientes.registrar')" wire:navigate>
-                Registrar paciente
-            </flux:button>
-        @endcan
+        <div class="flex flex-wrap gap-2">
+            @can('create', \App\Models\ImportacionPacientes::class)
+                <flux:button icon="arrow-up-tray" :href="route('pacientes.importar')" wire:navigate>
+                    Importar desde Excel
+                </flux:button>
+            @endcan
+            @can('create', \App\Models\Paciente::class)
+                <flux:button variant="primary" icon="plus" :href="route('pacientes.registrar')" wire:navigate>
+                    Registrar paciente
+                </flux:button>
+            @endcan
+        </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
@@ -22,6 +29,9 @@
                 aria-label="Buscar paciente"
             />
         </div>
+        @if ($incompletos || $this->totalIncompletos > 0)
+            <flux:checkbox wire:model.live="incompletos" :label="'Solo registros incompletos ('.$this->totalIncompletos.')'" />
+        @endif
         <flux:text>
             {{ $this->pacientes->total() }} {{ $this->pacientes->total() === 1 ? 'paciente' : 'pacientes' }}
         </flux:text>
