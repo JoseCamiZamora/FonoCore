@@ -47,7 +47,7 @@ jobs:
           php-version: 8.4
           tools: composer:v2
           coverage: xdebug
-          extensions: pdo_pgsql, pgsql, intl
+          extensions: pdo_pgsql, pgsql, intl, zip, gd
 
       - name: Setup Node
         uses: actions/setup-node@v4
