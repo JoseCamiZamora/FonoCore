@@ -55,6 +55,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Empresa|null $empresaConvenio
  * @property-read Empresa|null $empresaUsuaria
  * @property-read Collection<int, Examen> $examenes
+ * @property-read Collection<int, Cita> $citas
  * @property-read Collection<int, Consentimiento> $consentimientos
  */
 class Orden extends Model implements Auditable
@@ -142,6 +143,12 @@ class Orden extends Model implements Auditable
     public function examenes(): HasMany
     {
         return $this->hasMany(Examen::class);
+    }
+
+    /** @return HasMany<Cita, $this> */
+    public function citas(): HasMany
+    {
+        return $this->hasMany(Cita::class);
     }
 
     /** @return HasMany<Consentimiento, $this> */
