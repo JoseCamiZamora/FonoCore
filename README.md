@@ -35,7 +35,7 @@ php artisan key:generate
 # 3. Base de datos (crea "fonocore" y "fonocore_test")
 docker compose up -d --wait
 
-# 4. Esquema, roles y catálogos base (en local también carga catálogos de ejemplo)
+# 4. Esquema, roles y catálogos base (en local también carga pacientes y órdenes inventados)
 php artisan migrate --seed
 
 # 5. Primer usuario (no hay registro público)

@@ -8,7 +8,7 @@ class DatabaseSeeder extends Seeder
 {
     /**
      * Datos de referencia del sistema. Todos los seeders son idempotentes.
-     * No crea usuarios: el primer usuario se crea con "php artisan fonocore:crear-super-admin".
+     * En staging y producción no crea usuarios: el primero se crea con "php artisan fonocore:crear-super-admin".
      */
     public function run(): void
     {
@@ -19,9 +19,9 @@ class DatabaseSeeder extends Seeder
             TextosLegalesSeeder::class,
         ]);
 
-        // Solo en local y pruebas: unos pocos códigos reales de CIE-10 y CUOC para pruebas rápidas.
+        // Solo en local y pruebas: códigos de CIE-10 y CUOC para pruebas rápidas, y pacientes y órdenes inventados.
         if (app()->environment(['local', 'testing'])) {
-            $this->call(CatalogosEjemploSeeder::class);
+            $this->call([CatalogosEjemploSeeder::class, DatosEjemploSeeder::class]);
         }
     }
 }
