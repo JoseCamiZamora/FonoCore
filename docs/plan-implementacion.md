@@ -205,8 +205,8 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `plantillas_examen` | Clave, versión, definición JSON, publicada en | Inmutable |
 | `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
 | `profesionales` | `usuario_id` (único), registro profesional, especialidad, firma (archivo), `activo` | 1 : 1 usuario; N disponibilidades, citas y exámenes |
-| `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, parámetro) | La Doctora publica sus espacios; el Registrador agenda dentro de ellos |
-| `citas` | Profesional, inicio, duración, estado de la cita | 1 : N exámenes (Tamiz y Voz de una orden pueden ir en el mismo bloque) |
+| `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, `config/clinico.php`). Dos espacios de la misma profesional no se cruzan (restricción de exclusión) | La Doctora publica sus espacios; el Registrador o ella agendan dentro de ellos |
+| `citas` | Orden, profesional, inicio, fin, estado (programada o cancelada) y motivo de cancelación. Dos citas programadas de la misma profesional no se cruzan (restricción de exclusión) | 1 : N exámenes de la misma orden (Tamiz y Voz pueden ir en el mismo bloque) |
 | `audiometria_umbrales` | Examen, oído, vía, frecuencia, dB, masking, no respuesta | N por examen (lista para vía ósea) |
 | `audiometria_base` | Paciente, examen de referencia, vigente desde, reemplazada por | 1 vigente por paciente |
 | `vhi10_respuestas` | Examen, ítem 1–10, dominio, puntaje 0–4 | 10 por examen |
