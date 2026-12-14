@@ -6,8 +6,8 @@ namespace App\Enums;
  * Estados del examen y sus transiciones (plan §3.6, CLAUDE.md §5).
  *
  * Asignado → En proceso → Cerrado. Desde Asignado también: No se presentó, Cancelado o Aplazado.
- * Aplazado vuelve a Asignado con fecha nueva. En proceso puede pasar a Cancelado.
- * Cerrado, No se presentó y Cancelado son finales.
+ * Aplazado y No se presentó vuelven a Asignado con una cita nueva (lo segundo, decisión del 14 de diciembre de
+ * 2026). En proceso puede pasar a Cancelado. Cerrado y Cancelado son finales.
  */
 enum EstadoExamen: string
 {
@@ -38,8 +38,8 @@ enum EstadoExamen: string
         return match ($this) {
             self::Asignado => [self::EnProceso, self::NoSePresento, self::Cancelado, self::Aplazado],
             self::EnProceso => [self::Cerrado, self::Cancelado],
-            self::Aplazado => [self::Asignado],
-            self::Cerrado, self::NoSePresento, self::Cancelado => [],
+            self::Aplazado, self::NoSePresento => [self::Asignado],
+            self::Cerrado, self::Cancelado => [],
         };
     }
 

@@ -24,6 +24,8 @@ enum Permiso: string
     case GestionarOrdenes = 'ordenes.gestionar';
     case VerAgenda = 'agenda.ver';
     case GestionarAgenda = 'agenda.gestionar';
+    // Ver la agenda de cualquier profesional; sin él, cada una ve solo la suya (HC-F2-02).
+    case VerTodasLasAgendas = 'agenda.ver_todas';
     // Publicar las horas en que atiende (cada profesional, las suyas; HC-F2-01).
     case GestionarDisponibilidad = 'disponibilidad.gestionar';
 

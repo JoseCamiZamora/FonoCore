@@ -97,9 +97,13 @@ class Examen extends Model implements Auditable
         return $this->belongsTo(Cita::class);
     }
 
-    /** Asignado sin cita, o Aplazado en espera de fecha nueva (plan §3.6). */
+    /** Asignado sin cita, Aplazado en espera de fecha nueva o No se presentó (plan §3.6). */
     public function sePuedeAgendar(): bool
     {
-        return $this->cita_id === null && in_array($this->estado, [EstadoExamen::Asignado, EstadoExamen::Aplazado], true);
+        return match ($this->estado) {
+            EstadoExamen::Asignado, EstadoExamen::Aplazado => $this->cita_id === null,
+            EstadoExamen::NoSePresento => true,
+            default => false,
+        };
     }
 }

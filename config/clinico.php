@@ -22,4 +22,13 @@ return [
     // Semanas que se pueden publicar de una vez con «Repetir cada semana».
     'repeticion_max_semanas' => 26,
 
+    /*
+    | Pendientes (HC-F2-02): antigüedad máxima de la orden, en días. Las más viejas salen solas de esa pantalla
+    | y siguen en el buscador (plan §4.3).
+    */
+    'pendientes_dias' => 180,
+
+    // Filas por página en pendientes y en el buscador de órdenes.
+    'ordenes_por_pagina' => 25,
+
 ];

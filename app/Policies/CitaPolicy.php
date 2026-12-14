@@ -9,6 +9,7 @@ use App\Models\User;
 /**
  * Citas (HC-F2-01). Las ve quien ve la agenda; las pone, cambia de hora y cancela quien tiene
  * "agenda.gestionar": el Registrador y la Doctora (decisión del 10 de diciembre de 2026). No se borran.
+ * En la pantalla de la agenda, sin "agenda.ver_todas" cada profesional ve solo las suyas.
  */
 class CitaPolicy
 {

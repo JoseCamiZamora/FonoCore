@@ -72,4 +72,15 @@ class Empresa extends Model implements Auditable
             }
         });
     }
+
+    /**
+     * Las que tienen órdenes como convenio o como usuaria, activas o no: opciones para filtrar (plan §4.3).
+     *
+     * @param  Builder<self>  $query
+     * @param  'empresa_convenio_id'|'empresa_usuaria_id'  $columna
+     */
+    public function scopeConOrdenes(Builder $query, string $columna): void
+    {
+        $query->whereIn('id', Orden::query()->select($columna)->whereNotNull($columna))->orderBy('razon_social');
+    }
 }

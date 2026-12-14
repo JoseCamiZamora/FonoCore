@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Pone una cita a uno o varios exámenes de una orden, en un bloque libre (HC-F2-01). Se agendan los Asignados
- * sin cita y los Aplazados, que vuelven a Asignado. No exige el consentimiento: se puede firmar el día de la
+ * sin cita, y los Aplazados y No se presentó, que vuelven a Asignado. No exige el consentimiento: se puede firmar el día de la
  * cita (decisión del 14 de diciembre de 2026).
  */
 class AgendarExamenes extends ReservaBloque

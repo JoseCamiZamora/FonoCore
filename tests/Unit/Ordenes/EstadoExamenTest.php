@@ -16,14 +16,14 @@ it('permite exactamente las transiciones del plan', function (EstadoExamen $desd
     'en proceso' => [EstadoExamen::EnProceso, [EstadoExamen::Cerrado, EstadoExamen::Cancelado]],
     'aplazado vuelve a asignado' => [EstadoExamen::Aplazado, [EstadoExamen::Asignado]],
     'cerrado es final' => [EstadoExamen::Cerrado, []],
-    'no se presentó es final' => [EstadoExamen::NoSePresento, []],
+    'no se presentó se puede volver a agendar' => [EstadoExamen::NoSePresento, [EstadoExamen::Asignado]],
     'cancelado es final' => [EstadoExamen::Cancelado, []],
 ]);
 
-it('marca como finales solo Cerrado, No se presentó y Cancelado', function () {
+it('marca como finales solo Cerrado y Cancelado', function () {
     $finales = array_values(array_filter(EstadoExamen::cases(), fn (EstadoExamen $e) => $e->esFinal()));
 
-    expect($finales)->toBe([EstadoExamen::Cerrado, EstadoExamen::NoSePresento, EstadoExamen::Cancelado]);
+    expect($finales)->toBe([EstadoExamen::Cerrado, EstadoExamen::Cancelado]);
 });
 
 it('tiene una etiqueta en español para cada estado', function () {

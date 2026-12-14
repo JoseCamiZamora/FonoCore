@@ -52,6 +52,7 @@ enum Rol: string
                 Permiso::GestionarEmpresas,
                 Permiso::GestionarOrdenes,
                 Permiso::VerAgenda,
+                Permiso::VerTodasLasAgendas,
                 Permiso::GestionarAgenda,
             ],
             self::Profesional => [

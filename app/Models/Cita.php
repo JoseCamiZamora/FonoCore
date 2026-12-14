@@ -101,6 +101,12 @@ class Cita extends Model implements Auditable
             && $this->examenes->every(fn (Examen $examen) => $examen->estado === EstadoExamen::Asignado);
     }
 
+    /** El trabajador no llegó: solo desde la hora de la cita. */
+    public function sePuedeMarcarIncumplida(): bool
+    {
+        return $this->sePuedeCambiar() && ! $this->inicio->isFuture();
+    }
+
     /** "martes 15 de diciembre de 2026, 09:20". */
     public function cuando(): string
     {
