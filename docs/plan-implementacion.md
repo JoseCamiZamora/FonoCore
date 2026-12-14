@@ -165,6 +165,7 @@ stateDiagram-v2
     Asignado --> Cancelado
     Asignado --> Aplazado
     Aplazado --> Asignado: nueva fecha
+    NoSePresento --> Asignado: nueva cita
     EnProceso --> Cerrado: confirmar y cerrar
     EnProceso --> Cancelado
     Cerrado --> [*]
@@ -206,7 +207,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
 | `profesionales` | `usuario_id` (único), registro profesional, especialidad, firma (archivo), `activo` | 1 : 1 usuario; N disponibilidades, citas y exámenes |
 | `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, `config/clinico.php`). Dos espacios de la misma profesional no se cruzan (restricción de exclusión) | La Doctora publica sus espacios; el Registrador o ella agendan dentro de ellos |
-| `citas` | Orden, profesional, inicio, fin, estado (programada o cancelada) y motivo de cancelación. Dos citas programadas de la misma profesional no se cruzan (restricción de exclusión) | 1 : N exámenes de la misma orden (Tamiz y Voz pueden ir en el mismo bloque) |
+| `citas` | Orden, profesional, inicio, fin, estado (programada, cancelada o incumplida) y motivo de cancelación. Dos citas programadas de la misma profesional no se cruzan (restricción de exclusión) | 1 : N exámenes de la misma orden (Tamiz y Voz pueden ir en el mismo bloque) |
 | `audiometria_umbrales` | Examen, oído, vía, frecuencia, dB, masking, no respuesta | N por examen (lista para vía ósea) |
 | `audiometria_base` | Paciente, examen de referencia, vigente desde, reemplazada por | 1 vigente por paciente |
 | `vhi10_respuestas` | Examen, ítem 1–10, dominio, puntaje 0–4 | 10 por examen |
@@ -267,7 +268,8 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 ### Módulo 2. Agenda y captura de HC
 - Disponibilidad: la Doctora publica sus espacios (bloques de 40 min por defecto, parámetro); el Registrador (o la misma Doctora) ubica en ellos los exámenes Asignados de una orden. Nada se agenda automáticamente; Tamiz y Voz de la misma orden pueden ir en un solo bloque.
 - Vista día/semana con tarjetas (hora, estado, examen, trabajador, No. orden, convenio); clic abre la HC. Cada Doctora ve su agenda; la arquitectura admite varias profesionales.
-- Pendientes de 180 días (Asignados / En proceso / Incumplidos) y buscador con filtros; ambos con paginación y filtros en la URL (`#[Url]` de Livewire) para poder compartir el enlace.
+- Si el trabajador no se presentó, la misma orden se vuelve a agendar (decisión del 14 dic 2026); la falta queda en la cita incumplida.
+- Pendientes de 180 días (Asignados, con los Aplazados / En proceso / Incumplidos) y buscador con filtros; ambos con paginación y filtros en la URL (`#[Url]` de Livewire) para poder compartir el enlace.
 - Formularios Tamiz y Voz sobre el motor de plantillas, con todo lo descrito en 3.5.
 - Historial de cambios por examen (desde la auditoría).
 
