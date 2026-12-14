@@ -10,8 +10,11 @@ use App\Livewire\Admin\Catalogos\GestionCatalogos;
 use App\Livewire\Admin\Profesionales\GestionProfesionales;
 use App\Livewire\Admin\Usuarios\FormularioUsuario;
 use App\Livewire\Admin\Usuarios\ListadoUsuarios;
+use App\Livewire\Agenda\Agenda;
 use App\Livewire\Agenda\AgendarCita;
+use App\Livewire\Agenda\BuscadorOrdenes;
 use App\Livewire\Agenda\MiDisponibilidad;
+use App\Livewire\Agenda\Pendientes;
 use App\Livewire\Registro\Consentimientos\ConsentimientoOrden;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
@@ -93,7 +96,17 @@ Route::middleware(['auth', Area::Interna->middleware()])->group(function () use 
             });
         });
 
-    // Agenda (HC-F2-01): cada profesional publica sus horas (DisponibilidadPolicy).
+    // Agenda, pendientes y buscador de órdenes (HC-F2-02), sin contenido clínico.
+    Route::middleware('permission:'.Permiso::VerAgenda->value)
+        ->prefix('agenda')
+        ->name('agenda.')
+        ->group(function () {
+            Route::livewire('/', Agenda::class)->name('index');
+            Route::livewire('/pendientes', Pendientes::class)->name('pendientes');
+            Route::livewire('/ordenes', BuscadorOrdenes::class)->name('ordenes');
+        });
+
+    // Disponibilidad (HC-F2-01): cada profesional publica sus horas (DisponibilidadPolicy).
     Route::livewire('/agenda/disponibilidad', MiDisponibilidad::class)
         ->middleware('permission:'.Permiso::GestionarDisponibilidad->value)
         ->name('agenda.disponibilidad');

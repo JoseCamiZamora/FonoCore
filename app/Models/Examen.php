@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EstadoExamen;
 use App\Models\Catalogos\Enfasis;
 use App\Models\Catalogos\TipoExamen;
+use App\Support\Auditoria\DatoReservado;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -27,6 +28,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property EstadoExamen $estado
  * @property int|null $profesional_id
  * @property int|null $cita_id
+ * @property string|null $motivo_cancelacion
  * @property-read Orden $orden
  * @property-read TipoExamen $tipoExamen
  * @property-read Enfasis $enfasis
@@ -43,6 +45,15 @@ class Examen extends Model implements Auditable
 
     protected $attributes = [
         'estado' => 'asignado',
+    ];
+
+    /**
+     * Texto libre que puede decir algo de la salud del trabajador; el Super admin ve la auditoría.
+     *
+     * @var array<string, class-string>
+     */
+    protected $attributeModifiers = [
+        'motivo_cancelacion' => DatoReservado::class,
     ];
 
     protected function casts(): array
@@ -97,9 +108,13 @@ class Examen extends Model implements Auditable
         return $this->belongsTo(Cita::class);
     }
 
-    /** Asignado sin cita, o Aplazado en espera de fecha nueva (plan §3.6). */
+    /** Asignado sin cita, Aplazado en espera de fecha nueva o No se presentó (plan §3.6). */
     public function sePuedeAgendar(): bool
     {
-        return $this->cita_id === null && in_array($this->estado, [EstadoExamen::Asignado, EstadoExamen::Aplazado], true);
+        return match ($this->estado) {
+            EstadoExamen::Asignado, EstadoExamen::Aplazado => $this->cita_id === null,
+            EstadoExamen::NoSePresento => true,
+            default => false,
+        };
     }
 }

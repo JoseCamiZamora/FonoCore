@@ -10,6 +10,7 @@ use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\Turno;
 use Carbon\CarbonImmutable;
 use Database\Factories\OrdenFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -95,6 +96,28 @@ class Orden extends Model implements Auditable
     public function getNumeroAttribute(): string
     {
         return str_pad((string) $this->consecutivo, (int) config('ordenes.digitos_consecutivo'), '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Por trabajador (nombre o documento) o por número de orden, con o sin ceros.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeBuscar(Builder $query, string $texto): void
+    {
+        $texto = trim($texto);
+
+        if ($texto === '') {
+            return;
+        }
+
+        $query->where(function (Builder $q) use ($texto) {
+            $q->whereHas('paciente', fn ($p) => $p->buscar($texto));
+
+            if (preg_match('/\A\d{1,18}\z/', $texto) === 1) {
+                $q->orWhere('consecutivo', (int) $texto);
+            }
+        });
     }
 
     /** @return BelongsTo<Paciente, $this> */

@@ -35,6 +35,12 @@ class ExamenPolicy
         return false;
     }
 
+    /** Cancelar exámenes sin cita vigente (HC-F2-02): los mismos que agendan y cancelan citas. */
+    public function cancelar(User $usuario): bool
+    {
+        return $this->viewAny($usuario) && $usuario->can(Permiso::GestionarAgenda->value);
+    }
+
     public function delete(User $usuario, Examen $examen): bool
     {
         return false;

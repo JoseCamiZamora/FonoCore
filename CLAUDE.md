@@ -56,7 +56,7 @@ Capas (ver `docs/plan-implementacion.md` §3):
 - **Ocupación:** CUOC (Decreto 654 de 2021), no CIUO-08. Se busca por denominación (`cuoc_denominaciones`) y se guarda la ocupación de 5 dígitos.
 - **Textos legales** (consentimiento del examen y autorización de datos, HC-F1-06): versionados en `resources/textos-legales/{tipo}/v{n}.md` (ver su `LEEME.md`) y publicados por `TextosLegalesSeeder`. Una versión publicada no se edita: un cambio es el archivo siguiente. Cada consentimiento guarda la versión exacta que se firmó. Un texto con `borrador: true` no se puede firmar en producción (`config/consentimientos.php`).
 - **Importación de pacientes por Excel** (HC-F1-07): columnas en `App\Support\Pacientes\ColumnasImportacion` (la plantilla y la lectura usan la misma lista); se procesa en cola (`ProcesarImportacionPacientesJob`), así que en local necesita el worker de `composer run dev`. Reglas de cada fila: `DatosPaciente::reglasImportacion`.
-- **Agenda** (HC-F2-01): las citas solo se ponen en bloques libres de las `disponibilidades` (`App\Support\Agenda\BloquesLibres`). La base impide citas y espacios cruzados de una profesional (restricciones `EXCLUDE`, extensión `btree_gist`). Las citas solo cambian por las Acciones de `app/Actions/Agenda`, que bloquean la fila de la profesional; no se borran, se cancelan con motivo obligatorio (reservado en la auditoría). Días de atención (lunes a sábado) y minutos por cita en `config/clinico.php`.
+- **Agenda** (HC-F2-01 y HC-F2-02): cada profesional ve solo su agenda; `agenda.ver_todas` (Registrador) permite elegir. Las citas solo se ponen en bloques libres de las `disponibilidades` (`App\Support\Agenda\BloquesLibres`). La base impide citas y espacios cruzados de una profesional (restricciones `EXCLUDE`, extensión `btree_gist`). Las citas solo cambian por las Acciones de `app/Actions/Agenda`, que bloquean la fila de la profesional; no se borran, se cancelan con motivo obligatorio (reservado en la auditoría). Días de atención (lunes a sábado) y minutos por cita en `config/clinico.php`.
 - **Formulario dinámico:** el resto de respuestas clínicas va en `examenes.respuestas` como **`jsonb`** (`$table->jsonb(...)`), validado contra su `plantillas_examen`. `plantillas_examen.definicion` también es `jsonb`. Si se filtra por claves del JSON, usar un índice GIN.
 - **Convenciones de migraciones:**
   - Fechas y horas con `timestampTz()` / `timestampsTz()`; la zona de la app es `America/Bogota`.
@@ -69,7 +69,7 @@ Capas (ver `docs/plan-implementacion.md` §3):
 
 ## 5. Flujo de estados del examen
 
-`Asignado` → `En proceso` → `Cerrado`. Desde `Asignado` también puede pasar a `No se presentó`, `Cancelado` o `Aplazado`; `Aplazado` vuelve a `Asignado` con fecha nueva. `En proceso` puede pasar a `Cancelado`. `Cerrado` es final.
+`Asignado` → `En proceso` → `Cerrado`. Desde `Asignado` también puede pasar a `No se presentó`, `Cancelado` o `Aplazado`; `Aplazado` y `No se presentó` vuelven a `Asignado` con una cita nueva (la falta queda en la cita, `incumplida`), o pasan a `Cancelado` si ya no se harán. `En proceso` puede pasar a `Cancelado`. `Cerrado` es final.
 
 ## 6. Comandos
 

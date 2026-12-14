@@ -45,13 +45,19 @@
                                                 @endforeach
                                             </div>
                                             <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                                @if ($cita === null)
-                                                    <span class="text-zinc-600 dark:text-zinc-300">Sin cita</span>
+                                                @if ($cita === null || $cita->estado === \App\Enums\EstadoCita::Incumplida)
+                                                    <span class="text-zinc-600 dark:text-zinc-300">{{ $cita === null ? 'Sin cita' : 'No llegó a la cita del '.$cita->inicio->format('d/m/Y H:i') }}</span>
                                                     @if ($examenes->contains(fn ($e) => $e->sePuedeAgendar()))
                                                         @can('create', \App\Models\Cita::class)
                                                             <flux:link :href="route('pacientes.ordenes.agendar', ['paciente' => $paciente, 'orden' => $orden])" wire:navigate class="text-sm font-semibold">Agendar</flux:link>
                                                         @endcan
+                                                        @can('cancelar', \App\Models\Examen::class)
+                                                            <flux:button size="xs" variant="ghost" wire:click="abrirCancelarExamenes({{ $orden->id }})">Cancelar examen</flux:button>
+                                                        @endcan
                                                     @endif
+                                                    @foreach ($examenes->whereNotNull('motivo_cancelacion') as $examen)
+                                                        <span wire:key="motivo-{{ $examen->id }}" class="w-full text-zinc-600 dark:text-zinc-300">{{ $examen->tipoExamen->nombre }}, cancelado: {{ $examen->motivo_cancelacion }}</span>
+                                                    @endforeach
                                                 @elseif ($cita->estado === \App\Enums\EstadoCita::Cancelada)
                                                     <span class="text-zinc-600 dark:text-zinc-300">Cita del {{ $cita->inicio->format('d/m/Y H:i') }} cancelada: {{ $cita->motivo_cancelacion }}</span>
                                                 @else
@@ -91,30 +97,6 @@
         </div>
     @endif
 
-    <flux:modal wire:model="mostrarCancelar" class="w-full max-w-xl">
-        @if ($this->cancelando)
-            <form wire:submit="cancelarCita" class="flex flex-col gap-6">
-                <div>
-                    <flux:heading size="lg">Cancelar cita</flux:heading>
-                    <flux:subheading>
-                        {{ $paciente->nombre_completo }} · {{ $this->cancelando->cuando() }} · {{ $this->cancelando->examenes->map(fn ($e) => $e->tipoExamen->nombre)->join(', ', ' y ') }}
-                    </flux:subheading>
-                </div>
-
-                <flux:error name="cita" />
-
-                <flux:radio.group wire:model="destino" label="¿Qué pasa con los exámenes?">
-                    <flux:radio value="aplazado" label="Se harán otro día" description="Quedan Aplazados hasta que les ponga una fecha nueva." />
-                    <flux:radio value="cancelado" label="Ya no se harán" description="Quedan Cancelados. No se puede deshacer: para hacerlos habría que crear otra orden." />
-                </flux:radio.group>
-
-                <flux:textarea wire:model="motivo" label="Motivo" rows="2" maxlength="500" required placeholder="Por ejemplo, el trabajador avisó que no puede venir" />
-
-                <div class="flex flex-wrap justify-end gap-3">
-                    <flux:modal.close><flux:button>Volver</flux:button></flux:modal.close>
-                    <flux:button type="submit" variant="danger">Cancelar cita</flux:button>
-                </div>
-            </form>
-        @endif
-    </flux:modal>
+    @include('livewire.agenda.ventana-cancelar')
+    @include('livewire.agenda.ventana-cancelar-examenes')
 </div>
