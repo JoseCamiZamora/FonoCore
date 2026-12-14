@@ -87,6 +87,16 @@
         @if ($editando && $seccion === 'ordenes')
             <livewire:registro.ordenes.ordenes-paciente :paciente="$form->paciente" :key="'ordenes-'.$form->paciente->id" />
         @else
+        @if ($editando && ! $form->paciente->registro_completo)
+            <flux:callout variant="warning" icon="exclamation-triangle">
+                <flux:callout.heading>Registro incompleto</flux:callout.heading>
+                <flux:callout.text>
+                    Falta: {{ implode(', ', \App\Support\Pacientes\DatosPaciente::faltantes($form->paciente)) }}.
+                    Complételo aquí y guarde; hasta entonces no se le pueden crear órdenes.
+                </flux:callout.text>
+            </flux:callout>
+        @endif
+
         <form wire:submit="guardar" class="flex flex-col gap-8">
             {{-- Identificación --}}
             <flux:fieldset>

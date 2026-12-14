@@ -29,7 +29,7 @@ Y tres principios técnicos nuevos:
 | Roles y permisos | `spatie/laravel-permission` + Policies de Laravel | Roles Super admin, Registrador, Doctora (profesional), Empresa; reglas por registro en Policies |
 | Auditoría | `owen-it/laravel-auditing` | Guarda usuario, fecha, valor anterior y nuevo por modelo |
 | PDF | `barryvdh/laravel-dompdf` (PHP puro) | Funciona en Laravel Cloud sin Chromium. Se valida con un spike en F0 (ver riesgos) |
-| Excel/CSV | `maatwebsite/excel` | Importación de pacientes con validación por fila y exportación del listado de cerrados |
+| Excel/CSV | `maatwebsite/excel` 4.x (PhpSpreadsheet 5; la 3.1 no admite PHP 8.5) | Importación de pacientes con validación por fila y exportación del listado de cerrados |
 | Firma en pantalla | `signature_pad` (npm) dentro de un componente Alpine | Envía la firma como imagen a Livewire |
 | Colas | Driver `database` + worker de Laravel Cloud | Generación de PDF e importaciones fuera de la petición |
 | Archivos | Disco privado (object storage de Laravel Cloud) | Fotos, firmas y PDF nunca públicos; se sirven por ruta con Policy |
@@ -218,6 +218,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `equipos` | Audiómetro, serie, fecha de calibración, vence en | N exámenes |
 | `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre |
 | `users` | Credenciales, `activo`, `empresa_id` (solo usuarios del portal). Sin datos clínicos ni profesionales: esos van en `profesionales` | Roles vía spatie (uno o varios por usuario) |
+| `importaciones_pacientes` | Empresa, quién subió, archivo (se borra al terminar), estado, avance, creados, actualizados, rechazados y `rechazos` (`jsonb`: fila, documento y motivos) | Traza de cada Excel importado (HC-F1-07) |
 | `auditoria` | Tabla de `owen-it/laravel-auditing` (configurada con ese nombre) | Sobre todas las entidades |
 | Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`; desde F1 también `tipos_documento`, `paises`, `sexos` y `grupos_etnicos` (SISPRO), `departamentos` y `municipios` (DIVIPOLA), `identidades_genero`, `estados_civiles`, `niveles_educativos` y `tipos_examen`; desde HC-F1-05 `turnos`, `rangos_salariales` y `fuentes_exposicion`; la zona es el enum `Zona` (urbana/rural) | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder`. Internos: `CatalogosBaseSeeder` |
 

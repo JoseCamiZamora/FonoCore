@@ -3,6 +3,7 @@
 use App\Enums\Area;
 use App\Enums\Permiso;
 use App\Http\Controllers\ArchivoPacienteController;
+use App\Http\Controllers\DescargaImportacionController;
 use App\Http\Controllers\FirmaConsentimientoController;
 use App\Http\Controllers\FirmaProfesionalController;
 use App\Livewire\Admin\Catalogos\GestionCatalogos;
@@ -14,6 +15,7 @@ use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
 use App\Livewire\Registro\Ordenes\FormularioOrden;
 use App\Livewire\Registro\Pacientes\FormularioPaciente;
+use App\Livewire\Registro\Pacientes\ImportarPacientes;
 use App\Livewire\Registro\Pacientes\ListadoPacientes;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -55,6 +57,13 @@ Route::middleware(['auth', Area::Interna->middleware()])->group(function () use 
 
             Route::middleware('permission:'.Permiso::GestionarPacientes->value)->group(function () {
                 Route::livewire('/registrar', FormularioPaciente::class)->name('registrar');
+
+                // Importación por Excel (HC-F1-07): ImportacionPacientesPolicy.
+                Route::livewire('/importar', ImportarPacientes::class)->name('importar');
+                Route::get('/importar/plantilla', [DescargaImportacionController::class, 'plantilla'])->name('importar.plantilla');
+                Route::get('/importaciones/{importacion}/rechazos', [DescargaImportacionController::class, 'rechazos'])
+                    ->whereNumber('importacion')
+                    ->name('importaciones.rechazos');
                 Route::livewire('/{paciente}', FormularioPaciente::class)->whereNumber('paciente')->name('editar');
             });
 
