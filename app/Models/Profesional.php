@@ -55,6 +55,16 @@ class Profesional extends Model implements Auditable
         $query->where('activo', true);
     }
 
+    /**
+     * Las que pueden recibir citas: activas y con su usuario activo.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeQueAtienden(Builder $query): void
+    {
+        $query->where('activo', true)->whereHas('usuario', fn ($q) => $q->where('activo', true));
+    }
+
     public function datosCompletos(): bool
     {
         return $this->registro_profesional !== '' && $this->especialidad !== '' && $this->firma_ruta !== null;

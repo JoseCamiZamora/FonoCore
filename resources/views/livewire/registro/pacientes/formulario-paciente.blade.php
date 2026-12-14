@@ -1,4 +1,4 @@
-<div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
+<div @class(['mx-auto flex w-full flex-col gap-6', 'max-w-6xl' => $seccion === 'ordenes', 'max-w-4xl' => $seccion !== 'ordenes'])>
     <flux:link :href="route('pacientes.index')" wire:navigate>← Volver a pacientes</flux:link>
 
     @if (session('estado'))

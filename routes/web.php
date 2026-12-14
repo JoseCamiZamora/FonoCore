@@ -10,6 +10,8 @@ use App\Livewire\Admin\Catalogos\GestionCatalogos;
 use App\Livewire\Admin\Profesionales\GestionProfesionales;
 use App\Livewire\Admin\Usuarios\FormularioUsuario;
 use App\Livewire\Admin\Usuarios\ListadoUsuarios;
+use App\Livewire\Agenda\AgendarCita;
+use App\Livewire\Agenda\MiDisponibilidad;
 use App\Livewire\Registro\Consentimientos\ConsentimientoOrden;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
@@ -79,7 +81,22 @@ Route::middleware(['auth', Area::Interna->middleware()])->group(function () use 
             Route::livewire('/{paciente}/ordenes/{orden}/consentimiento', ConsentimientoOrden::class)
                 ->whereNumber(['paciente', 'orden'])
                 ->name('ordenes.consentimiento');
+
+            // Citas de la orden (HC-F2-01): poner una o cambiarla de hora exige agenda.gestionar (CitaPolicy).
+            Route::middleware('permission:'.Permiso::GestionarAgenda->value)->group(function () {
+                Route::livewire('/{paciente}/ordenes/{orden}/cita', AgendarCita::class)
+                    ->whereNumber(['paciente', 'orden'])
+                    ->name('ordenes.agendar');
+                Route::livewire('/{paciente}/ordenes/{orden}/citas/{cita}', AgendarCita::class)
+                    ->whereNumber(['paciente', 'orden', 'cita'])
+                    ->name('ordenes.reprogramar');
+            });
         });
+
+    // Agenda (HC-F2-01): cada profesional publica sus horas (DisponibilidadPolicy).
+    Route::livewire('/agenda/disponibilidad', MiDisponibilidad::class)
+        ->middleware('permission:'.Permiso::GestionarDisponibilidad->value)
+        ->name('agenda.disponibilidad');
 });
 
 // Administración: super admin.

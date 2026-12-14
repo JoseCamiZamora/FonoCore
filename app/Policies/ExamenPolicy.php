@@ -10,7 +10,7 @@ use App\Models\User;
  * Exámenes (HC-F1-05). En esta fase solo se ven en la lista de órdenes del paciente (tipo y estado,
  * sin contenido clínico): los ve quien ve pacientes. Se crean solo con su orden (CrearOrden).
  *
- * Agendar (F2) y abrir, diligenciar o cerrar la HC (F3) agregan aquí sus permisos. Un examen nunca se
+ * Agendar se autoriza con CitaPolicy (HC-F2-01); abrir, diligenciar o cerrar la HC (F3) agregan aquí sus permisos. Un examen nunca se
  * borra, y uno Cerrado nunca se edita (CLAUDE.md, regla 1).
  */
 class ExamenPolicy

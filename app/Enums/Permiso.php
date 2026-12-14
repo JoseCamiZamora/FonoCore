@@ -24,6 +24,8 @@ enum Permiso: string
     case GestionarOrdenes = 'ordenes.gestionar';
     case VerAgenda = 'agenda.ver';
     case GestionarAgenda = 'agenda.gestionar';
+    // Publicar las horas en que atiende (cada profesional, las suyas; HC-F2-01).
+    case GestionarDisponibilidad = 'disponibilidad.gestionar';
 
     // Historia clínica (contenido clínico reservado)
     case VerHistoriaClinica = 'hc.ver';

@@ -30,7 +30,7 @@ enum Rol: string
      *   NO ve contenido clínico de la HC (reserva de la HC).
      * - Registrador: registra paciente, empresa, orden y consentimiento, y agenda; NO abre la HC.
      * - Profesional: la única que ve, diligencia y cierra la HC. También registra pacientes y
-     *   crea o edita empresas (decisión del 10 dic 2026).
+     *   crea o edita empresas, publica su disponibilidad y puede agendar (decisiones del 10 dic 2026).
      * - Empresa: solo los certificados de sus propios trabajadores, buscando por cédula.
      *
      * @return list<Permiso>
@@ -59,6 +59,8 @@ enum Rol: string
                 Permiso::GestionarPacientes,
                 Permiso::GestionarEmpresas,
                 Permiso::VerAgenda,
+                Permiso::GestionarAgenda,
+                Permiso::GestionarDisponibilidad,
                 Permiso::VerHistoriaClinica,
                 Permiso::DiligenciarHistoriaClinica,
             ],

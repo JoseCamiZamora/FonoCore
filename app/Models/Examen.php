@@ -12,8 +12,8 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * Examen de una orden (HC-F1-05; plan §3.6 y §4). En esta fase solo nace en estado Asignado, sin cita;
- * la plantilla, las respuestas, la cita y el PDF llegan en F2 y F3.
+ * Examen de una orden (HC-F1-05; plan §3.6 y §4). Nace en estado Asignado y sin cita; la cita
+ * se la ponen las Acciones de App\Actions\Agenda (HC-F2-01). La plantilla, las respuestas y el PDF llegan en F3.
  *
  * Protecciones del modelo (CLAUDE.md, regla 1, y §5):
  * - Un examen Cerrado nunca se modifica: las correcciones van como notas aclaratorias (F3).
@@ -26,10 +26,12 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $enfasis_id
  * @property EstadoExamen $estado
  * @property int|null $profesional_id
+ * @property int|null $cita_id
  * @property-read Orden $orden
  * @property-read TipoExamen $tipoExamen
  * @property-read Enfasis $enfasis
  * @property-read Profesional|null $profesional
+ * @property-read Cita|null $cita
  */
 class Examen extends Model implements Auditable
 {
@@ -87,5 +89,17 @@ class Examen extends Model implements Auditable
     public function profesional(): BelongsTo
     {
         return $this->belongsTo(Profesional::class);
+    }
+
+    /** @return BelongsTo<Cita, $this> */
+    public function cita(): BelongsTo
+    {
+        return $this->belongsTo(Cita::class);
+    }
+
+    /** Asignado sin cita, o Aplazado en espera de fecha nueva (plan §3.6). */
+    public function sePuedeAgendar(): bool
+    {
+        return $this->cita_id === null && in_array($this->estado, [EstadoExamen::Asignado, EstadoExamen::Aplazado], true);
     }
 }
