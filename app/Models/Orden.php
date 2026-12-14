@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Modalidad;
+use App\Enums\TipoTextoLegal;
 use App\Models\Catalogos\FuenteExposicion;
 use App\Models\Catalogos\RangoSalarial;
 use App\Models\Catalogos\TipoEvaluacion;
@@ -54,6 +55,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Empresa|null $empresaConvenio
  * @property-read Empresa|null $empresaUsuaria
  * @property-read Collection<int, Examen> $examenes
+ * @property-read Collection<int, Consentimiento> $consentimientos
  */
 class Orden extends Model implements Auditable
 {
@@ -140,5 +142,23 @@ class Orden extends Model implements Auditable
     public function examenes(): HasMany
     {
         return $this->hasMany(Examen::class);
+    }
+
+    /** @return HasMany<Consentimiento, $this> */
+    public function consentimientos(): HasMany
+    {
+        return $this->hasMany(Consentimiento::class);
+    }
+
+    /**
+     * La orden tiene firmados todos los documentos (consentimiento del examen y autorización de datos).
+     * Sin ellos no se atiende al paciente (HC-F1-06).
+     */
+    public function tieneConsentimiento(): bool
+    {
+        $consentimientos = $this->relationLoaded('consentimientos') ? $this->consentimientos : $this->consentimientos()->get();
+        $firmados = $consentimientos->map(fn (Consentimiento $c) => $c->tipo->value)->all();
+
+        return array_diff(array_column(TipoTextoLegal::cases(), 'value'), $firmados) === [];
     }
 }

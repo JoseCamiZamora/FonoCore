@@ -1,0 +1,58 @@
+import SignaturePad from 'signature_pad';
+
+/*
+| Firma en pantalla (HC-F1-06): signature_pad dentro de un componente Alpine. La firma viaja a Livewire como
+| PNG (data-URI) solo al registrar; el servidor vuelve a comprobar que sea un PNG con trazo.
+|
+| Uso: <div x-data="firmaEnPantalla"> con <canvas x-ref="lienzo"> dentro. Expone "vacia", "borrar()" y "png()".
+*/
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('firmaEnPantalla', () => ({
+        pad: null,
+        vacia: true,
+
+        init() {
+            this.pad = new SignaturePad(this.$refs.lienzo, {
+                penColor: '#1b2430',
+                backgroundColor: 'rgba(0,0,0,0)',
+                minWidth: 0.8,
+                maxWidth: 2.6,
+            });
+            this.pad.addEventListener('endStroke', () => {
+                this.vacia = this.pad.isEmpty();
+            });
+
+            this.ajustar();
+            this.alCambiarTamano = () => this.ajustar();
+            window.addEventListener('resize', this.alCambiarTamano);
+        },
+
+        destroy() {
+            window.removeEventListener('resize', this.alCambiarTamano);
+            this.pad?.off();
+        },
+
+        // El lienzo se dibuja a la densidad de la pantalla para que el trazo no se vea borroso.
+        ajustar() {
+            const lienzo = this.$refs.lienzo;
+            const densidad = Math.max(window.devicePixelRatio || 1, 1);
+            const trazos = this.pad.toData();
+
+            lienzo.width = lienzo.offsetWidth * densidad;
+            lienzo.height = lienzo.offsetHeight * densidad;
+            lienzo.getContext('2d').scale(densidad, densidad);
+            this.pad.clear();
+            this.pad.fromData(trazos);
+            this.vacia = this.pad.isEmpty();
+        },
+
+        borrar() {
+            this.pad.clear();
+            this.vacia = true;
+        },
+
+        png() {
+            return this.pad.isEmpty() ? '' : this.pad.toDataURL('image/png');
+        },
+    }));
+});

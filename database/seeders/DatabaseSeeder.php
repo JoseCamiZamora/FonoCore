@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             RolesYPermisosSeeder::class,
             CatalogosBaseSeeder::class,
             CatalogosOficialesSeeder::class,
+            TextosLegalesSeeder::class,
         ]);
 
         // Solo en local y pruebas: unos pocos códigos reales de CIE-10 y CUOC para pruebas rápidas.

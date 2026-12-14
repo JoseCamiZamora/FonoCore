@@ -79,15 +79,17 @@ describe('formulario', function () {
             ->assertSee('Énfasis: Sistema Auditivo');
 
         llenarOrden($prueba)->call('guardar')
-            ->assertHasNoErrors()
-            ->assertRedirect(route('pacientes.editar', ['paciente' => $paciente, 'seccion' => 'ordenes']));
+            ->assertHasNoErrors();
 
         $orden = Orden::sole();
+
+        // Después de crear la orden se abre la firma del consentimiento (HC-F1-06).
+        $prueba->assertRedirect(route('pacientes.ordenes.consentimiento', ['paciente' => $paciente, 'orden' => $orden]));
 
         expect($orden->empresa_convenio_id)->toBe($empresa->id)
             ->and($orden->empresa_usuaria_id)->toBe($empresa->id)
             ->and($orden->examenes)->toHaveCount(2)
-            ->and(session('estado'))->toBe("Orden {$orden->numero} creada con 2 exámenes en estado Asignado.");
+            ->and(session('estado'))->toBe("Orden {$orden->numero} creada con 2 exámenes. Falta el consentimiento.");
     });
 
     it('muestra los errores bajo cada campo', function () {
