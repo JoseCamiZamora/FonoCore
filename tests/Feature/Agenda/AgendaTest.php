@@ -2,6 +2,7 @@
 
 use App\Actions\Agenda\AgendarExamenes;
 use App\Actions\Agenda\CancelarCita;
+use App\Actions\Agenda\CancelarExamenes;
 use App\Actions\Agenda\MarcarNoSePresento;
 use App\Enums\EstadoCita;
 use App\Enums\EstadoExamen;
@@ -9,13 +10,16 @@ use App\Enums\Rol;
 use App\Livewire\Agenda\Agenda;
 use App\Livewire\Agenda\BuscadorOrdenes;
 use App\Livewire\Agenda\Pendientes;
+use App\Livewire\Registro\Ordenes\OrdenesPaciente;
 use App\Models\Cita;
 use App\Models\Disponibilidad;
 use App\Models\Empresa;
+use App\Models\Examen;
 use App\Models\Orden;
 use App\Models\Paciente;
 use App\Models\Profesional;
 use App\Models\User;
+use App\Support\Auditoria\DatoReservado;
 use Carbon\CarbonImmutable;
 use Database\Factories\OrdenFactory;
 use Database\Seeders\RolesYPermisosSeeder;
@@ -276,4 +280,85 @@ describe('buscador', function () {
         Livewire::withQueryParams([])->actingAs($this->doctora)->test(Agenda::class)->assertDontSee('Marta Prueba');
         expect(($this->ver)(['q' => 'marta']))->toBe(['Marta']);
     });
+});
+
+describe('cancelar un examen sin cita vigente', function () {
+    it('cancela los que esperan cita, con motivo reservado en la auditoría', function (?EstadoExamen $estado) {
+        $orden = ordenDe('Laura');
+        if ($estado !== null) {
+            ponerEstado($orden, $estado);
+        }
+
+        app(CancelarExamenes::class)($orden, $orden->examenes()->pluck('id')->all(), ' Se creó por error ');
+
+        $examen = $orden->examenes()->sole();
+        $registro = $examen->audits()->where('event', 'updated')->sole();
+
+        expect($examen->estado)->toBe(EstadoExamen::Cancelado)
+            ->and($examen->motivo_cancelacion)->toBe('Se creó por error')
+            ->and($registro->new_values['motivo_cancelacion'])->toBe(DatoReservado::TEXTO);
+    })->with(['asignado' => [null], 'aplazado' => [EstadoExamen::Aplazado], 'no se presentó' => [EstadoExamen::NoSePresento]]);
+
+    it('no cancela uno con cita, en proceso, cerrado, ajeno, sin elegir ni sin motivo', function () {
+        $cancelar = fn (Orden $orden, array $ids, ?string $motivo = 'Motivo') => fn () => app(CancelarExamenes::class)($orden, $ids, $motivo);
+        $ids = fn (Orden $orden) => $orden->examenes()->pluck('id')->all();
+        ponerCita($conCita = ordenDe('Laura'), $this->profesional);
+        $libre = ordenDe('Pedro');
+
+        expect($cancelar($conCita, $ids($conCita)))->toThrow(ValidationException::class)
+            ->and($cancelar($libre, $ids($conCita)))->toThrow(ValidationException::class)
+            ->and($cancelar($libre, []))->toThrow(ValidationException::class, 'Elija al menos un examen')
+            ->and($cancelar($libre, $ids($libre), '  '))->toThrow(ValidationException::class, 'Escriba el motivo');
+
+        foreach ([EstadoExamen::EnProceso, EstadoExamen::Cerrado] as $estado) {
+            $orden = ponerEstado(ordenDe('Otro'), $estado);
+            expect($cancelar($orden, $ids($orden)))->toThrow(ValidationException::class);
+        }
+
+        expect(Examen::where('estado', EstadoExamen::Cancelado)->count())->toBe(0);
+    });
+
+    it('desde pendientes cancela solo el examen elegido y sale de la lista', function () {
+        $orden = ordenDe('Laura');
+        $voz = $orden->examenes()->create(['tipo_examen_id' => OrdenFactory::tipoExamen('voz')->id, 'enfasis_id' => OrdenFactory::enfasis('sistema_fonatorio')->id]);
+
+        Livewire::withQueryParams([])->actingAs($this->registrador)->test(Pendientes::class)
+            ->assertSee('Asignados (2)')
+            ->call('abrirCancelarExamenes', $orden->id, $voz->id)
+            ->assertSet('examenesPorCancelar', [$voz->id])
+            ->call('cancelarExamenes')
+            ->assertHasErrors('motivo')
+            ->set('motivoExamenes', 'Solo pidieron Tamiz')
+            ->call('cancelarExamenes')
+            ->assertHasNoErrors()
+            ->assertSet('mostrarCancelarExamenes', false)
+            ->assertSee('Examen cancelado.')
+            ->assertSee('Asignados (1)');
+
+        expect($voz->fresh()->estado)->toBe(EstadoExamen::Cancelado);
+    });
+
+    it('desde las órdenes del paciente propone todos y después muestra el motivo', function () {
+        $orden = ordenDe('Laura');
+        $pantalla = fn () => Livewire::actingAs($this->doctora)->test(OrdenesPaciente::class, ['paciente' => $orden->paciente]);
+
+        $pantalla()->call('abrirCancelarExamenes', $orden->id)
+            ->assertSet('examenesPorCancelar', $orden->examenes()->pluck('id')->all())
+            ->set('motivoExamenes', 'Se creó por error')
+            ->call('cancelarExamenes')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $pantalla()->assertSee('cancelado: Se creó por error')->assertDontSee('Agendar');
+        $pantalla()->call('abrirCancelarExamenes', ordenDe('Pedro')->id)->assertNotFound();
+    });
+
+    it('lo permite a quien gestiona la agenda', function (Rol $rol, bool $puede) {
+        expect(User::factory()->create()->assignRole($rol->value)->can('cancelar', Examen::class))->toBe($puede);
+    })->with([
+        'registrador' => [Rol::Registrador, true],
+        'doctora' => [Rol::Profesional, true],
+        'super admin' => [Rol::SuperAdmin, false],
+        'empresa' => [Rol::Empresa, false],
+    ]);
 });

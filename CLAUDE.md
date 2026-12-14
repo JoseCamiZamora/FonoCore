@@ -69,7 +69,7 @@ Capas (ver `docs/plan-implementacion.md` §3):
 
 ## 5. Flujo de estados del examen
 
-`Asignado` → `En proceso` → `Cerrado`. Desde `Asignado` también puede pasar a `No se presentó`, `Cancelado` o `Aplazado`; `Aplazado` y `No se presentó` vuelven a `Asignado` con una cita nueva (la falta queda en la cita, `incumplida`). `En proceso` puede pasar a `Cancelado`. `Cerrado` es final.
+`Asignado` → `En proceso` → `Cerrado`. Desde `Asignado` también puede pasar a `No se presentó`, `Cancelado` o `Aplazado`; `Aplazado` y `No se presentó` vuelven a `Asignado` con una cita nueva (la falta queda en la cita, `incumplida`), o pasan a `Cancelado` si ya no se harán. `En proceso` puede pasar a `Cancelado`. `Cerrado` es final.
 
 ## 6. Comandos
 

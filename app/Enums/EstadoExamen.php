@@ -7,7 +7,7 @@ namespace App\Enums;
  *
  * Asignado → En proceso → Cerrado. Desde Asignado también: No se presentó, Cancelado o Aplazado.
  * Aplazado y No se presentó vuelven a Asignado con una cita nueva (lo segundo, decisión del 14 de diciembre de
- * 2026). En proceso puede pasar a Cancelado. Cerrado y Cancelado son finales.
+ * 2026) o se cancelan si ya no se harán. En proceso puede pasar a Cancelado. Cerrado y Cancelado son finales.
  */
 enum EstadoExamen: string
 {
@@ -38,7 +38,7 @@ enum EstadoExamen: string
         return match ($this) {
             self::Asignado => [self::EnProceso, self::NoSePresento, self::Cancelado, self::Aplazado],
             self::EnProceso => [self::Cerrado, self::Cancelado],
-            self::Aplazado, self::NoSePresento => [self::Asignado],
+            self::Aplazado, self::NoSePresento => [self::Asignado, self::Cancelado],
             self::Cerrado, self::Cancelado => [],
         };
     }

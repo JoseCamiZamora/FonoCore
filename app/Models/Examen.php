@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EstadoExamen;
 use App\Models\Catalogos\Enfasis;
 use App\Models\Catalogos\TipoExamen;
+use App\Support\Auditoria\DatoReservado;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -27,6 +28,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property EstadoExamen $estado
  * @property int|null $profesional_id
  * @property int|null $cita_id
+ * @property string|null $motivo_cancelacion
  * @property-read Orden $orden
  * @property-read TipoExamen $tipoExamen
  * @property-read Enfasis $enfasis
@@ -43,6 +45,15 @@ class Examen extends Model implements Auditable
 
     protected $attributes = [
         'estado' => 'asignado',
+    ];
+
+    /**
+     * Texto libre que puede decir algo de la salud del trabajador; el Super admin ve la auditoría.
+     *
+     * @var array<string, class-string>
+     */
+    protected $attributeModifiers = [
+        'motivo_cancelacion' => DatoReservado::class,
     ];
 
     protected function casts(): array

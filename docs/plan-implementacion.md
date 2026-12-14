@@ -166,6 +166,8 @@ stateDiagram-v2
     Asignado --> Aplazado
     Aplazado --> Asignado: nueva fecha
     NoSePresento --> Asignado: nueva cita
+    Aplazado --> Cancelado
+    NoSePresento --> Cancelado
     EnProceso --> Cerrado: confirmar y cerrar
     EnProceso --> Cancelado
     Cerrado --> [*]

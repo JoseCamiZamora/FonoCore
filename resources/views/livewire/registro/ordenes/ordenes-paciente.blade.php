@@ -51,7 +51,13 @@
                                                         @can('create', \App\Models\Cita::class)
                                                             <flux:link :href="route('pacientes.ordenes.agendar', ['paciente' => $paciente, 'orden' => $orden])" wire:navigate class="text-sm font-semibold">Agendar</flux:link>
                                                         @endcan
+                                                        @can('cancelar', \App\Models\Examen::class)
+                                                            <flux:button size="xs" variant="ghost" wire:click="abrirCancelarExamenes({{ $orden->id }})">Cancelar examen</flux:button>
+                                                        @endcan
                                                     @endif
+                                                    @foreach ($examenes->whereNotNull('motivo_cancelacion') as $examen)
+                                                        <span wire:key="motivo-{{ $examen->id }}" class="w-full text-zinc-600 dark:text-zinc-300">{{ $examen->tipoExamen->nombre }}, cancelado: {{ $examen->motivo_cancelacion }}</span>
+                                                    @endforeach
                                                 @elseif ($cita->estado === \App\Enums\EstadoCita::Cancelada)
                                                     <span class="text-zinc-600 dark:text-zinc-300">Cita del {{ $cita->inicio->format('d/m/Y H:i') }} cancelada: {{ $cita->motivo_cancelacion }}</span>
                                                 @else
@@ -92,4 +98,5 @@
     @endif
 
     @include('livewire.agenda.ventana-cancelar')
+    @include('livewire.agenda.ventana-cancelar-examenes')
 </div>

@@ -3,6 +3,7 @@
 namespace App\Livewire\Registro\Ordenes;
 
 use App\Livewire\Agenda\CancelaCitas;
+use App\Livewire\Agenda\CancelaExamenes;
 use App\Models\Cita;
 use App\Models\Examen;
 use App\Models\Orden;
@@ -20,7 +21,7 @@ use Livewire\Component;
  */
 class OrdenesPaciente extends Component
 {
-    use CancelaCitas;
+    use CancelaCitas, CancelaExamenes;
 
     #[Locked]
     public Paciente $paciente;
@@ -59,7 +60,23 @@ class OrdenesPaciente extends Component
 
     protected function alCancelar(): void
     {
-        session()->flash('estado', 'Cita cancelada. La hora quedó libre.');
+        $this->recargar('Cita cancelada. La hora quedó libre.');
+    }
+
+    protected function alCancelarExamenes(): void
+    {
+        $this->recargar('Examen cancelado.');
+    }
+
+    protected function ordenPropia(int $ordenId): Orden
+    {
+        return $this->paciente->ordenes()->findOrFail($ordenId);
+    }
+
+    /** El aviso lo muestra la ficha, que es otro componente. */
+    private function recargar(string $mensaje): void
+    {
+        session()->flash('estado', $mensaje);
         $this->redirectRoute('pacientes.editar', ['paciente' => $this->paciente, 'seccion' => 'ordenes'], navigate: true);
     }
 

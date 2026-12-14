@@ -14,9 +14,9 @@ it('permite exactamente las transiciones del plan', function (EstadoExamen $desd
 })->with([
     'asignado' => [EstadoExamen::Asignado, [EstadoExamen::EnProceso, EstadoExamen::NoSePresento, EstadoExamen::Cancelado, EstadoExamen::Aplazado]],
     'en proceso' => [EstadoExamen::EnProceso, [EstadoExamen::Cerrado, EstadoExamen::Cancelado]],
-    'aplazado vuelve a asignado' => [EstadoExamen::Aplazado, [EstadoExamen::Asignado]],
+    'aplazado vuelve a asignado o se cancela' => [EstadoExamen::Aplazado, [EstadoExamen::Asignado, EstadoExamen::Cancelado]],
     'cerrado es final' => [EstadoExamen::Cerrado, []],
-    'no se presentó se puede volver a agendar' => [EstadoExamen::NoSePresento, [EstadoExamen::Asignado]],
+    'no se presentó se vuelve a agendar o se cancela' => [EstadoExamen::NoSePresento, [EstadoExamen::Asignado, EstadoExamen::Cancelado]],
     'cancelado es final' => [EstadoExamen::Cancelado, []],
 ]);
 

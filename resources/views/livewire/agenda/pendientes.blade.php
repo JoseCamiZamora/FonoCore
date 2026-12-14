@@ -4,6 +4,10 @@
         <flux:subheading>Exámenes sin cerrar de órdenes de los últimos {{ $dias }} días.</flux:subheading>
     </div>
 
+    @if (session('estado'))
+        <flux:callout variant="success" icon="check-circle" :heading="session('estado')" />
+    @endif
+
     <nav aria-label="Estado de los exámenes" class="flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-700">
         @foreach ($pestanas as $clave => $datos)
             <button
@@ -81,6 +85,9 @@
                             @can('create', \App\Models\Cita::class)
                                 <flux:button size="sm" variant="primary" :href="route('pacientes.ordenes.agendar', ['paciente' => $paciente, 'orden' => $fila->orden])" wire:navigate>Agendar</flux:button>
                             @endcan
+                            @can('cancelar', \App\Models\Examen::class)
+                                <flux:button size="sm" variant="ghost" wire:click="abrirCancelarExamenes({{ $fila->orden_id }}, {{ $fila->id }})">Cancelar examen</flux:button>
+                            @endcan
                         @endif
                         <flux:button size="sm" :href="route('pacientes.editar', ['paciente' => $paciente, 'seccion' => 'ordenes'])" wire:navigate>Ver</flux:button>
                     </flux:table.cell>
@@ -92,4 +99,6 @@
             @endforelse
         </flux:table.rows>
     </flux:table>
+
+    @include('livewire.agenda.ventana-cancelar-examenes')
 </div>

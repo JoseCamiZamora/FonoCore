@@ -26,7 +26,7 @@ use Livewire\WithPagination;
 #[Title('Pendientes')]
 class Pendientes extends Component
 {
-    use WithPagination;
+    use CancelaExamenes, WithPagination;
 
     private const PESTANAS = [
         'asignados' => ['Asignados', [EstadoExamen::Asignado, EstadoExamen::Aplazado]],
@@ -87,6 +87,17 @@ class Pendientes extends Component
             ->orderBy('ordenes.consecutivo')
             ->orderBy('examenes.id')
             ->paginate((int) config('clinico.ordenes_por_pagina'));
+    }
+
+    protected function ordenPropia(int $ordenId): Orden
+    {
+        return Orden::findOrFail($ordenId);
+    }
+
+    protected function alCancelarExamenes(): void
+    {
+        unset($this->examenes);
+        session()->now('estado', 'Examen cancelado. Su orden sigue en el buscador.');
     }
 
     /** @return Builder<Examen> */
