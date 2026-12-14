@@ -152,6 +152,7 @@ Ejemplo mínimo de un fragmento de plantilla:
 - **Guardado automático**: los campos usan `wire:model` diferido; un temporizador Alpine llama `$wire.guardarBorrador()` cada 30 s, al cambiar de sección y antes de salir. Indicador "Guardado hace X s".
 - **Índice de secciones** fijo a un lado con el conteo de obligatorios pendientes por sección.
 - **Tabla de umbrales**: celdas con `wire:model.blur`, pasos de 5 dB entre −10 y 120, Tab avanza por frecuencia, selector de modo (masking / no respuesta). Al salir de cada celda el servidor recalcula PTA, escalas y sugerencias, y re-renderiza el componente `<x-audiograma>` (SVG). No hay librería de gráficas en JavaScript.
+- **Decisiones del 14 dic 2026:** los antecedentes se responden uno por uno, sin botón para marcarlos en bloque; sin consentimiento firmado se agenda, pero no se abre la historia; una calibración vencida avisa, deja seguir y queda anotada; las recomendaciones no son obligatorias para cerrar; la primera vez se sugiere CUAT, y CUAP solo si una segunda audiometría confirma el cambio.
 - **Sugerencias clínicas**: se muestran como "Sugerido: X" junto al campo; si la profesional elige otro valor, se guarda `sugerido` y `elegido` para trazabilidad.
 - **Cierre**: botón "Confirmar y cerrar" → validación de cierre → la Acción `CerrarExamen` en transacción: cambia estado, sella `cerrado_en`, encola el PDF, calcula su hash SHA-256. Desde ahí el examen es inmutable.
 
@@ -206,7 +207,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `ordenes` | Consecutivo (secuencia `ordenes_consecutivo_seq`), fecha, tipo de evaluación, modalidad (solo intramural en el piloto), cargo, descripción, área, turno, rango salarial, fuente de exposición, `empresa_convenio_id`, `empresa_usuaria_id` (igual a la convenio por defecto; ambas `NULL` si el trabajador es independiente), acompañante y, si es otra persona, responsable | 1 : N exámenes |
 | `tipos_examen` | Especialidad y examen (Tamiz, Voz) | 1 : N plantillas |
 | `plantillas_examen` | Clave, versión, definición JSON, publicada en | Inmutable |
-| `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
+| `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, `revision` (evita que dos ventanas se pisen), `encabezado` `jsonb` (datos heredados como estaban al cerrar), equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
 | `profesionales` | `usuario_id` (único), registro profesional, especialidad, firma (archivo), `activo` | 1 : 1 usuario; N disponibilidades, citas y exámenes |
 | `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, `config/clinico.php`). Dos espacios de la misma profesional no se cruzan (restricción de exclusión) | La Doctora publica sus espacios; el Registrador o ella agendan dentro de ellos |
 | `citas` | Orden, profesional, inicio, fin, estado (programada, cancelada o incumplida) y motivo de cancelación. Dos citas programadas de la misma profesional no se cruzan (restricción de exclusión) | 1 : N exámenes de la misma orden (Tamiz y Voz pueden ir en el mismo bloque) |
@@ -219,7 +220,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `consentimientos` | Orden, tipo (consentimiento del examen o autorización de datos), versión exacta del texto (`texto_legal_id`), quién firmó (paciente o acompañante), firma PNG con SHA-256, fecha y quién la registró | 2 por orden; no se editan |
 | `textos_legales` | Tipo, versión, título, texto, SHA-256, borrador, publicado en. Se publican desde `resources/textos-legales/{tipo}/v{n}.md` con `TextosLegalesSeeder` | Una versión publicada no cambia |
 | `equipos` | Audiómetro, serie, fecha de calibración, vence en | N exámenes |
-| `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre |
+| `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre; no se editan |
 | `users` | Credenciales, `activo`, `empresa_id` (solo usuarios del portal). Sin datos clínicos ni profesionales: esos van en `profesionales` | Roles vía spatie (uno o varios por usuario) |
 | `importaciones_pacientes` | Empresa, quién subió, archivo (se borra al terminar), estado, avance, creados, actualizados, rechazados y `rechazos` (`jsonb`: fila, documento y motivos) | Traza de cada Excel importado (HC-F1-07) |
 | `auditoria` | Tabla de `owen-it/laravel-auditing` (configurada con ese nombre) | Sobre todas las entidades |
