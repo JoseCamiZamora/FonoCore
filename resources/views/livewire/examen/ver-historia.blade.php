@@ -5,10 +5,12 @@
 
     <main class="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-7 sm:px-8">
         <div>
-            <flux:heading size="xl" level="1">{{ $cerrada ? 'Historia cerrada' : 'Historia sin cerrar' }}</flux:heading>
+            <flux:heading size="xl" level="1">{{ match ($examen->estado) { \App\Enums\EstadoExamen::Cerrado => 'Historia cerrada', \App\Enums\EstadoExamen::Cancelado => 'Historia cancelada', default => 'Historia sin cerrar' } }}</flux:heading>
             <flux:text class="text-sm">
                 @if ($cerrada)
                     La cerró {{ $examen->profesional?->usuario->name }} el {{ $examen->cerrado_en?->timezone(config('app.timezone'))->format('d/m/Y \a \l\a\s H:i') }}. No se puede modificar.
+                @elseif ($examen->estado === \App\Enums\EstadoExamen::Cancelado)
+                    La atendía {{ $examen->profesional?->usuario->name }}. Motivo: {{ $examen->motivo_cancelacion }}
                 @else
                     Estado: {{ $examen->estado->etiqueta() }}. La atiende {{ $examen->profesional?->usuario->name }}.
                 @endif

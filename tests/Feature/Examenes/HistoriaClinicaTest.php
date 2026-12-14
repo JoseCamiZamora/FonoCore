@@ -2,6 +2,7 @@
 
 use App\Actions\Agenda\AgendarExamenes;
 use App\Actions\Examenes\AgregarNotaAclaratoria;
+use App\Actions\Examenes\CancelarHistoria;
 use App\Actions\Examenes\CerrarExamen;
 use App\Actions\Examenes\GuardarBorrador;
 use App\Actions\Examenes\IniciarExamen;
@@ -237,6 +238,48 @@ describe('cerrar', function () {
 
         expect(fn () => DB::table('examenes')->where('id', $examen->id)->update(['estado' => 'cerrado']))
             ->toThrow(QueryException::class, 'examenes_cerrado_completo_check');
+    });
+});
+
+describe('cancelar una historia abierta', function () {
+    it('exige el motivo, conserva lo escrito y es final', function () {
+        $examen = examenEnProceso($this->orden, $this->profesional);
+        app(GuardarBorrador::class)($examen, ['horas' => 4], 0);
+
+        Livewire::actingAs($this->doctora)->test(FormularioExamen::class, ['examen' => $examen->fresh()])
+            ->set('motivoCancelacion', '   ')
+            ->call('cancelarHistoria')
+            ->assertHasErrors('motivoCancelacion')
+            ->assertNoRedirect()
+            ->set('motivoCancelacion', 'El trabajador se fue')
+            ->call('cancelarHistoria')
+            ->assertRedirect(route('agenda.index'));
+
+        $cancelado = $examen->fresh();
+        expect($cancelado)->estado->toBe(EstadoExamen::Cancelado)
+            ->motivo_cancelacion->toBe('El trabajador se fue')
+            ->respuestas->toBe(['horas' => 4])
+            ->and($cancelado->audits()->latest('id')->first()->new_values['motivo_cancelacion'])->toBe(DatoReservado::TEXTO)
+            ->and($this->doctora->can('diligenciar', $cancelado))->toBeFalse()
+            ->and($this->doctora->can('anotar', $cancelado))->toBeFalse()
+            ->and(fn () => app(GuardarBorrador::class)($cancelado, ['horas' => 5], 1))->toThrow(ValidationException::class, 'Cancelado')
+            ->and(fn () => app(CancelarHistoria::class)($cancelado, 'Otra vez'))->toThrow(ValidationException::class, 'ya no se puede cancelar');
+
+        $this->get(route('hc.ver', $cancelado))->assertOk()->assertSee('Historia cancelada')->assertSee('El trabajador se fue');
+    });
+
+    it('no una cerrada, ni por otra profesional', function () {
+        $examen = examenEnProceso($this->orden, $this->profesional);
+        $pantalla = Livewire::actingAs($this->doctora)->test(FormularioExamen::class, ['examen' => $examen]);
+        $otra = User::factory()->create()->assignRole(Rol::Profesional->value);
+        Profesional::factory()->for($otra, 'usuario')->create();
+
+        $this->actingAs($otra);
+        $pantalla->set('motivoCancelacion', 'Motivo')->call('cancelarHistoria')->assertForbidden();
+
+        app(CerrarExamen::class)($examen, $this->completas, 0);
+        expect(fn () => app(CancelarHistoria::class)($examen, 'Motivo'))->toThrow(ValidationException::class, 'Cerrado')
+            ->and($examen->fresh()->estado)->toBe(EstadoExamen::Cerrado);
     });
 });
 

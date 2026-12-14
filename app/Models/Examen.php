@@ -33,7 +33,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property EstadoExamen $estado
  * @property int|null $profesional_id
  * @property int|null $cita_id
- * @property string|null $motivo_cancelacion
+ * @property string|null $motivo_cancelacion Si se canceló sin cita (CancelarExamenes) o ya abierto (CancelarHistoria)
  * @property int|null $plantilla_id
  * @property array<string, mixed>|null $respuestas
  * @property int $revision

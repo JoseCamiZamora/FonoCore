@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Examen;
 
+use App\Actions\Examenes\CancelarHistoria;
 use App\Actions\Examenes\CerrarExamen;
 use App\Actions\Examenes\GuardarBorrador;
 use App\Domain\Plantillas\Plantilla;
@@ -41,6 +42,8 @@ class FormularioExamen extends Component
 
     #[Url(except: '')]
     public string $seccion = '';
+
+    public string $motivoCancelacion = '';
 
     public function mount(Examen $examen): void
     {
@@ -155,6 +158,24 @@ class FormularioExamen extends Component
         $this->redirectRoute('hc.ver', $this->examenId, navigate: true);
 
         return true;
+    }
+
+    public function cancelarHistoria(): void
+    {
+        if (! $this->sigueAbierta()) {
+            return;
+        }
+
+        try {
+            app(CancelarHistoria::class)($this->examen(), $this->motivoCancelacion);
+        } catch (ValidationException $e) {
+            $this->addError('motivoCancelacion', $e->validator->errors()->first());
+
+            return;
+        }
+
+        session()->flash('estado', 'Historia cancelada. Lo que se escribió se puede consultar en «Ver historia».');
+        $this->redirectRoute('agenda.index', navigate: true);
     }
 
     private function existe(string $seccion): bool

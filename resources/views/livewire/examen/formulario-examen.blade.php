@@ -32,6 +32,11 @@
                     </span>
                 </button>
             @endforeach
+            <div class="mt-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
+                <flux:modal.trigger name="cancelar-historia">
+                    <flux:button variant="ghost" size="sm">Cancelar historia</flux:button>
+                </flux:modal.trigger>
+            </div>
         </nav>
 
         <main class="flex min-w-0 flex-col gap-5">
@@ -80,4 +85,6 @@
             </div>
         </main>
     </div>
+
+    @include('livewire.examen.ventana-cancelar-historia')
 </div>
