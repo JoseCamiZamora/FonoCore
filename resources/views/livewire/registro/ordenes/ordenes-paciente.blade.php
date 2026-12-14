@@ -42,6 +42,7 @@
                                                     <flux:badge size="sm" :color="match ($examen->estado) { \App\Enums\EstadoExamen::Cerrado => 'green', \App\Enums\EstadoExamen::Aplazado => 'amber', default => 'zinc' }" wire:key="examen-{{ $examen->id }}">
                                                         {{ $examen->tipoExamen->nombre }} · {{ $examen->estado->etiqueta() }}
                                                     </flux:badge>
+                                                    <x-enlace-historia :examen="$examen" size="xs" />
                                                 @endforeach
                                             </div>
                                             <div class="flex flex-wrap items-center gap-x-4 gap-y-1">

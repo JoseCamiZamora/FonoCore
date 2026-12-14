@@ -40,7 +40,7 @@ Capas (ver `docs/plan-implementacion.md` §3):
 - **Acciones** (`app/Actions`): una clase por caso de uso (`CrearOrden`, `GuardarBorrador`, `CerrarExamen`, `AgregarNotaAclaratoria`, `GenerarPdfHc`...). Son las únicas que cambian el estado de un examen y las que abren transacciones.
 - **Dominio** (`app/Domain/{Audiometria,Voz,Plantillas}`): PHP puro, sin Eloquent ni peticiones. Aquí van los cálculos clínicos, probados con casos reales anonimizados en `tests/Fixtures/`.
 - **Estados:** el enum `EstadoExamen` define las transiciones permitidas (`puedeTransicionarA()`).
-- **Motor de plantillas:** las plantillas se escriben en JSON en `plantillas/{examen}/v{n}.json` y se publican con `php artisan plantillas:publicar`. Los campos simples los pinta el formulario genérico; las secciones complejas son widgets Livewire (`TablaUmbrales`, `Vhi10`, `FilasDinamicas`, `Diagnostico`, `CatalogoSeleccion`). Las reglas de validación se generan desde la plantilla en dos niveles: borrador (nunca bloquea) y cierre (exige obligatorios).
+- **Motor de plantillas:** las plantillas se escriben en JSON en `plantillas/{examen}/v{n}.json` (formato en su `LEEME.md`) y se publican con `php artisan plantillas:publicar`; una con `borrador: true` no se puede usar en producción. Los campos simples los pinta el formulario genérico; las secciones complejas son widgets Livewire (`TablaUmbrales`, `Vhi10`, `FilasDinamicas`, `Diagnostico`, `CatalogoSeleccion`). Las reglas de validación se generan desde la plantilla en dos niveles: borrador (nunca bloquea) y cierre (exige obligatorios).
 - **Audiograma:** un solo componente Blade, `<x-audiograma>` (`app/View/Components/Audiograma.php` + `resources/views/components/audiograma.blade.php`), que genera SVG en el servidor. Se usa en la pantalla y en el PDF. No agregar librerías de gráficas en JS. **En el PDF va como `<img>` con data-URI dentro de una caja de alto fijo:** dompdf no dibuja `<svg>` en línea (resultado del spike de F0).
 - **PDF:** `barryvdh/laravel-dompdf` con vistas en `resources/views/pdf/`. El PDF se genera en cola al cerrar, se guarda en disco privado con hash SHA-256 y no se regenera en cada descarga.
 - **Archivos** (fotos, firmas, PDF): siempre en disco privado, servidos por ruta protegida con Policy.
@@ -57,6 +57,7 @@ Capas (ver `docs/plan-implementacion.md` §3):
 - **Textos legales** (consentimiento del examen y autorización de datos, HC-F1-06): versionados en `resources/textos-legales/{tipo}/v{n}.md` (ver su `LEEME.md`) y publicados por `TextosLegalesSeeder`. Una versión publicada no se edita: un cambio es el archivo siguiente. Cada consentimiento guarda la versión exacta que se firmó. Un texto con `borrador: true` no se puede firmar en producción (`config/consentimientos.php`).
 - **Importación de pacientes por Excel** (HC-F1-07): columnas en `App\Support\Pacientes\ColumnasImportacion` (la plantilla y la lectura usan la misma lista); se procesa en cola (`ProcesarImportacionPacientesJob`), así que en local necesita el worker de `composer run dev`. Reglas de cada fila: `DatosPaciente::reglasImportacion`.
 - **Agenda** (HC-F2-01 y HC-F2-02): cada profesional ve solo su agenda; `agenda.ver_todas` (Registrador) permite elegir. Las citas solo se ponen en bloques libres de las `disponibilidades` (`App\Support\Agenda\BloquesLibres`). La base impide citas y espacios cruzados de una profesional (restricciones `EXCLUDE`, extensión `btree_gist`). Las citas solo cambian por las Acciones de `app/Actions/Agenda`, que bloquean la fila de la profesional; no se borran, se cancelan con motivo obligatorio (reservado en la auditoría). Días de atención (lunes a sábado) y minutos por cita en `config/clinico.php`.
+- **Historia clínica** (HC-F3-01): se abre desde la agenda (`IniciarExamen`: la profesional de la cita, desde ese día y con el consentimiento firmado). Solo la cambian las Acciones de `app/Actions/Examenes`. El borrador guarda lo válido y nunca se frena; el cierre exige los obligatorios (`RevisionRespuestas` aplica las mismas reglas en la pantalla y en las Acciones). `examenes.revision` evita que dos ventanas se pisen. Una historia abierta que no se termina la cancela su profesional con motivo (`CancelarHistoria`); es final. Al cerrar, `examenes.encabezado` conserva los datos heredados del paciente y la orden. Rutas `hc.*`, solo con permisos clínicos.
 - **Formulario dinámico:** el resto de respuestas clínicas va en `examenes.respuestas` como **`jsonb`** (`$table->jsonb(...)`), validado contra su `plantillas_examen`. `plantillas_examen.definicion` también es `jsonb`. Si se filtra por claves del JSON, usar un índice GIN.
 - **Convenciones de migraciones:**
   - Fechas y horas con `timestampTz()` / `timestampsTz()`; la zona de la app es `America/Bogota`.
@@ -93,10 +94,9 @@ php artisan catalogos:importar cie11 ruta.csv --fuente="..." --version-fuente=".
 
 ```bash
 ./vendor/bin/phpstan analyse --memory-limit=1G   # Larastan nivel 6 (phpstan.neon); el CI lo exige sin errores
+php artisan plantillas:publicar          # publica las versiones nuevas de plantillas/ (también lo hace db:seed)
 php artisan fonocore:spike-pdf           # PDF de prueba del audiograma (datos sintéticos) en storage/app/private/spikes
 ```
-
-Comandos previstos que aún no existen (se agregan en su fase): `php artisan plantillas:publicar` (F3).
 
 - Las pruebas usan **siempre** `fonocore_test` (forzado en `phpunit.xml`). `tests/TestCase.php::createApplication()` aborta si la base no es PostgreSQL o no termina en `_test`. No quitar esa guarda.
 - `tests/Feature/EntornoTest.php` fija PostgreSQL 16+, `America/Bogota`, idioma `es` y columnas `timestamptz`. Si falla, se corrige la configuración, no la prueba.

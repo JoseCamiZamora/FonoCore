@@ -17,6 +17,7 @@ use App\Models\Empresa;
 use App\Models\Examen;
 use App\Models\Orden;
 use App\Models\Paciente;
+use App\Models\PlantillaExamen;
 use App\Models\Profesional;
 use App\Models\User;
 use App\Support\Auditoria\DatoReservado;
@@ -51,7 +52,12 @@ function ponerCita(Orden $orden, Profesional $profesional, string $cuando = '202
 function ponerEstado(Orden $orden, EstadoExamen $estado): Orden
 {
     // Directo en la base: aquí importa el estado final, no cómo se llegó.
-    $orden->examenes()->toBase()->update(['estado' => $estado->value]);
+    $cierre = $estado !== EstadoExamen::Cerrado ? [] : [
+        'plantilla_id' => PlantillaExamen::first()->id ?? PlantillaExamen::factory()->create()->id,
+        'profesional_id' => Profesional::firstOrFail()->id,
+        'respuestas' => '{}', 'encabezado' => '[]', 'cerrado_en' => now(),
+    ];
+    $orden->examenes()->toBase()->update(['estado' => $estado->value] + $cierre);
 
     return $orden;
 }

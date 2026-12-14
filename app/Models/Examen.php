@@ -6,19 +6,24 @@ use App\Enums\EstadoExamen;
 use App\Models\Catalogos\Enfasis;
 use App\Models\Catalogos\TipoExamen;
 use App\Support\Auditoria\DatoReservado;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Examen de una orden (HC-F1-05; plan §3.6 y §4). Nace en estado Asignado y sin cita; la cita
- * se la ponen las Acciones de App\Actions\Agenda (HC-F2-01). La plantilla, las respuestas y el PDF llegan en F3.
+ * se la ponen las Acciones de App\Actions\Agenda (HC-F2-01). Su historia clínica (plantilla, respuestas, cierre y
+ * notas) la manejan las de App\Actions\Examenes (HC-F3-01); el PDF llega en F5.
  *
  * Protecciones del modelo (CLAUDE.md, regla 1, y §5):
- * - Un examen Cerrado nunca se modifica: las correcciones van como notas aclaratorias (F3).
+ * - Un examen Cerrado nunca se modifica: las correcciones van como notas aclaratorias.
  * - El estado solo cambia por las transiciones de EstadoExamen::puedeTransicionarA().
+ * - La versión de la plantilla no cambia después de abrir la historia (regla 2), y un examen no se borra.
  * Las otras dos capas de la regla 1 son la Policy y las Acciones.
  *
  * @property int $id
@@ -28,12 +33,21 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property EstadoExamen $estado
  * @property int|null $profesional_id
  * @property int|null $cita_id
- * @property string|null $motivo_cancelacion
+ * @property string|null $motivo_cancelacion Si se canceló sin cita (CancelarExamenes) o ya abierto (CancelarHistoria)
+ * @property int|null $plantilla_id
+ * @property array<string, mixed>|null $respuestas
+ * @property int $revision
+ * @property list<array{titulo: string, datos: list<array{etiqueta: string, valor: string}>}>|null $encabezado
+ * @property CarbonImmutable|null $iniciado_en
+ * @property CarbonImmutable|null $guardado_en
+ * @property CarbonImmutable|null $cerrado_en
  * @property-read Orden $orden
  * @property-read TipoExamen $tipoExamen
  * @property-read Enfasis $enfasis
  * @property-read Profesional|null $profesional
  * @property-read Cita|null $cita
+ * @property-read PlantillaExamen|null $plantilla
+ * @property-read Collection<int, NotaAclaratoria> $notas
  */
 class Examen extends Model implements Auditable
 {
@@ -45,21 +59,30 @@ class Examen extends Model implements Auditable
 
     protected $attributes = [
         'estado' => 'asignado',
+        'revision' => 0,
     ];
 
     /**
-     * Texto libre que puede decir algo de la salud del trabajador; el Super admin ve la auditoría.
+     * Contenido clínico o que puede decir algo de la salud del trabajador; el Super admin ve la auditoría.
      *
      * @var array<string, class-string>
      */
     protected $attributeModifiers = [
         'motivo_cancelacion' => DatoReservado::class,
+        'respuestas' => DatoReservado::class,
+        'encabezado' => DatoReservado::class,
     ];
 
     protected function casts(): array
     {
         return [
             'estado' => EstadoExamen::class,
+            'respuestas' => 'array',
+            'revision' => 'integer',
+            'encabezado' => 'array',
+            'iniciado_en' => 'immutable_datetime',
+            'guardado_en' => 'immutable_datetime',
+            'cerrado_en' => 'immutable_datetime',
         ];
     }
 
@@ -75,7 +98,13 @@ class Examen extends Model implements Auditable
             if ($examen->isDirty('estado') && ! $anterior->puedeTransicionarA($examen->estado)) {
                 throw new LogicException("Un examen {$anterior->etiqueta()} no puede pasar a {$examen->estado->etiqueta()}.");
             }
+
+            if ($examen->isDirty('plantilla_id') && $examen->getRawOriginal('plantilla_id') !== null) {
+                throw new LogicException('La versión de la plantilla no cambia después de abrir la historia.');
+            }
         });
+
+        static::deleting(fn () => throw new LogicException('Los exámenes no se borran: se cancelan.'));
     }
 
     /** @return BelongsTo<Orden, $this> */
@@ -106,6 +135,18 @@ class Examen extends Model implements Auditable
     public function cita(): BelongsTo
     {
         return $this->belongsTo(Cita::class);
+    }
+
+    /** @return BelongsTo<PlantillaExamen, $this> */
+    public function plantilla(): BelongsTo
+    {
+        return $this->belongsTo(PlantillaExamen::class);
+    }
+
+    /** @return HasMany<NotaAclaratoria, $this> */
+    public function notas(): HasMany
+    {
+        return $this->hasMany(NotaAclaratoria::class)->oldest()->oldest('id');
     }
 
     /** Asignado sin cita, Aplazado en espera de fecha nueva o No se presentó (plan §3.6). */

@@ -15,6 +15,8 @@ use App\Livewire\Agenda\AgendarCita;
 use App\Livewire\Agenda\BuscadorOrdenes;
 use App\Livewire\Agenda\MiDisponibilidad;
 use App\Livewire\Agenda\Pendientes;
+use App\Livewire\Examen\FormularioExamen;
+use App\Livewire\Examen\VerHistoria;
 use App\Livewire\Registro\Consentimientos\ConsentimientoOrden;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
@@ -110,6 +112,19 @@ Route::middleware(['auth', Area::Interna->middleware()])->group(function () use 
     Route::livewire('/agenda/disponibilidad', MiDisponibilidad::class)
         ->middleware('permission:'.Permiso::GestionarDisponibilidad->value)
         ->name('agenda.disponibilidad');
+});
+
+// Historia clínica (HC-F3-01): contenido reservado, solo con los permisos clínicos (ExamenPolicy). Se abre desde la
+// agenda (Acción IniciarExamen).
+Route::middleware('auth')->prefix('hc')->name('hc.')->group(function () {
+    Route::livewire('/{examen}', VerHistoria::class)
+        ->whereNumber('examen')
+        ->middleware('permission:'.Permiso::VerHistoriaClinica->value)
+        ->name('ver');
+    Route::livewire('/{examen}/diligenciar', FormularioExamen::class)
+        ->whereNumber('examen')
+        ->middleware('permission:'.Permiso::DiligenciarHistoriaClinica->value)
+        ->name('diligenciar');
 });
 
 // Administración: super admin.

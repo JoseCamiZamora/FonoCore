@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             CatalogosBaseSeeder::class,
             CatalogosOficialesSeeder::class,
             TextosLegalesSeeder::class,
+            PlantillasSeeder::class,
         ]);
 
         // Solo en local y pruebas: códigos de CIE-10 y CUOC para pruebas rápidas, y pacientes y órdenes inventados.
