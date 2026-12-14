@@ -10,6 +10,8 @@ use App\Models\Empresa;
 use App\Models\Examen;
 use App\Models\Orden;
 use App\Models\Paciente;
+use App\Models\PlantillaExamen;
+use App\Models\Profesional;
 use Carbon\CarbonImmutable;
 use Database\Factories\OrdenFactory;
 use Database\Seeders\CatalogosBaseSeeder;
@@ -293,7 +295,10 @@ describe('examen', function () {
         expect(fn () => $examen->forceFill(['estado' => EstadoExamen::Cerrado])->save())->toThrow(LogicException::class);
 
         $examen->refresh()->forceFill(['estado' => EstadoExamen::EnProceso])->save();
-        $examen->forceFill(['estado' => EstadoExamen::Cerrado])->save();
+        $examen->forceFill([
+            'estado' => EstadoExamen::Cerrado, 'plantilla_id' => PlantillaExamen::factory()->create()->id,
+            'profesional_id' => Profesional::factory()->create()->id, 'respuestas' => [], 'encabezado' => [], 'cerrado_en' => now(),
+        ])->save();
 
         expect(fn () => $examen->refresh()->forceFill(['profesional_id' => null, 'enfasis_id' => OrdenFactory::enfasis('sistema_fonatorio')->id])->save())
             ->toThrow(LogicException::class, 'cerrado');

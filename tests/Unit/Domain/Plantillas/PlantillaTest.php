@@ -1,0 +1,95 @@
+<?php
+
+use App\Domain\Plantillas\Plantilla;
+use App\Domain\Plantillas\PlantillaInvalida;
+use App\Domain\Plantillas\ReglasValidacion;
+use App\Domain\Plantillas\Respuestas;
+use Database\Factories\PlantillaExamenFactory;
+
+it('lee secciones, campos, listas compartidas y columnas', function () {
+    $plantilla = Plantilla::desde(PlantillaExamenFactory::definicion());
+
+    expect(array_keys($plantilla->secciones))->toBe(['primera', 'segunda'])
+        ->and(array_keys($plantilla->campos))->toBe(['oido', 'oido_cual', 'riesgos', 'horas', 'ultima', 'trabajos'])
+        ->and($plantilla->campos['oido']->opciones)->toBe(['normal' => 'Normal', 'anormal' => 'Anormal'])
+        ->and($plantilla->campos['trabajos']->columnas)->toHaveCount(2)
+        ->and(array_map(fn ($c) => $c->clave, $plantilla->camposDe('segunda')))->toBe(['horas', 'ultima', 'trabajos']);
+});
+
+it('lee todas las plantillas del repositorio', function () {
+    $archivos = glob(dirname(__DIR__, 4).'/plantillas/*/v*.json');
+
+    expect($archivos)->not->toBe([]);
+
+    foreach ($archivos as $archivo) {
+        $plantilla = Plantilla::desde(json_decode((string) file_get_contents($archivo), true, flags: JSON_THROW_ON_ERROR));
+        expect("{$plantilla->clave}/v{$plantilla->version}.json")->toBe(basename(dirname($archivo)).'/'.basename($archivo));
+    }
+});
+
+it('rechaza una plantilla mal escrita', function (Closure $danar, string $mensaje) {
+    $datos = PlantillaExamenFactory::definicion();
+    $danar($datos);
+
+    expect(fn () => Plantilla::desde($datos))->toThrow(PlantillaInvalida::class, $mensaje);
+})->with([
+    'sin borrador' => [function (array &$d) {
+        unset($d['borrador']);
+    }, 'borrador'],
+    'sin secciones' => [function (array &$d) {
+        $d['secciones'] = [];
+    }, 'no tiene secciones'],
+    'campo repetido' => [function (array &$d) {
+        $d['secciones'][1]['bloques'][0]['campos'][0]['clave'] = 'oido';
+    }, 'repetido'],
+    'tipo inexistente' => [function (array &$d) {
+        $d['secciones'][0]['bloques'][0]['campos'][0]['tipo'] = 'magia';
+    }, 'tipo que no existe'],
+    'propiedad mal escrita' => [function (array &$d) {
+        $d['secciones'][0]['bloques'][0]['campos'][0]['obligatoria'] = true;
+    }, 'obligatoria'],
+    'lista inexistente' => [function (array &$d) {
+        $d['secciones'][0]['bloques'][0]['campos'][0]['opciones'] = 'otra';
+    }, 'lista que no existe'],
+    'condición a un valor que no existe' => [function (array &$d) {
+        $d['secciones'][0]['bloques'][0]['campos'][1]['si']['valor'] = 'raro';
+    }, 'campo o un valor que no existe'],
+    'filas sin columnas' => [function (array &$d) {
+        $d['secciones'][1]['bloques'][0]['campos'][2]['columnas'] = [];
+    }, 'necesita columnas'],
+]);
+
+it('limpia las respuestas: solo campos de la plantilla, en su orden, sin vacíos y con números', function () {
+    $plantilla = Plantilla::desde(PlantillaExamenFactory::definicion());
+
+    expect(Respuestas::limpiar($plantilla, [
+        'horas' => ' 8.0 ', 'intruso' => 'x', 'oido' => ' normal ', 'oido_cual' => '   ',
+        'riesgos' => ['vibracion', 'ruido', 'ruido'],
+        'trabajos' => [['empresa' => ' Acme ', 'otra' => 1], ['empresa' => '', 'estado' => null]],
+    ]))->toBe([
+        'oido' => 'normal',
+        'riesgos' => ['ruido', 'vibracion'],
+        'horas' => 8,
+        'trabajos' => [['empresa' => 'Acme']],
+    ]);
+});
+
+it('un campo condicional solo se exige y se conserva si aplica', function () {
+    $plantilla = Plantilla::desde(PlantillaExamenFactory::definicion());
+
+    expect(ReglasValidacion::para($plantilla, ['oido' => 'normal'], cierre: true))->not->toHaveKey('oido_cual')
+        ->and(ReglasValidacion::para($plantilla, ['oido' => 'anormal'], cierre: true)['oido_cual'])->toContain('required', 'max:20')
+        ->and(ReglasValidacion::para($plantilla, ['oido' => 'anormal'], cierre: false)['oido_cual'])->not->toContain('required')
+        ->and(Respuestas::soloLasQueAplican($plantilla, ['oido' => 'normal', 'oido_cual' => 'algo']))->toBe(['oido' => 'normal']);
+});
+
+it('escribe cada respuesta como se lee', function () {
+    $campos = Plantilla::desde(PlantillaExamenFactory::definicion())->campos;
+
+    expect($campos['oido']->texto('anormal'))->toBe('Anormal')
+        ->and($campos['riesgos']->texto(['ruido', 'vibracion']))->toBe('Ruido, Vibracion')
+        ->and($campos['horas']->texto(0))->toBe('0')
+        ->and($campos['horas']->texto(7.5))->toBe('7,5')
+        ->and($campos['ultima']->texto('2024-03-12'))->toBe('12/03/2024')
+        ->and($campos['oido']->texto(null))->toBeNull();
+});

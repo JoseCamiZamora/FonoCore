@@ -72,7 +72,7 @@ class Cita extends Model implements Auditable
     /** @return HasMany<Examen, $this> */
     public function examenes(): HasMany
     {
-        return $this->hasMany(Examen::class);
+        return $this->hasMany(Examen::class)->orderBy('id');
     }
 
     /** @param  Builder<self>  $query */

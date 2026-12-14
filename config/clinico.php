@@ -31,4 +31,14 @@ return [
     // Filas por página en pendientes y en el buscador de órdenes.
     'ordenes_por_pagina' => 25,
 
+    /*
+    | Plantillas de examen (HC-F3-01): plantillas/{examen}/v{n}.json, que publica "php artisan plantillas:publicar".
+    | Una marcada como borrador (sin aprobación de la profesional) no se puede usar en producción.
+    */
+    'carpeta_plantillas' => base_path('plantillas'),
+    'permitir_plantilla_borrador' => env('PLANTILLAS_PERMITIR_BORRADOR', env('APP_ENV') !== 'production'),
+
+    // Cada cuántos segundos se guarda sola una historia abierta, si tiene cambios.
+    'guardado_automatico_segundos' => 30,
+
 ];
