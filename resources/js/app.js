@@ -55,4 +55,72 @@ document.addEventListener('alpine:init', () => {
             return this.pad.isEmpty() ? '' : this.pad.toDataURL('image/png');
         },
     }));
+
+    /*
+    | Historia clínica abierta (HC-F3-01): guarda sola cada tantos segundos si hay cambios, y avisa si se va a
+    | perder algo. Los métodos del componente Livewire que guardan devuelven true si se pudo.
+    */
+    window.Alpine.data('historiaClinica', (segundos) => ({
+        sucio: false,
+        guardando: false,
+        fallo: false,
+        enCurso: null,
+
+        init() {
+            this.reloj = setInterval(() => {
+                if (this.sucio && !this.guardando) this.llamar('guardar');
+            }, segundos * 1000);
+        },
+
+        destroy() {
+            clearInterval(this.reloj);
+        },
+
+        cambio() {
+            this.sucio = true;
+        },
+
+        // Lo que se escriba mientras se guarda vuelve a marcar "sucio" y se guarda en la siguiente vuelta.
+        // Si ya hay un guardado en curso, espera a que termine: un clic en otra sección no se pierde.
+        async llamar(metodo, ...datos) {
+            while (this.guardando) await this.enCurso;
+
+            this.guardando = true;
+            this.enCurso = this.enviar(metodo, datos);
+
+            return this.enCurso;
+        },
+
+        async enviar(metodo, datos) {
+            const habia = this.sucio;
+            let pudo = false;
+            this.sucio = false;
+
+            try {
+                pudo = (await this.$wire[metodo](...datos)) === true;
+            } catch {
+                pudo = false;
+            }
+
+            this.guardando = false;
+            this.fallo = !pudo;
+            if (!pudo) this.sucio = this.sucio || habia;
+
+            return pudo;
+        },
+
+        async salir(direccion) {
+            if (!this.sucio || (await this.llamar('guardar'))) window.location.assign(direccion);
+        },
+
+        alSalirDeLaPagina(evento) {
+            if (this.sucio) evento.preventDefault();
+        },
+
+        aplica(campo, valor) {
+            const respuesta = this.$wire.respuestas[campo];
+
+            return Array.isArray(respuesta) ? respuesta.includes(valor) : respuesta === valor;
+        },
+    }));
 });

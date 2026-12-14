@@ -1,0 +1,83 @@
+<div
+    x-data="historiaClinica({{ (int) config('clinico.guardado_automatico_segundos') }})"
+    x-on:input="cambio()"
+    x-on:change="cambio()"
+    x-on:beforeunload.window="alSalirDeLaPagina($event)"
+>
+    @include('livewire.examen.encabezado', ['examen' => $this->examen, 'salir' => true, 'acciones' => 'livewire.examen.estado-guardado'])
+
+    <div class="mx-auto grid max-w-7xl items-start gap-6 px-4 py-7 sm:px-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <nav aria-label="Secciones de la historia" class="flex flex-col gap-1 lg:sticky lg:top-6">
+            @foreach ($titulos as $clave => $titulo)
+                @php($faltan = count($pendientes[$clave] ?? []))
+                <button
+                    type="button"
+                    wire:key="seccion-{{ $clave }}"
+                    x-on:click="llamar('irA', '{{ $clave }}')"
+                    @if ($seccion === $clave) aria-current="step" @endif
+                    @class([
+                        'flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-start text-sm',
+                        'bg-accent/10 font-semibold text-accent-content' => $seccion === $clave,
+                        'hover:bg-zinc-100 dark:hover:bg-zinc-700' => $seccion !== $clave,
+                    ])
+                >
+                    <span class="w-4 tabular-nums">{{ $loop->iteration }}</span>
+                    <span class="flex flex-col">
+                        {{ $titulo }}
+                        @if ($faltan > 0)
+                            <span class="text-xs font-semibold text-amber-800 dark:text-amber-300">{{ $faltan === 1 ? 'Falta 1' : "Faltan {$faltan}" }}</span>
+                        @elseif (isset($pendientes[$clave]))
+                            <span class="text-xs font-normal text-green-800 dark:text-green-300">Completa</span>
+                        @endif
+                    </span>
+                </button>
+            @endforeach
+        </nav>
+
+        <main class="flex min-w-0 flex-col gap-5">
+            <div>
+                <flux:text class="text-sm">Sección {{ $numero }} de {{ count($titulos) }}</flux:text>
+                <flux:heading size="xl" level="1">{{ $titulos[$seccion] }}</flux:heading>
+            </div>
+
+            @error('examen')
+                <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
+            @enderror
+            @if ($this->examen->plantilla?->es_borrador)
+                <flux:callout variant="warning" icon="exclamation-triangle" heading="Plantilla de prueba: todavía no tiene la aprobación de la profesional. No la use para atender." />
+            @endif
+
+            @include('livewire.examen.datos-heredados', ['examen' => $this->examen, 'editable' => true])
+
+            @if ($seccion === \App\Livewire\Examen\FormularioExamen::REVISAR)
+                @include('livewire.examen.revisar')
+            @else
+                <div wire:key="contenido-{{ $seccion }}" class="flex flex-col gap-5">
+                    @foreach ($this->plantilla->secciones[$seccion]['bloques'] as $bloque)
+                        <section class="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
+                            @if ($bloque['titulo'])
+                                <flux:heading size="lg" level="2">{{ $bloque['titulo'] }}</flux:heading>
+                            @endif
+                            <div class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                                @foreach ($bloque['campos'] as $campo)
+                                    @include('livewire.examen.campo', ['campo' => $campo])
+                                @endforeach
+                            </div>
+                        </section>
+                    @endforeach
+                </div>
+            @endif
+
+            <div class="flex flex-wrap justify-between gap-3">
+                <div>
+                    @if ($anterior)
+                        <flux:button x-on:click="llamar('irA', '{{ $anterior }}')">Anterior</flux:button>
+                    @endif
+                </div>
+                @if ($siguiente)
+                    <flux:button variant="primary" x-on:click="llamar('irA', '{{ $siguiente }}')">Siguiente: {{ $titulos[$siguiente] }}</flux:button>
+                @endif
+            </div>
+        </main>
+    </div>
+</div>

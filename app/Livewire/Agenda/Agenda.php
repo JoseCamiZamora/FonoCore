@@ -3,6 +3,7 @@
 namespace App\Livewire\Agenda;
 
 use App\Actions\Agenda\MarcarNoSePresento;
+use App\Actions\Examenes\IniciarExamen;
 use App\Enums\EstadoCita;
 use App\Enums\Permiso;
 use App\Models\Cita;
@@ -22,7 +23,7 @@ use Throwable;
  *
  * La profesional ve solo sus citas; quien tiene "agenda.ver_todas" (Registrador) elige de quién. Muestra las
  * programadas y las incumplidas; una cancelada sale de la agenda y su orden sigue en el buscador. No muestra
- * contenido clínico; abrir la historia llega en F3.
+ * contenido clínico: la profesional abre la historia desde aquí (HC-F3-01).
  */
 #[Title('Agenda')]
 class Agenda extends Component
@@ -119,6 +120,17 @@ class Agenda extends Component
 
         app(MarcarNoSePresento::class)($cita);
         session()->now('estado', "{$cita->orden->paciente->nombre_completo} no se presentó. Puede volver a agendar los exámenes cuando quiera.");
+    }
+
+    /** Abre la historia de un examen de la cita y la pasa a En proceso (HC-F3-01). */
+    public function abrirHistoria(int $citaId, int $examenId): void
+    {
+        $examen = $this->citaPropia($citaId)->examenes->firstWhere('id', $examenId) ?? abort(404);
+        $this->authorize('diligenciar', $examen);
+        $this->resetErrorBag();
+
+        app(IniciarExamen::class)($examen, auth()->user()->profesional ?? abort(403));
+        $this->redirectRoute('hc.diligenciar', $examen, navigate: true);
     }
 
     protected function citaPropia(int $citaId): Cita

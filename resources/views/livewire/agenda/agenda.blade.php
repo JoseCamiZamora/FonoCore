@@ -1,12 +1,15 @@
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
     <div>
         <flux:heading size="xl" level="1">Agenda</flux:heading>
-        <flux:subheading>{{ $this->verTodas() ? 'Elija una cita para cambiar su hora o su estado.' : 'Sus citas. Elija una para cambiar su hora o su estado.' }}</flux:subheading>
+        <flux:subheading>{{ $this->verTodas() ? 'Elija una cita para cambiar su hora o su estado.' : 'Sus citas. Elija una para abrir la historia o cambiar su estado.' }}</flux:subheading>
     </div>
 
     @if (session('estado'))
         <flux:callout variant="success" icon="check-circle" :heading="session('estado')" />
     @endif
+    @error('examen')
+        <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
+    @enderror
     @if ($errors->has('cita') && ! $mostrarCancelar)
         <flux:callout variant="danger" icon="exclamation-triangle" :heading="$errors->first('cita')" />
     @endif
@@ -131,7 +134,16 @@
 
                     <div class="flex flex-col items-start gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-700">
                         @forelse ($elegida->examenes as $examen)
-                            <x-estado-examen :examen="$examen" />
+                            <div wire:key="historia-{{ $examen->id }}" class="flex min-h-9 w-full flex-wrap items-center justify-between gap-2">
+                                <x-estado-examen :examen="$examen" />
+                                @if ($examen->estado === \App\Enums\EstadoExamen::Asignado)
+                                    @can('diligenciar', $examen)
+                                        <flux:button size="sm" variant="primary" wire:click="abrirHistoria({{ $elegida->id }}, {{ $examen->id }})">Abrir historia</flux:button>
+                                    @endcan
+                                @else
+                                    <x-enlace-historia :examen="$examen" />
+                                @endif
+                            </div>
                         @empty
                             <flux:text class="text-sm">No se presentó. Los exámenes se volvieron a agendar en otra cita.</flux:text>
                         @endforelse
