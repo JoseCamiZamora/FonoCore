@@ -17,6 +17,10 @@
                 @if ($areaInterna)
                     <flux:navlist.item icon="home" :href="route('inicio')" :current="request()->routeIs('inicio')" wire:navigate>Inicio</flux:navlist.item>
 
+                    @can('viewAny', \App\Models\Disponibilidad::class)
+                        <flux:navlist.item icon="calendar-days" :href="route('agenda.disponibilidad')" :current="request()->routeIs('agenda.disponibilidad')" wire:navigate>Mi disponibilidad</flux:navlist.item>
+                    @endcan
+
                     @can('viewAny', \App\Models\Paciente::class)
                         <flux:navlist.item icon="user-group" :href="route('pacientes.index')" :current="request()->routeIs('pacientes.*')" wire:navigate>Pacientes</flux:navlist.item>
                     @endcan
