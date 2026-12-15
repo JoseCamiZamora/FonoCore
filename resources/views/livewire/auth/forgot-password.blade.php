@@ -23,10 +23,10 @@ new #[Layout('components.layouts.auth')] class extends Component {
 }; ?>
 
 <div class="flex flex-col gap-6">
-    <x-auth-header title="Recuperar contraseña" description="Ingresa tu correo electrónico y te enviaremos un enlace para restablecerla" />
+    <x-auth-header title="Recuperar contraseña" description="Escriba su correo y le enviaremos un enlace para restablecerla." />
 
     <!-- Session Status -->
-    <x-auth-session-status class="text-center" :status="session('status')" />
+    <x-auth-session-status :status="session('status')" />
 
     <form wire:submit="sendPasswordResetLink" class="flex flex-col gap-6">
         <!-- Email Address -->
@@ -37,8 +37,8 @@ new #[Layout('components.layouts.auth')] class extends Component {
         <flux:button variant="primary" type="submit" class="w-full">Enviar enlace</flux:button>
     </form>
 
-    <div class="space-x-1 text-center text-sm text-zinc-400">
-        O vuelve a
+    <div class="space-x-1 text-sm text-zinc-600 dark:text-zinc-300">
+        O vuelva a
         <x-text-link href="{{ route('login') }}">iniciar sesión</x-text-link>
     </div>
 </div>

@@ -334,6 +334,7 @@ Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entreg
 | `HC-F4-01` | Plantilla Voz, VHI-10 y remisiones con motivo |
 | `HC-F5-01` | PDF de HC y certificado |
 | `HC-F5-02` | Portal de empresa, corrección del certificado y listado exportable |
+| `HC-F5-03` | Ingreso, logo y modo claro por defecto |
 | `HC-F5.5-01` | Despliegue a Laravel Cloud (staging y producción) |
 
 Cada prompt debe citar la sección de este plan que implementa, los archivos esperados y las pruebas que deben pasar.

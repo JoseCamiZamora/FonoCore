@@ -27,10 +27,14 @@
     --color-accent: #0b5f5f;
     --color-accent-content: #0b5f5f;
     --color-accent-foreground: var(--color-white);
+
+    /* Panel de las pantallas de acceso */
+    --color-panel: #eaf2f1;
 }
 
 @layer theme {
     .dark {
+        --color-panel: #102a2a;
         --color-accent: #5fb3b3;
         --color-accent-content: #7cc4c4;
         --color-accent-foreground: #0b1f1f;

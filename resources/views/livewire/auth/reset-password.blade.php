@@ -69,10 +69,10 @@ new #[Layout('components.layouts.auth')] class extends Component {
 }; ?>
 
 <div class="flex flex-col gap-6">
-    <x-auth-header title="Restablecer contraseña" description="Escribe tu nueva contraseña" />
+    <x-auth-header title="Restablecer contraseña" description="Escriba su nueva contraseña." />
 
     <!-- Session Status -->
-    <x-auth-session-status class="text-center" :status="session('status')" />
+    <x-auth-session-status :status="session('status')" />
 
     <form wire:submit="resetPassword" class="flex flex-col gap-6">
         <!-- Email Address -->
@@ -90,7 +90,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 name="password"
                 required
                 autocomplete="new-password"
-                placeholder="Nueva contraseña"
+                viewable
             />
         </div>
 
@@ -104,7 +104,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 name="password_confirmation"
                 required
                 autocomplete="new-password"
-                placeholder="Confirmar contraseña"
+                viewable
             />
         </div>
 

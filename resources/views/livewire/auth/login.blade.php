@@ -57,7 +57,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             Session::regenerateToken();
 
             throw ValidationException::withMessages([
-                'email' => 'Tu usuario no tiene un rol asignado. Comunícate con el administrador.',
+                'email' => 'Su usuario no tiene un rol asignado. Comuníquese con el administrador.',
             ]);
         }
 
@@ -97,10 +97,10 @@ new #[Layout('components.layouts.auth')] class extends Component {
 }; ?>
 
 <div class="flex flex-col gap-6">
-    <x-auth-header title="Inicia sesión" description="Ingresa tu correo electrónico y tu contraseña" />
+    <x-auth-header title="Inicie sesión" description="Escriba su correo y su contraseña." />
 
     <!-- Session Status -->
-    <x-auth-session-status class="text-center" :status="session('status')" />
+    <x-auth-session-status :status="session('status')" />
 
     <form wire:submit="login" class="flex flex-col gap-6">
         <!-- Email Address -->
@@ -115,22 +115,23 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 name="password"
                 required
                 autocomplete="current-password"
-                placeholder="Contraseña"
+                viewable
             />
 
             @if (Route::has('password.request'))
                 <x-text-link class="absolute right-0 top-0" href="{{ route('password.request') }}">
-                    ¿Olvidaste tu contraseña?
+                    ¿Olvidó su contraseña?
                 </x-text-link>
             @endif
         </div>
 
         <!-- Remember Me -->
-        <flux:checkbox wire:model="remember" label="Recordarme" />
+        <flux:checkbox wire:model="remember" label="Recordarme en este equipo" />
 
         <div class="flex items-center justify-end">
             <flux:button variant="primary" type="submit" class="w-full">Iniciar sesión</flux:button>
         </div>
     </form>
 
+    <flux:text class="text-sm">Si no tiene usuario, pídalo al administrador. La historia clínica es información reservada.</flux:text>
 </div>

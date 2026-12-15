@@ -63,7 +63,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
 }; ?>
 
 <div class="flex flex-col gap-6">
-    <x-auth-header title="Crea tu contraseña" description="Es tu primer ingreso a FonoCore" />
+    <x-auth-header title="Cree su contraseña" description="Es su primer ingreso a FonoCore." />
 
     <form wire:submit="crearContrasena" class="flex flex-col gap-6">
         <flux:input wire:model="email" label="Correo electrónico" type="email" required autocomplete="email" readonly />
@@ -78,7 +78,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             description:trailing="Mínimo 12 caracteres, con mayúsculas, minúsculas, números y símbolos."
         />
 
-        <flux:input wire:model="password_confirmation" label="Confirma la contraseña" type="password" required autocomplete="new-password" viewable />
+        <flux:input wire:model="password_confirmation" label="Confirme la contraseña" type="password" required autocomplete="new-password" viewable />
 
         <flux:button type="submit" variant="primary" class="w-full">Crear contraseña</flux:button>
     </form>
