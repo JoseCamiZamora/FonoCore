@@ -10,13 +10,15 @@ final readonly class Campo
     /** Claves de los datos de los componentes propios (App\Support\Examenes\WidgetsHistoria). */
     private const RESERVADAS = ['equipo_id', 'umbrales', 'diagnosticos', 'recomendaciones', 'vhi10', 'remisiones', 'examen'];
 
-    private const CLAVES = ['clave', 'tipo', 'etiqueta', 'obligatorio', 'opciones', 'estilo', 'min', 'max', 'paso', 'ayuda', 'si', 'columnas', 'sugerencia'];
+    private const CLAVES = ['clave', 'tipo', 'etiqueta', 'obligatorio', 'opciones', 'estilo', 'min', 'max', 'paso', 'ayuda', 'si', 'columnas', 'sugerencia', 'certificado', 'resultados'];
 
     /**
      * @param  array<string, string>  $opciones  valor => texto, en el orden de la plantilla
      * @param  array{campo: string, valor: string}|null  $si  Solo aplica si otro campo tiene ese valor
      * @param  list<self>  $columnas  Columnas de un campo de filas
      * @param  Sugerencia|null  $sugerencia  Regla que propone la respuesta (solo campos de opción)
+     * @param  DatoCertificado|null  $certificado  Lo que lleva al certificado de la empresa; null = no sale
+     * @param  array<string, ResultadoCertificado>  $resultados  opción => resultado que ve la empresa
      */
     private function __construct(
         public string $clave,
@@ -32,6 +34,8 @@ final readonly class Campo
         public ?array $si,
         public array $columnas,
         public ?Sugerencia $sugerencia = null,
+        public ?DatoCertificado $certificado = null,
+        public array $resultados = [],
     ) {}
 
     /**
@@ -69,6 +73,8 @@ final readonly class Campo
             throw new PlantillaInvalida("Las opciones del campo {$clave} deben ser las de la sugerencia {$sugerencia->value}: ".implode(', ', $sugerencia->valores()).'.');
         }
 
+        $certificado = self::certificado($clave, $tipo, $datos);
+
         return new self(
             clave: $clave,
             tipo: $tipo,
@@ -83,6 +89,8 @@ final readonly class Campo
             si: self::condicion($clave, $datos['si'] ?? null),
             columnas: self::columnas($clave, $tipo, $datos['columnas'] ?? null, $listas),
             sugerencia: $sugerencia,
+            certificado: $certificado,
+            resultados: $certificado === DatoCertificado::Resultado ? self::resultados($clave, $opciones, $datos['resultados']) : [],
         );
     }
 
@@ -155,6 +163,43 @@ final readonly class Campo
             ?? throw new PlantillaInvalida("El campo {$clave} usa una sugerencia que no existe.");
     }
 
+    /** @param  array<string, mixed>  $datos */
+    private static function certificado(string $clave, TipoCampo $tipo, array $datos): ?DatoCertificado
+    {
+        $valor = $datos['certificado'] ?? null;
+        $certificado = $valor === null ? null : (DatoCertificado::tryFrom(is_string($valor) ? $valor : '')
+            ?? throw new PlantillaInvalida("El campo {$clave} lleva al certificado un dato que no existe."));
+
+        $valido = match ($certificado) {
+            // La empresa siempre recibe un resultado: el campo tiene que responderse en todas las historias.
+            DatoCertificado::Resultado => $tipo === TipoCampo::Opcion && is_array($datos['resultados'] ?? null)
+                && ($datos['obligatorio'] ?? false) === true && ($datos['si'] ?? null) === null,
+            DatoCertificado::Restricciones => $tipo === TipoCampo::TextoLargo && ! isset($datos['resultados']),
+            null => ! isset($datos['resultados']),
+        };
+
+        return $valido ? $certificado : throw new PlantillaInvalida(
+            "Revise el certificado del campo {$clave}: el resultado va en una opción obligatoria y sin condición, con sus \"resultados\"; las restricciones, en un texto_largo."
+        );
+    }
+
+    /**
+     * Cada opción del campo debe decir qué resultado ve la empresa.
+     *
+     * @param  array<string, string>  $opciones
+     * @param  array<array-key, mixed>  $resultados
+     * @return array<string, ResultadoCertificado>
+     */
+    private static function resultados(string $clave, array $opciones, array $resultados): array
+    {
+        if (array_diff_key($opciones, $resultados) !== [] || array_diff_key($resultados, $opciones) !== []) {
+            throw new PlantillaInvalida("Los resultados del campo {$clave} deben cubrir exactamente sus opciones.");
+        }
+
+        return array_map(fn (mixed $r) => ResultadoCertificado::tryFrom(is_string($r) ? $r : '')
+            ?? throw new PlantillaInvalida("El campo {$clave} usa un resultado que no existe: normal, anormal o no_concluyente."), $resultados);
+    }
+
     /** @return array{campo: string, valor: string}|null */
     private static function condicion(string $clave, mixed $si): ?array
     {
@@ -186,8 +231,8 @@ final readonly class Campo
         $lista = array_map(fn ($c) => self::desde((array) $c, $listas), array_values($columnas));
 
         foreach ($lista as $columna) {
-            if (in_array($columna->tipo, [TipoCampo::Filas, TipoCampo::Casillas, TipoCampo::TextoLargo], true) || $columna->si !== null || $columna->sugerencia !== null) {
-                throw new PlantillaInvalida("La columna {$columna->clave} del campo {$clave} no puede ser de ese tipo ni tener condición ni sugerencia.");
+            if (in_array($columna->tipo, [TipoCampo::Filas, TipoCampo::Casillas, TipoCampo::TextoLargo], true) || $columna->si !== null || $columna->sugerencia !== null || $columna->certificado !== null) {
+                throw new PlantillaInvalida("La columna {$columna->clave} del campo {$clave} no puede ser de ese tipo ni tener condición, sugerencia ni certificado.");
             }
         }
 

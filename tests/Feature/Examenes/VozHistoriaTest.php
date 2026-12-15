@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 /*
- * HC-F4-01: evaluación de la voz con la plantilla del repositorio (plantillas/voz/v1.json), VHI-10 y remisiones.
+ * HC-F4-01: evaluación de la voz con la última plantilla del repositorio (plantillas/voz), VHI-10 y remisiones.
  */
 
 beforeEach(function () {
@@ -123,6 +123,24 @@ it('para cerrar exige las 10 respuestas y el motivo de cada remisión; remitir n
 
     $cerrar(['vhi10' => vhiDoce()]);
     expect($this->examen->fresh()->estado)->toBe(EstadoExamen::Cerrado);
+});
+
+it('una remisión a «Otra» pide además a quién; en las demás ese dato no se guarda', function () {
+    $otra = Remision::where('codigo', 'voz_otra')->sole();
+    $cerrar = fn (array $remisiones) => app(CerrarExamen::class)($this->examen, respuestasVoz($this->examen), 0, [
+        'diagnosticos' => [['cie11_id' => (string) $this->cie11->id, 'cie10_id' => (string) $this->cie10->id]], 'vhi10' => vhiDoce(), 'remisiones' => $remisiones,
+    ]);
+
+    expect(fn () => $cerrar([$otra->id => ['marcada' => true, 'destino' => ' ', 'motivo' => 'Temblor']]))
+        ->toThrow(ValidationException::class, 'Falta escribir a quién remite en «Otra».');
+
+    $cerrar([
+        $otra->id => ['marcada' => true, 'destino' => ' Neurología ', 'motivo' => 'Temblor'],
+        $this->otorrino->id => ['marcada' => true, 'destino' => 'No aplica', 'motivo' => 'Control'],
+    ]);
+    $this->otorrino->update(['nombre' => 'Nombre cambiado después']);
+
+    expect($this->examen->remisiones()->get()->map(fn ($r) => $r->aQuien())->sort()->values()->all())->toBe(['Neurología', 'Otorrinolaringología']);
 });
 
 it('el borrador guarda lo válido, avisa lo demás y no escribe si nada cambió', function () {

@@ -11,7 +11,11 @@
                     <input type="checkbox" wire:model="remisiones.{{ $remision->id }}.marcada" class="size-5 shrink-0 accent-[var(--color-accent)]" />
                     <span>{{ $remision->nombre }}@unless ($remision->activo) <span class="text-zinc-600 dark:text-zinc-300">(inactiva)</span>@endunless</span>
                 </label>
-                <div class="min-w-0 flex-[2] basis-80" x-show="$wire.remisiones[{{ $remision->id }}]?.marcada" @unless ($this->remisiones[$remision->id]['marcada'] ?? false) x-cloak @endunless>
+                <div class="flex min-w-0 flex-[2] basis-80 flex-col gap-2 py-1" x-show="$wire.remisiones[{{ $remision->id }}]?.marcada" @unless ($this->remisiones[$remision->id]['marcada'] ?? false) x-cloak @endunless>
+                    @if ($remision->pide_destino)
+                        <flux:input wire:model="remisiones.{{ $remision->id }}.destino" aria-label="A quién remite" placeholder="A quién remite (sale en el certificado)" maxlength="{{ \App\Support\Examenes\RemisionesHistoria::MAX_DESTINO }}" />
+                        <flux:error name="remisiones.{{ $remision->id }}.destino" />
+                    @endif
                     <flux:input wire:model="remisiones.{{ $remision->id }}.motivo" aria-label="Motivo de la remisión a {{ $remision->nombre }}" placeholder="Motivo (obligatorio para cerrar)" maxlength="{{ \App\Support\Examenes\RemisionesHistoria::MAX_MOTIVO }}" />
                 </div>
                 <div class="w-full"><flux:error name="remisiones.{{ $remision->id }}" /></div>
@@ -20,13 +24,13 @@
         <flux:error name="remisiones" />
     </fieldset>
 @else
-    @php($marcadas = ($examen ?? $this->examen)->remisiones()->with('remision')->get())
+    @php($marcadas = ($examen ?? $this->examen)->remisiones()->get())
     @if ($marcadas->isEmpty())
         <flux:text class="text-sm">Sin remisiones.</flux:text>
     @else
         <ul class="list-disc ps-5 text-sm">
             @foreach ($marcadas as $fila)
-                <li wire:key="remision-lectura-{{ $fila->id }}"><span class="font-medium">{{ $fila->remision->nombre }}:</span> {{ $fila->motivo ?? 'falta el motivo' }}</li>
+                <li wire:key="remision-lectura-{{ $fila->id }}"><span class="font-medium">{{ $fila->aQuien() }}:</span> {{ $fila->motivo ?? 'falta el motivo' }}</li>
             @endforeach
         </ul>
     @endif

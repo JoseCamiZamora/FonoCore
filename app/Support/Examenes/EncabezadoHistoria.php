@@ -55,6 +55,7 @@ final class EncabezadoHistoria
                 'Énfasis' => $examen->enfasis->nombre,
                 'Modalidad' => $orden->modalidad->etiqueta(),
                 'Empresa convenio' => $orden->empresaConvenio->razon_social ?? 'Independiente',
+                'NIT del convenio' => $orden->empresaConvenio?->nit,
                 'Empresa usuaria' => $orden->empresa_usuaria_id === $orden->empresa_convenio_id ? null : $orden->empresaUsuaria?->razon_social,
                 'Cargo' => $orden->cargo,
                 'Descripción del cargo' => $orden->descripcion_cargo,
@@ -67,6 +68,18 @@ final class EncabezadoHistoria
             ]),
             ...self::equipo($examen),
         ];
+    }
+
+    /**
+     * Un dato del encabezado ya armado, por su grupo y su etiqueta.
+     *
+     * @param  list<array{titulo: string, datos: list<array{etiqueta: string, valor: string}>}>  $encabezado
+     */
+    public static function dato(array $encabezado, string $grupo, string $etiqueta): ?string
+    {
+        $datos = collect($encabezado)->firstWhere('titulo', $grupo)['datos'] ?? [];
+
+        return collect($datos)->firstWhere('etiqueta', $etiqueta)['valor'] ?? null;
     }
 
     /**

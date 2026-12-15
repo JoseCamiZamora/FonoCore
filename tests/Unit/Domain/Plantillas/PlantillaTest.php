@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Plantillas\DatoCertificado;
 use App\Domain\Plantillas\Plantilla;
 use App\Domain\Plantillas\PlantillaInvalida;
 use App\Domain\Plantillas\ReglasValidacion;
@@ -174,5 +175,33 @@ describe('VHI-10 (HC-F4-01)', function () {
         'junto con los umbrales' => [function (array &$b) {
             $b[] = ['titulo' => 'Umbrales', 'widget' => 'umbrales'];
         }, 'a la vez los umbrales y el VHI-10'],
+    ]);
+});
+
+describe('certificado de la empresa (HC-F5-01)', function () {
+    $leer = fn (string $archivo) => json_decode((string) file_get_contents(dirname(__DIR__, 4).'/plantillas/'.$archivo), true);
+
+    it('las últimas plantillas dicen qué resultado ve la empresa con cada opción', function () use ($leer) {
+        $resultados = fn (string $archivo) => array_map(fn ($r) => $r->value, Plantilla::desde($leer($archivo))->campoDelCertificado(DatoCertificado::Resultado)->resultados);
+
+        expect($resultados('tamiz/v4.json'))->toBe(['normal_bilateral' => 'normal', 'descenso_unilateral' => 'anormal', 'descenso_bilateral' => 'anormal'])
+            ->and($resultados('voz/v2.json'))->toBe(['normal' => 'normal', 'anormal' => 'anormal', 'no_concluyente' => 'no_concluyente'])
+            ->and(Plantilla::desde($leer('tamiz/v4.json'))->campoDelCertificado(DatoCertificado::Restricciones)?->clave)->toBe('restricciones')
+            ->and(Plantilla::desde($leer('tamiz/v3.json'))->campoDelCertificado(DatoCertificado::Resultado))->toBeNull();
+    });
+
+    it('rechaza un certificado mal escrito', function (array $cambios, string $mensaje) {
+        $datos = PlantillaExamenFactory::definicion();
+        $campo = &$datos['secciones'][0]['bloques'][0]['campos'][0];
+        $campo = [...$campo, 'certificado' => 'resultado', 'resultados' => ['normal' => 'normal', 'anormal' => 'anormal'], ...$cambios];
+
+        expect(fn () => Plantilla::desde($datos))->toThrow(PlantillaInvalida::class, $mensaje);
+    })->with([
+        'dato inexistente' => [['certificado' => 'diagnostico'], 'un dato que no existe'],
+        'sin resultados' => [['resultados' => null], 'Revise el certificado'],
+        'campo opcional' => [['obligatorio' => false], 'opción obligatoria'],
+        'opción sin resultado' => [['resultados' => ['normal' => 'normal']], 'cubrir exactamente sus opciones'],
+        'resultado inexistente' => [['resultados' => ['normal' => 'bien', 'anormal' => 'anormal']], 'un resultado que no existe'],
+        'restricciones en una opción' => [['certificado' => 'restricciones', 'resultados' => null], 'en un texto_largo'],
     ]);
 });

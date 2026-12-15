@@ -4,8 +4,11 @@ namespace App\Livewire\Examen;
 
 use App\Actions\Examenes\AgregarNotaAclaratoria;
 use App\Domain\Plantillas\Widget;
+use App\Jobs\GenerarDocumentosExamenJob;
 use App\Models\Examen;
 use App\Models\SugerenciaClinica;
+use App\Support\Documentos\ContenidoCertificado;
+use App\Support\Documentos\DocumentosDeExamen;
 use App\Support\Examenes\CalculosHistoria;
 use App\Support\Examenes\EncabezadoHistoria;
 use App\Support\Examenes\ParametrosClinicos;
@@ -24,6 +27,8 @@ use Livewire\Component;
  *
  * Una cerrada muestra los cálculos y las sugerencias como quedaron al cerrar (HC-F3-03); una sin cerrar, como
  * salen hoy con los umbrales guardados.
+ *
+ * De una cerrada se descargan la historia en PDF y el certificado de la empresa (HC-F5-01), que se generan en cola.
  */
 #[Layout('components.layouts.historia')]
 class VerHistoria extends Component
@@ -45,7 +50,7 @@ class VerHistoria extends Component
     #[Computed]
     public function examen(): Examen
     {
-        return Examen::with(['orden.paciente', 'tipoExamen', 'plantilla', 'profesional.usuario', 'notas.usuario', 'equipo', 'sugerencias'])->findOrFail($this->examenId);
+        return Examen::with(['orden.paciente', 'tipoExamen', 'plantilla', 'profesional.usuario', 'notas.usuario', 'equipo', 'sugerencias', 'documentos'])->findOrFail($this->examenId);
     }
 
     public function agregarNota(): void
@@ -64,6 +69,15 @@ class VerHistoria extends Component
         $this->reset('motivo', 'texto');
         unset($this->examen);
         session()->now('estado', 'Nota agregada.');
+    }
+
+    /** Vuelve a pedir los documentos que falten, por si la cola falló. */
+    public function generarDocumentos(): void
+    {
+        $this->authorize('verClinico', $this->examen());
+        GenerarDocumentosExamenJob::dispatch($this->examen());
+        unset($this->examen);
+        session()->now('estado', 'Se están generando los documentos que faltan.');
     }
 
     public function render(): View
@@ -89,6 +103,8 @@ class VerHistoria extends Component
             'umbralesValidos' => $umbrales,
             'calculos' => $calculos,
             'sugeridas' => $sugeridas,
+            'documentosPendientes' => DocumentosDeExamen::pendientes($examen),
+            'llevaCertificado' => ContenidoCertificado::disponible($examen),
         ])->title('Historia clínica');
     }
 }

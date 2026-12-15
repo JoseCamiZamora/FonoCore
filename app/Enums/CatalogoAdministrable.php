@@ -114,7 +114,8 @@ enum CatalogoAdministrable: string
     {
         return match ($this) {
             self::TiposExamen => ['especialidad' => 'Especialidad'],
-            self::Recomendaciones, self::Remisiones => ['tipo_examen_id' => 'Tipo de examen'],
+            self::Recomendaciones => ['tipo_examen_id' => 'Tipo de examen', 'en_certificado' => 'Sale en el certificado de la empresa'],
+            self::Remisiones => ['tipo_examen_id' => 'Tipo de examen', 'pide_destino' => 'Pide escribir a quién se remite'],
             default => [],
         };
     }
@@ -128,6 +129,7 @@ enum CatalogoAdministrable: string
     {
         return match ([$this, $campo]) {
             [self::Recomendaciones, 'tipo_examen_id'], [self::Remisiones, 'tipo_examen_id'] => TipoExamen::activos()->orderBy('orden')->pluck('nombre', 'id')->all(),
+            [self::Recomendaciones, 'en_certificado'], [self::Remisiones, 'pide_destino'] => [1 => 'Sí', 0 => 'No'],
             default => null,
         };
     }

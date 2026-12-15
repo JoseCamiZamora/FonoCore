@@ -16,6 +16,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $id
  * @property int $examen_id
  * @property int $recomendacion_id
+ * @property string $nombre Como estaba en el catálogo al marcarla
  * @property-read Examen $examen
  * @property-read Recomendacion $recomendacion
  */
@@ -35,6 +36,7 @@ class RecomendacionExamen extends Model implements Auditable
             }
         };
 
+        static::creating(fn (RecomendacionExamen $fila) => $fila->setAttribute('nombre', $fila->recomendacion->nombre));
         static::saving($abierta);
         static::deleting($abierta);
     }

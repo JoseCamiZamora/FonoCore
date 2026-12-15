@@ -18,6 +18,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $id
  * @property int $examen_id
  * @property int $remision_id
+ * @property string $nombre Como estaba en el catálogo al marcarla
+ * @property string|null $destino A quién, si la remisión es a «Otra»; sale en el certificado
  * @property string|null $motivo Puede faltar en un borrador
  * @property-read Examen $examen
  * @property-read Remision $remision
@@ -28,7 +30,7 @@ class RemisionExamen extends Model implements Auditable
 
     protected $table = 'examen_remisiones';
 
-    protected $fillable = ['remision_id', 'motivo'];
+    protected $fillable = ['remision_id', 'destino', 'motivo'];
 
     /**
      * Contenido clínico: el Super admin ve la auditoría.
@@ -37,6 +39,8 @@ class RemisionExamen extends Model implements Auditable
      */
     protected $attributeModifiers = [
         'remision_id' => DatoReservado::class,
+        'nombre' => DatoReservado::class,
+        'destino' => DatoReservado::class,
         'motivo' => DatoReservado::class,
     ];
 
@@ -48,8 +52,15 @@ class RemisionExamen extends Model implements Auditable
             }
         };
 
+        static::creating(fn (RemisionExamen $fila) => $fila->setAttribute('nombre', $fila->remision->nombre));
         static::saving($abierta);
         static::deleting($abierta);
+    }
+
+    /** A quién se remite, como se lee en la historia y en el certificado. */
+    public function aQuien(): string
+    {
+        return $this->destino ?? $this->nombre;
     }
 
     /** @return BelongsTo<Examen, $this> */

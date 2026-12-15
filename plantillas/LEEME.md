@@ -24,6 +24,8 @@ Plantilla → `secciones` → `bloques` → `campos`. Las claves de campo no se 
 | `columnas` | Campos de cada fila, en los de tipo `filas` |
 | `ayuda` | Texto corto debajo del campo |
 | `sugerencia` | Solo en `opcion`: regla que propone la respuesta (`clasificacion_derecho`, `clasificacion_izquierdo`, `interpretacion`, `comparacion_base`, `nueva_base`, `interpretacion_vhi10`). Las opciones deben ser exactamente los valores de la regla; cada regla va en un solo campo |
+| `certificado` | Lo que el campo lleva al certificado de la empresa: `resultado` (una opción obligatoria y sin condición, con `resultados`) o `restricciones` (un `texto_largo`). **Un campo que no lo dice, no sale** |
+| `resultados` | Con `"certificado": "resultado"`: qué lee la empresa con cada opción (`normal`, `anormal`, `no_concluyente`) |
 
 Tipos: `opcion`, `casillas`, `texto`, `texto_largo`, `numero`, `fecha` y `filas`.
 
@@ -55,3 +57,6 @@ agrega el audiómetro, los umbrales con el audiograma, los resultados, la compar
 audiológica con sugerencias. `tamiz/v3.json` (HC-F3-04), también borrador, agrega el diagnóstico y las recomendaciones:
 es la que revisa la profesional. `voz/v1.json` (HC-F4-01), borrador: faltan su aprobación, la redacción definitiva de
 las preguntas del VHI-10 y el punto de corte.
+
+`tamiz/v4.json` y `voz/v2.json` (HC-F5-01), también borradores, agregan las restricciones y lo que lee la empresa en el
+certificado. Son las que revisa la profesional; sus cambios van en la versión siguiente (`docs/datos-profesional.md`).

@@ -32,7 +32,8 @@
             </div>
 
             @if ($cerrada)
-                <aside aria-label="Notas aclaratorias" class="flex min-w-0 flex-col gap-5">
+                <aside aria-label="Documentos y notas aclaratorias" class="flex min-w-0 flex-col gap-5">
+                    @include('livewire.examen.documentos')
                     <section class="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
                         <flux:heading size="lg" level="2">Notas aclaratorias</flux:heading>
                         @forelse ($examen->notas as $nota)

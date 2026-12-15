@@ -18,8 +18,9 @@ use App\Models\Examen;
  *
  * @phpstan-import-type Umbrales from UmbralesHistoria
  * @phpstan-import-type Fila from DiagnosticosHistoria
+ * @phpstan-import-type Fila from RemisionesHistoria as FilaRemision
  *
- * @phpstan-type Datos array{equipo_id?: int|null, umbrales?: Umbrales, diagnosticos?: array<int, Fila>, recomendaciones?: list<int>, vhi10?: array<int, int>, remisiones?: array<int, string|null>}
+ * @phpstan-type Datos array{equipo_id?: int|null, umbrales?: Umbrales, diagnosticos?: array<int, Fila>, recomendaciones?: list<int>, vhi10?: array<int, int>, remisiones?: array<int, FilaRemision>}
  */
 final class WidgetsHistoria
 {
