@@ -48,6 +48,9 @@
             @error('examen')
                 <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
             @enderror
+            @if (session('estado'))
+                <flux:callout variant="success" icon="check-circle" :heading="session('estado')" />
+            @endif
             @if ($this->examen->plantilla?->es_borrador)
                 <flux:callout variant="warning" icon="exclamation-triangle" heading="Plantilla de prueba: todavía no tiene la aprobación de la profesional. No la use para atender." />
             @endif
@@ -78,4 +81,5 @@
     </div>
 
     @include('livewire.examen.ventana-cancelar-historia')
+    @include('livewire.examen.ventana-datos-laborales')
 </div>

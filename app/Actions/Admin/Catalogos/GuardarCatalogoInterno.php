@@ -46,8 +46,25 @@ class GuardarCatalogoInterno
         }
 
         foreach ($catalogo->camposExtra() as $campo => $etiqueta) {
-            $limpios[$campo] = trim((string) ($datos[$campo] ?? ''));
-            $reglas[$campo] = ['required', 'string', 'max:100'];
+            $opciones = $catalogo->opcionesExtra($campo);
+
+            if ($opciones === null) {
+                $limpios[$campo] = trim((string) ($datos[$campo] ?? ''));
+                $reglas[$campo] = ['required', 'string', 'max:100'];
+
+                continue;
+            }
+
+            // Se elige de una lista: la opción que ya tenía vale aunque la hayan desactivado después.
+            $valor = filter_var($datos[$campo] ?? null, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+            $limpios[$campo] = $valor;
+            $permitidas = array_keys($opciones);
+
+            if ($opcion->exists) {
+                $permitidas[] = (int) $opcion->getAttribute($campo);
+            }
+
+            $reglas[$campo] = ['required', 'integer', Rule::in($permitidas)];
         }
 
         Validator::make($limpios, $reglas, [

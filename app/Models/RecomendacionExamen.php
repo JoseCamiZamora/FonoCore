@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EstadoExamen;
+use App\Models\Catalogos\Recomendacion;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
+
+/**
+ * Recomendación que la profesional marcó en un examen (HC-F3-04). Solo cambia mientras la historia está abierta.
+ *
+ * @property int $id
+ * @property int $examen_id
+ * @property int $recomendacion_id
+ * @property-read Examen $examen
+ * @property-read Recomendacion $recomendacion
+ */
+class RecomendacionExamen extends Model implements Auditable
+{
+    use AuditableTrait;
+
+    protected $table = 'examen_recomendaciones';
+
+    protected $fillable = ['recomendacion_id'];
+
+    protected static function booted(): void
+    {
+        $abierta = function (RecomendacionExamen $fila) {
+            if (Examen::whereKey($fila->examen_id)->toBase()->value('estado') !== EstadoExamen::EnProceso->value) {
+                throw new LogicException('Las recomendaciones solo cambian mientras la historia está abierta.');
+            }
+        };
+
+        static::saving($abierta);
+        static::deleting($abierta);
+    }
+
+    /** @return BelongsTo<Examen, $this> */
+    public function examen(): BelongsTo
+    {
+        return $this->belongsTo(Examen::class);
+    }
+
+    /** @return BelongsTo<Recomendacion, $this> */
+    public function recomendacion(): BelongsTo
+    {
+        return $this->belongsTo(Recomendacion::class);
+    }
+}

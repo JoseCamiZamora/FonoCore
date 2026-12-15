@@ -133,6 +133,9 @@ describe('componentes propios y sugerencias (HC-F3-03)', function () {
         'opciones que no son las de la regla' => [function (array &$d) {
             $d['secciones'][2]['bloques'][0]['campos'][2]['opciones'] = [['valor' => 'normal_bilateral', 'texto' => 'Normal']];
         }, 'deben ser las de la sugerencia interpretacion'],
+        'clave de un componente propio' => [function (array &$d) {
+            $d['secciones'][0]['bloques'][0]['campos'][0]['clave'] = 'diagnosticos';
+        }, 'es de un componente propio'],
         'la misma sugerencia en dos campos' => [function (array &$d) {
             $d['secciones'][2]['bloques'][0]['campos'][1]['sugerencia'] = 'clasificacion_derecho';
         }, 'Una sugerencia solo puede ir en un campo'],

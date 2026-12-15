@@ -10,18 +10,20 @@ use App\Models\Examen;
 
 /**
  * Datos de los componentes propios de la plantilla (HC-F3-03) que no van en examenes.respuestas: el audiómetro
- * (examenes.equipo_id) y los umbrales (audiometria_umbrales). Hace con ellos lo mismo que RevisionRespuestas con
+ * (examenes.equipo_id), los umbrales (audiometria_umbrales), los diagnósticos y las recomendaciones (HC-F3-04).
+ * Hace con ellos lo mismo que RevisionRespuestas con
  * los campos: separa lo que se puede guardar, dice qué falta para cerrar y lo guarda. Solo mira los componentes
  * que tiene la plantilla del examen.
  *
  * @phpstan-import-type Umbrales from UmbralesHistoria
+ * @phpstan-import-type Fila from DiagnosticosHistoria
  *
- * @phpstan-type Datos array{equipo_id?: int|null, umbrales?: Umbrales}
+ * @phpstan-type Datos array{equipo_id?: int|null, umbrales?: Umbrales, diagnosticos?: array<int, Fila>, recomendaciones?: list<int>}
  */
 final class WidgetsHistoria
 {
     /**
-     * @param  array<array-key, mixed>  $widgets  ['equipo_id' => ..., 'umbrales' => celdas de la pantalla]
+     * @param  array<array-key, mixed>  $widgets  ['equipo_id' => ..., 'umbrales' => ..., 'diagnosticos' => ..., 'recomendaciones' => ...]
      * @return array{0: Datos, 1: array<string, list<string>>} Lo válido y los errores ("equipo_id", "umbrales.derecho.250")
      */
     public static function validar(Plantilla $plantilla, Examen $examen, array $widgets, Parametros $p): array
@@ -46,6 +48,16 @@ final class WidgetsHistoria
             $errores += $erroresUmbrales;
         }
 
+        if ($plantilla->tiene(Widget::Diagnostico)) {
+            [$validos['diagnosticos'], $erroresDiagnosticos] = DiagnosticosHistoria::validar((array) ($widgets['diagnosticos'] ?? []), $examen);
+            $errores += $erroresDiagnosticos;
+        }
+
+        if ($plantilla->tiene(Widget::Recomendaciones)) {
+            [$validos['recomendaciones'], $erroresRecomendaciones] = RecomendacionesHistoria::validar((array) ($widgets['recomendaciones'] ?? []), $examen);
+            $errores += $erroresRecomendaciones;
+        }
+
         return [$validos, $errores];
     }
 
@@ -55,7 +67,7 @@ final class WidgetsHistoria
      * @param  Datos  $validos
      * @return array<string, list<string>>
      */
-    public static function faltantes(Plantilla $plantilla, array $validos, Parametros $p): array
+    public static function faltantes(Plantilla $plantilla, array $validos, Parametros $p, Examen $examen): array
     {
         $faltan = [];
 
@@ -65,6 +77,10 @@ final class WidgetsHistoria
 
         if ($plantilla->tiene(Widget::Umbrales)) {
             $faltan += UmbralesHistoria::faltantes($validos['umbrales'] ?? [], $p);
+        }
+
+        if ($plantilla->tiene(Widget::Diagnostico)) {
+            $faltan += DiagnosticosHistoria::faltantes($validos['diagnosticos'] ?? [], $examen);
         }
 
         return $faltan;
@@ -88,6 +104,14 @@ final class WidgetsHistoria
             $cambio = UmbralesHistoria::guardar($examen, $validos['umbrales']) || $cambio;
         }
 
+        if (array_key_exists('diagnosticos', $validos)) {
+            $cambio = DiagnosticosHistoria::guardar($examen, $validos['diagnosticos']) || $cambio;
+        }
+
+        if (array_key_exists('recomendaciones', $validos)) {
+            $cambio = RecomendacionesHistoria::guardar($examen, $validos['recomendaciones']) || $cambio;
+        }
+
         return $cambio;
     }
 
@@ -102,10 +126,27 @@ final class WidgetsHistoria
         $pendientes = [];
 
         foreach ($errores as $clave => $mensajes) {
-            $widget = str_starts_with($clave, 'umbrales.') ? Widget::Umbrales : Widget::Equipo;
+            $widget = self::widgetDe($clave);
             $pendientes[$plantilla->widgets[$widget->value]][$clave] = $mensajes[0];
         }
 
         return $pendientes;
+    }
+
+    /** El componente al que pertenece una clave de error. */
+    public static function widgetDe(string $clave): Widget
+    {
+        return match (explode('.', $clave)[0]) {
+            'umbrales' => Widget::Umbrales,
+            'diagnosticos' => Widget::Diagnostico,
+            'recomendaciones' => Widget::Recomendaciones,
+            default => Widget::Equipo,
+        };
+    }
+
+    /** La clave es de un componente propio y no de un campo de la plantilla. */
+    public static function esPropia(string $clave): bool
+    {
+        return $clave === 'equipo_id' || in_array(explode('.', $clave)[0], ['umbrales', 'diagnosticos', 'recomendaciones'], true);
     }
 }

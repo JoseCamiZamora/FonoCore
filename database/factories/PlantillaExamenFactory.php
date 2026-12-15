@@ -68,6 +68,29 @@ class PlantillaExamenFactory extends Factory
         ];
     }
 
+    /** Plantilla con diagnósticos y recomendaciones (HC-F3-04). */
+    public function conDiagnostico(): static
+    {
+        return $this->state(fn (array $datos) => [
+            'definicion' => self::definicionDiagnostico($datos['version'] ?? 1),
+            'sha256' => hash('sha256', (string) json_encode(self::definicionDiagnostico($datos['version'] ?? 1))),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public static function definicionDiagnostico(int $version = 1): array
+    {
+        return [
+            'clave' => 'tamiz', 'version' => $version, 'borrador' => false,
+            'secciones' => [
+                ['clave' => 'diagnostico', 'titulo' => 'Diagnóstico', 'bloques' => [['titulo' => 'Diagnóstico', 'widget' => 'diagnostico']]],
+                ['clave' => 'recomendaciones', 'titulo' => 'Recomendaciones', 'bloques' => [['titulo' => 'Recomendaciones', 'widget' => 'recomendaciones', 'campos' => [
+                    ['clave' => 'otras', 'tipo' => 'texto_largo', 'etiqueta' => 'Otras recomendaciones'],
+                ]]]],
+            ],
+        ];
+    }
+
     /** @return array<string, mixed> */
     public static function definicion(int $version = 1): array
     {

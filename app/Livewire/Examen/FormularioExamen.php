@@ -5,18 +5,30 @@ namespace App\Livewire\Examen;
 use App\Actions\Examenes\CancelarHistoria;
 use App\Actions\Examenes\CerrarExamen;
 use App\Actions\Examenes\GuardarBorrador;
+use App\Actions\Ordenes\ActualizarDatosLaborales;
 use App\Domain\Plantillas\Plantilla;
 use App\Domain\Plantillas\TipoCampo;
 use App\Domain\Plantillas\Widget;
 use App\Enums\EstadoExamen;
+use App\Models\Catalogos\Cie10;
+use App\Models\Catalogos\Cie11;
+use App\Models\Catalogos\FuenteExposicion;
+use App\Models\Catalogos\RangoSalarial;
+use App\Models\Catalogos\Recomendacion;
+use App\Models\Catalogos\Turno;
 use App\Models\Equipo;
+use App\Models\EquivalenciaCie;
 use App\Models\Examen;
+use App\Support\Examenes\BuscadorCie;
 use App\Support\Examenes\CalculosHistoria;
+use App\Support\Examenes\DiagnosticosHistoria;
 use App\Support\Examenes\EncabezadoHistoria;
 use App\Support\Examenes\ParametrosClinicos;
+use App\Support\Examenes\RecomendacionesHistoria;
 use App\Support\Examenes\RevisionRespuestas;
 use App\Support\Examenes\UmbralesHistoria;
 use App\Support\Examenes\WidgetsHistoria;
+use App\Support\Ordenes\DatosOrden;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -36,6 +48,9 @@ use Livewire\Component;
  * Los componentes propios de la plantilla (HC-F3-03) tienen su estado aparte de las respuestas: el audiómetro y los
  * umbrales. Al salir de cada umbral se vuelve a pintar el audiograma con los cálculos y las sugerencias; la
  * profesional confirma o cambia cada sugerencia (CLAUDE.md, regla 7).
+ *
+ * Los diagnósticos y las recomendaciones (HC-F3-04) también van aparte. Al elegir una CIE-10 se propone su CIE-11 si
+ * hay una equivalencia propia (EquivalenciaCie). Los datos laborales de la orden se corrigen en una ventana.
  */
 #[Layout('components.layouts.historia')]
 class FormularioExamen extends Component
@@ -61,6 +76,23 @@ class FormularioExamen extends Component
 
     /** @var array<string, array<int, array{db: string, modo: string}>> Umbrales de la pantalla (UmbralesHistoria). */
     public array $umbrales = [];
+
+    /** @var list<array{cie11_id: string, cie10_id: string, tipo: string, origen: string, observaciones: string}> Diagnósticos de la pantalla; el primero es el principal. */
+    public array $diagnosticos = [];
+
+    /** @var array<int, array{cie11?: string, cie10?: string}> Lo que se escribe para buscar cada código. */
+    public array $busquedaCie = [];
+
+    /** @var array<int, bool> Filas cuya CIE-11 salió de una equivalencia al elegir la CIE-10. */
+    public array $cie11Propuesta = [];
+
+    /** @var list<string> Recomendaciones marcadas (ids). */
+    public array $recomendacionesElegidas = [];
+
+    public bool $mostrarDatosLaborales = false;
+
+    /** @var array<string, string> */
+    public array $laborales = [];
 
     public function mount(Examen $examen): void
     {
@@ -89,6 +121,14 @@ class FormularioExamen extends Component
 
         if ($this->plantilla()->tiene(Widget::Umbrales)) {
             $this->umbrales = UmbralesHistoria::formulario($examen, ParametrosClinicos::audiometria());
+        }
+
+        if ($this->plantilla()->tiene(Widget::Diagnostico)) {
+            $this->diagnosticos = DiagnosticosHistoria::formulario($examen);
+        }
+
+        if ($this->plantilla()->tiene(Widget::Recomendaciones)) {
+            $this->recomendacionesElegidas = RecomendacionesHistoria::formulario($examen);
         }
 
         if (! $this->existe($this->seccion)) {
@@ -178,6 +218,99 @@ class FormularioExamen extends Component
         return $this->guardar();
     }
 
+    /** @return Collection<int, Recomendacion> */
+    #[Computed]
+    public function recomendacionesDisponibles(): Collection
+    {
+        return RecomendacionesHistoria::disponibles($this->examen());
+    }
+
+    public function agregarDiagnostico(): bool
+    {
+        if (count($this->diagnosticos) < (int) config('clinico.diagnosticos_maximo')) {
+            $this->diagnosticos[] = DiagnosticosHistoria::filaVacia();
+        }
+
+        return true;
+    }
+
+    public function quitarDiagnostico(int $fila): bool
+    {
+        if ($fila > 0 && isset($this->diagnosticos[$fila])) {
+            unset($this->diagnosticos[$fila]);
+            $this->diagnosticos = array_values($this->diagnosticos);
+            $this->busquedaCie = [];
+            $this->cie11Propuesta = [];
+        }
+
+        return $this->guardar();
+    }
+
+    /**
+     * Elige un código de la búsqueda. Al elegir una CIE-10, si la fila no tiene CIE-11 y hay una equivalencia
+     * propia, se propone su CIE-11 (decisión del 14 de diciembre de 2026); la profesional la puede cambiar.
+     */
+    public function elegirCie(int $fila, string $catalogo, int $id): bool
+    {
+        if (! isset($this->diagnosticos[$fila]) || ! in_array($catalogo, ['cie11', 'cie10'], true)) {
+            return true;
+        }
+
+        $this->diagnosticos[$fila]["{$catalogo}_id"] = (string) $id;
+        unset($this->busquedaCie[$fila][$catalogo]);
+
+        if ($catalogo === 'cie11') {
+            unset($this->cie11Propuesta[$fila]);
+        } elseif ($this->diagnosticos[$fila]['cie11_id'] === '' && ($propuesta = EquivalenciaCie::propuestaPara($id)) !== null) {
+            $this->diagnosticos[$fila]['cie11_id'] = (string) $propuesta;
+            $this->cie11Propuesta[$fila] = true;
+        }
+
+        return $this->guardar();
+    }
+
+    public function quitarCie(int $fila, string $catalogo): bool
+    {
+        if (isset($this->diagnosticos[$fila]) && in_array($catalogo, ['cie11', 'cie10'], true)) {
+            $this->diagnosticos[$fila]["{$catalogo}_id"] = '';
+
+            if ($catalogo === 'cie11') {
+                unset($this->cie11Propuesta[$fila]);
+            }
+        }
+
+        return $this->guardar();
+    }
+
+    public function abrirDatosLaborales(): void
+    {
+        $orden = $this->examen()->orden;
+        $this->laborales = array_map(fn ($v) => (string) $v, $orden->only(DatosOrden::LABORALES));
+        $this->resetValidation();
+        $this->mostrarDatosLaborales = true;
+    }
+
+    public function guardarDatosLaborales(): void
+    {
+        if (! $this->sigueAbierta()) {
+            return;
+        }
+
+        try {
+            app(ActualizarDatosLaborales::class)($this->examen()->orden, $this->laborales);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $campo => $mensajes) {
+                $this->addError("laborales.{$campo}", $mensajes[0]);
+            }
+
+            return;
+        }
+
+        unset($this->examen);
+        $this->mostrarDatosLaborales = false;
+        session()->now('estado', 'Datos laborales actualizados.');
+    }
+
     /** Pone en los campos de un bloque lo que sugiere el sistema, y guarda. */
     public function aceptarSugerencias(string $seccion, int $bloque): bool
     {
@@ -233,10 +366,42 @@ class FormularioExamen extends Component
         $this->redirectRoute('agenda.index', navigate: true);
     }
 
-    /** @return array{equipo_id: string|null, umbrales: array<string, array<int, array{db: string, modo: string}>>} */
+    /** @return array<string, mixed> Lo que va a WidgetsHistoria */
     private function widgets(): array
     {
-        return ['equipo_id' => $this->equipoId === '' ? null : $this->equipoId, 'umbrales' => $this->umbrales];
+        return [
+            'equipo_id' => $this->equipoId === '' ? null : $this->equipoId,
+            'umbrales' => $this->umbrales,
+            'diagnosticos' => $this->diagnosticos,
+            'recomendaciones' => $this->recomendacionesElegidas,
+        ];
+    }
+
+    /**
+     * Los códigos elegidos y los resultados de lo que se está buscando, por fila.
+     *
+     * @return array{elegidos: array<string, array<int, Cie11|Cie10>>, resultados: array<int, array<string, Collection<int, Cie10>|Collection<int, Cie11>>>}
+     */
+    private function codigosCie(): array
+    {
+        $ids = fn (string $campo) => array_values(array_filter(array_map(fn (array $f) => (int) $f[$campo], $this->diagnosticos)));
+        $resultados = [];
+
+        foreach ($this->busquedaCie as $fila => $textos) {
+            foreach (['cie11' => Cie11::class, 'cie10' => Cie10::class] as $catalogo => $modelo) {
+                if (trim((string) ($textos[$catalogo] ?? '')) !== '') {
+                    $resultados[$fila][$catalogo] = BuscadorCie::buscar($modelo, (string) $textos[$catalogo]);
+                }
+            }
+        }
+
+        return [
+            'elegidos' => [
+                'cie11' => Cie11::whereKey($ids('cie11_id'))->get()->keyBy('id')->all(),
+                'cie10' => Cie10::whereKey($ids('cie10_id'))->get()->keyBy('id')->all(),
+            ],
+            'resultados' => $resultados,
+        ];
     }
 
     /**
@@ -248,7 +413,7 @@ class FormularioExamen extends Component
     {
         $parametros = ParametrosClinicos::audiometria();
         [$datos, $errores] = WidgetsHistoria::validar($this->plantilla(), $this->examen(), $this->widgets(), $parametros);
-        $errores += WidgetsHistoria::faltantes($this->plantilla(), $datos, $parametros);
+        $errores += WidgetsHistoria::faltantes($this->plantilla(), $datos, $parametros, $this->examen());
         $resultado = $this->plantilla()->tiene(Widget::Umbrales)
             ? CalculosHistoria::de($this->examen(), $datos['umbrales'] ?? [], $parametros)
             : ['calculos' => null, 'sugerencias' => []];
@@ -285,8 +450,7 @@ class FormularioExamen extends Component
         $this->resetErrorBag();
 
         foreach ($errores as $campo => $mensajes) {
-            $propio = $campo === 'equipo_id' || str_starts_with($campo, 'umbrales.');
-            $this->addError($propio ? $campo : "respuestas.{$campo}", $mensajes[0]);
+            $this->addError(WidgetsHistoria::esPropia($campo) ? $campo : "respuestas.{$campo}", $mensajes[0]);
         }
     }
 
@@ -315,6 +479,13 @@ class FormularioExamen extends Component
             'sugeridas' => array_map(fn (array $s) => $s['valor'], $calculos['sugerencias']),
             'parametros' => ParametrosClinicos::audiometria(),
             'umbralesValidos' => $calculos['datos']['umbrales'] ?? [],
+            'cie' => $this->plantilla()->tiene(Widget::Diagnostico) ? $this->codigosCie() : ['elegidos' => ['cie11' => [], 'cie10' => []], 'resultados' => []],
+            'pideCie10' => DiagnosticosHistoria::pideCie10($this->examen()),
+            'catalogosLaborales' => $this->mostrarDatosLaborales ? [
+                'turnos' => Turno::query()->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen()->orden->turno_id))->orderBy('orden')->pluck('nombre', 'id'),
+                'rangos' => RangoSalarial::query()->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen()->orden->rango_salarial_id))->orderBy('orden')->pluck('nombre', 'id'),
+                'fuentes' => FuenteExposicion::query()->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen()->orden->fuente_exposicion_id))->orderBy('orden')->pluck('nombre', 'id'),
+            ] : null,
         ])->title('Historia clínica');
     }
 }
