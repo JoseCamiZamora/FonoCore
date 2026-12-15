@@ -1,4 +1,7 @@
-{{-- Respuestas en solo lectura, con la plantilla con la que se diligenció la historia. --}}
+{{--
+    Respuestas en solo lectura, con la plantilla con la que se diligenció la historia. Los componentes propios
+    (HC-F3-03) se pintan sin edición; en los campos con sugerencia se ve la sugerida si se eligió otra.
+--}}
 @foreach ($plantilla->secciones as $clave => $seccion)
     <section wire:key="lectura-{{ $clave }}" class="flex flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
         <flux:heading size="lg" level="2">{{ $seccion['titulo'] }}</flux:heading>
@@ -6,6 +9,9 @@
             <div class="flex flex-col gap-2">
                 @if ($bloque['titulo'])
                     <flux:heading level="3">{{ $bloque['titulo'] }}</flux:heading>
+                @endif
+                @if ($bloque['widget'])
+                    @include('livewire.examen.widgets.'.$bloque['widget']->value, ['editable' => false])
                 @endif
                 <dl class="grid gap-x-8 sm:grid-cols-2">
                     @foreach ($bloque['campos'] as $campo)
@@ -23,7 +29,13 @@
                                     </ul>
                                 </dd>
                             @else
-                                <dd @class(['min-w-0 whitespace-pre-line break-words font-medium', 'text-amber-800 dark:text-amber-300' => ($respuestas[$campo->clave] ?? null) === 'positivo'])>{{ $texto ?? '—' }}</dd>
+                                <dd @class(['min-w-0 whitespace-pre-line break-words font-medium', 'text-amber-800 dark:text-amber-300' => ($respuestas[$campo->clave] ?? null) === 'positivo'])>
+                                    {{ $texto ?? '—' }}
+                                    @php($sugerida = $campo->sugerencia ? ($sugeridas[$campo->sugerencia->value] ?? null) : null)
+                                    @if ($sugerida !== null && $sugerida !== ($respuestas[$campo->clave] ?? null))
+                                        <span class="block text-xs font-normal text-zinc-600 dark:text-zinc-300">El sistema sugirió: {{ $campo->texto($sugerida) }}</span>
+                                    @endif
+                                </dd>
                             @endif
                         </div>
                     @endforeach

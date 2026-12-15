@@ -58,17 +58,8 @@
                 @include('livewire.examen.revisar')
             @else
                 <div wire:key="contenido-{{ $seccion }}" class="flex flex-col gap-5">
-                    @foreach ($this->plantilla->secciones[$seccion]['bloques'] as $bloque)
-                        <section class="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
-                            @if ($bloque['titulo'])
-                                <flux:heading size="lg" level="2">{{ $bloque['titulo'] }}</flux:heading>
-                            @endif
-                            <div class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                                @foreach ($bloque['campos'] as $campo)
-                                    @include('livewire.examen.campo', ['campo' => $campo])
-                                @endforeach
-                            </div>
-                        </section>
+                    @foreach ($this->plantilla->secciones[$seccion]['bloques'] as $indice => $bloque)
+                        @include('livewire.examen.bloque')
                     @endforeach
                 </div>
             @endif

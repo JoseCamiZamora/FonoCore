@@ -7,12 +7,13 @@ namespace App\Domain\Plantillas;
  */
 final readonly class Campo
 {
-    private const CLAVES = ['clave', 'tipo', 'etiqueta', 'obligatorio', 'opciones', 'estilo', 'min', 'max', 'paso', 'ayuda', 'si', 'columnas'];
+    private const CLAVES = ['clave', 'tipo', 'etiqueta', 'obligatorio', 'opciones', 'estilo', 'min', 'max', 'paso', 'ayuda', 'si', 'columnas', 'sugerencia'];
 
     /**
      * @param  array<string, string>  $opciones  valor => texto, en el orden de la plantilla
      * @param  array{campo: string, valor: string}|null  $si  Solo aplica si otro campo tiene ese valor
      * @param  list<self>  $columnas  Columnas de un campo de filas
+     * @param  Sugerencia|null  $sugerencia  Regla que propone la respuesta (solo campos de opción)
      */
     private function __construct(
         public string $clave,
@@ -27,6 +28,7 @@ final readonly class Campo
         public ?string $ayuda,
         public ?array $si,
         public array $columnas,
+        public ?Sugerencia $sugerencia = null,
     ) {}
 
     /**
@@ -53,12 +55,19 @@ final readonly class Campo
             throw new PlantillaInvalida("El campo {$clave} no tiene etiqueta.");
         }
 
+        $sugerencia = self::sugerencia($clave, $tipo, $datos['sugerencia'] ?? null);
+        $opciones = self::opciones($clave, $tipo, $datos['opciones'] ?? null, $listas);
+
+        if ($sugerencia !== null && array_diff(array_keys($opciones), $sugerencia->valores()) + array_diff($sugerencia->valores(), array_keys($opciones)) !== []) {
+            throw new PlantillaInvalida("Las opciones del campo {$clave} deben ser las de la sugerencia {$sugerencia->value}: ".implode(', ', $sugerencia->valores()).'.');
+        }
+
         return new self(
             clave: $clave,
             tipo: $tipo,
             etiqueta: $etiqueta,
             obligatorio: ($datos['obligatorio'] ?? false) === true,
-            opciones: self::opciones($clave, $tipo, $datos['opciones'] ?? null, $listas),
+            opciones: $opciones,
             enBotones: ($datos['estilo'] ?? null) === 'botones',
             min: $datos['min'] ?? null,
             max: $datos['max'] ?? null,
@@ -66,6 +75,7 @@ final readonly class Campo
             ayuda: $datos['ayuda'] ?? null,
             si: self::condicion($clave, $datos['si'] ?? null),
             columnas: self::columnas($clave, $tipo, $datos['columnas'] ?? null, $listas),
+            sugerencia: $sugerencia,
         );
     }
 
@@ -124,6 +134,20 @@ final readonly class Campo
         return Plantilla::lista("del campo {$clave}", $opciones);
     }
 
+    private static function sugerencia(string $clave, TipoCampo $tipo, mixed $sugerencia): ?Sugerencia
+    {
+        if ($sugerencia === null) {
+            return null;
+        }
+
+        if ($tipo !== TipoCampo::Opcion) {
+            throw new PlantillaInvalida("Solo un campo de opción puede tener sugerencia ({$clave}).");
+        }
+
+        return Sugerencia::tryFrom(is_string($sugerencia) ? $sugerencia : '')
+            ?? throw new PlantillaInvalida("El campo {$clave} usa una sugerencia que no existe.");
+    }
+
     /** @return array{campo: string, valor: string}|null */
     private static function condicion(string $clave, mixed $si): ?array
     {
@@ -155,8 +179,8 @@ final readonly class Campo
         $lista = array_map(fn ($c) => self::desde((array) $c, $listas), array_values($columnas));
 
         foreach ($lista as $columna) {
-            if (in_array($columna->tipo, [TipoCampo::Filas, TipoCampo::Casillas, TipoCampo::TextoLargo], true) || $columna->si !== null) {
-                throw new PlantillaInvalida("La columna {$columna->clave} del campo {$clave} no puede ser de ese tipo ni tener condición.");
+            if (in_array($columna->tipo, [TipoCampo::Filas, TipoCampo::Casillas, TipoCampo::TextoLargo], true) || $columna->si !== null || $columna->sugerencia !== null) {
+                throw new PlantillaInvalida("La columna {$columna->clave} del campo {$clave} no puede ser de ese tipo ni tener condición ni sugerencia.");
             }
         }
 

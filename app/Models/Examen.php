@@ -43,6 +43,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property CarbonImmutable|null $iniciado_en
  * @property CarbonImmutable|null $guardado_en
  * @property CarbonImmutable|null $cerrado_en
+ * @property int|null $equipo_id Audiómetro con que se hizo (HC-F3-03)
+ * @property array<string, mixed>|null $calculos PTA, SAL, ELI y Larsen como se calcularon al cerrar (HC-F3-03)
  * @property-read Orden $orden
  * @property-read TipoExamen $tipoExamen
  * @property-read Enfasis $enfasis
@@ -50,6 +52,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Cita|null $cita
  * @property-read PlantillaExamen|null $plantilla
  * @property-read Collection<int, NotaAclaratoria> $notas
+ * @property-read Equipo|null $equipo
+ * @property-read Collection<int, UmbralAudiometria> $umbrales
+ * @property-read Collection<int, SugerenciaClinica> $sugerencias
  */
 class Examen extends Model implements Auditable
 {
@@ -74,6 +79,7 @@ class Examen extends Model implements Auditable
         'motivo_aplazamiento' => DatoReservado::class,
         'respuestas' => DatoReservado::class,
         'encabezado' => DatoReservado::class,
+        'calculos' => DatoReservado::class,
     ];
 
     protected function casts(): array
@@ -83,6 +89,7 @@ class Examen extends Model implements Auditable
             'respuestas' => 'array',
             'revision' => 'integer',
             'encabezado' => 'array',
+            'calculos' => 'array',
             'iniciado_en' => 'immutable_datetime',
             'guardado_en' => 'immutable_datetime',
             'cerrado_en' => 'immutable_datetime',
@@ -150,6 +157,24 @@ class Examen extends Model implements Auditable
     public function notas(): HasMany
     {
         return $this->hasMany(NotaAclaratoria::class)->oldest()->oldest('id');
+    }
+
+    /** @return BelongsTo<Equipo, $this> */
+    public function equipo(): BelongsTo
+    {
+        return $this->belongsTo(Equipo::class);
+    }
+
+    /** @return HasMany<UmbralAudiometria, $this> */
+    public function umbrales(): HasMany
+    {
+        return $this->hasMany(UmbralAudiometria::class);
+    }
+
+    /** @return HasMany<SugerenciaClinica, $this> */
+    public function sugerencias(): HasMany
+    {
+        return $this->hasMany(SugerenciaClinica::class)->orderBy('id');
     }
 
     /**

@@ -127,6 +127,7 @@ flowchart LR
 - Un campo de la plantilla es **simple** (lo pinta el formulario genérico) o **widget** (componente Livewire propio con su lógica). Sumar un examen nuevo = escribir un JSON y, solo si hace falta, un widget nuevo.
 - Las reglas de validación (obligatorio, rango, longitud) se generan desde la plantilla. Hay dos niveles: *borrador* (solo tipos y rangos, nunca bloquea) y *cierre* (obligatorios completos).
 - Los **catálogos editables** (recomendaciones, remisiones) no van en el JSON: la plantilla referencia el catálogo por clave y el Admin lo edita desde `/admin`.
+- **Implementado en HC-F3-03:** un bloque lleva un componente propio con `"widget"` (`equipo`, `umbrales`, `resultados_audiometria`, `comparacion_base`; enum `App\Domain\Plantillas\Widget`), cuyos datos no van en `respuestas` sino en sus tablas (`examenes.equipo_id`, `audiometria_umbrales`). Un campo de opción con `"sugerencia"` (enum `Sugerencia`) recibe lo que propone el sistema; sus opciones deben ser exactamente los valores de la regla. Las filas dinámicas son el tipo de campo `filas`. Formato en `plantillas/LEEME.md`.
 
 Ejemplo mínimo de un fragmento de plantilla:
 
@@ -151,9 +152,10 @@ Ejemplo mínimo de un fragmento de plantilla:
 - **Un componente `FormularioExamen`** por examen abierto. El encabezado heredado (orden + paciente) se muestra en solo lectura con botón "Editar" que abre un modal y guarda en la orden/paciente (queda auditado).
 - **Guardado automático**: los campos usan `wire:model` diferido; un temporizador Alpine llama `$wire.guardarBorrador()` cada 30 s, al cambiar de sección y antes de salir. Indicador "Guardado hace X s".
 - **Índice de secciones** fijo a un lado con el conteo de obligatorios pendientes por sección.
-- **Tabla de umbrales**: celdas con `wire:model.blur`, pasos de 5 dB entre −10 y 120, Tab avanza por frecuencia, selector de modo (masking / no respuesta). Al salir de cada celda el servidor recalcula PTA, escalas y sugerencias, y re-renderiza el componente `<x-audiograma>` (SVG). No hay librería de gráficas en JavaScript.
+- **Tabla de umbrales**: celdas con `wire:model.live.blur` (en Livewire 4, `.blur` solo no va al servidor), pasos de 5 dB entre −10 y 120, Tab avanza por frecuencia, selector de modo (masking / no respuesta). Al salir de cada celda el servidor recalcula PTA, escalas y sugerencias, y re-renderiza el componente `<x-audiograma>` (SVG). No hay librería de gráficas en JavaScript.
 - **Decisiones del 14 dic 2026:** los antecedentes se responden uno por uno, sin botón para marcarlos en bloque; sin consentimiento firmado se agenda, pero no se abre la historia; una calibración vencida avisa, deja seguir y queda anotada; las recomendaciones no son obligatorias para cerrar; la primera vez se sugiere CUAT, y CUAP solo si una segunda audiometría confirma el cambio.
-- **Sugerencias clínicas**: se muestran como "Sugerido: X" junto al campo; si la profesional elige otro valor, se guarda `sugerido` y `elegido` para trazabilidad.
+- **Sugerencias clínicas**: se muestran como "Sugerido" junto a la opción, con el porqué; un botón acepta las del bloque. Al cerrar, `sugerencias_clinicas` guarda por regla lo sugerido, lo elegido, el porqué y si los cortes eran simulados (HC-F3-03).
+- **Audiometría base (HC-F3-03):** la profesional decide en cada cierre si el examen pasa a ser la base (sugerido: sí cuando no hay base o cuando la confirmación mantiene el cambio). Es audiometría de confirmación si la última historia cerrada después de la base quedó con CUAT. `CambiarAudiometriaBase` deja la anterior reemplazada, nunca la borra. Los cálculos se guardan al cerrar en `examenes.calculos`, porque los cortes pueden cambiar después.
 - **Cierre**: botón "Confirmar y cerrar" → validación de cierre → la Acción `CerrarExamen` en transacción: cambia estado, sella `cerrado_en`, encola el PDF, calcula su hash SHA-256. Desde ahí el examen es inmutable.
 
 ### 3.6 Estados del examen
@@ -207,7 +209,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `ordenes` | Consecutivo (secuencia `ordenes_consecutivo_seq`), fecha, tipo de evaluación, modalidad (solo intramural en el piloto), cargo, descripción, área, turno, rango salarial, fuente de exposición, `empresa_convenio_id`, `empresa_usuaria_id` (igual a la convenio por defecto; ambas `NULL` si el trabajador es independiente), acompañante y, si es otra persona, responsable | 1 : N exámenes |
 | `tipos_examen` | Especialidad y examen (Tamiz, Voz) | 1 : N plantillas |
 | `plantillas_examen` | Clave, versión, definición JSON, publicada en | Inmutable |
-| `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, `revision` (evita que dos ventanas se pisen), `encabezado` `jsonb` (datos heredados como estaban al cerrar), equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
+| `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, `revision` (evita que dos ventanas se pisen), `encabezado` `jsonb` (datos heredados como estaban al cerrar, con el audiómetro y su calibración), equipo, `calculos` `jsonb` (PTA, SAL, ELI y Larsen como salieron al cerrar), `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
 | `profesionales` | `usuario_id` (único), registro profesional, especialidad, firma (archivo), `activo` | 1 : 1 usuario; N disponibilidades, citas y exámenes |
 | `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, `config/clinico.php`). Dos espacios de la misma profesional no se cruzan (restricción de exclusión) | La Doctora publica sus espacios; el Registrador o ella agendan dentro de ellos |
 | `citas` | Orden, profesional, inicio, fin, estado (programada, cancelada o incumplida) y motivo de cancelación. Dos citas programadas de la misma profesional no se cruzan (restricción de exclusión) | 1 : N exámenes de la misma orden (Tamiz y Voz pueden ir en el mismo bloque) |
@@ -322,7 +324,8 @@ Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entreg
 | `HC-F2-02` | Agenda, estados, pendientes y buscador |
 | `HC-F3-01` | Motor de plantillas, formulario genérico, guardado y cierre |
 | `HC-F3-02` | Dominio de audiometría con pruebas de los 10 casos |
-| `HC-F3-03` | Plantilla Tamiz, tabla de umbrales y audiograma |
+| `HC-F3-03` | Plantilla Tamiz v2: audiómetro con calibración, tabla de umbrales, audiograma, cálculos y sugerencias, audiometría base (CUAT/CUAP) |
+| `HC-F3-04` | Diagnóstico CIE-11 y CIE-10, recomendaciones y remisiones, y datos laborales editables desde la historia |
 | `HC-F4-01` | Plantilla Voz y VHI-10 |
 | `HC-F5-01` | PDF de HC y certificado |
 | `HC-F5-02` | Portal de empresa y listado exportable |

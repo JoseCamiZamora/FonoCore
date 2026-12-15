@@ -65,7 +65,30 @@ final class EncabezadoHistoria
                 'Acompañante' => $orden->acompanante_nombre,
                 'Responsable' => $orden->responsable_nombre,
             ]),
+            ...self::equipo($examen),
         ];
+    }
+
+    /**
+     * El día del examen es el día en que se abrió la historia.
+     *
+     * @return list<array{titulo: string, datos: list<array{etiqueta: string, valor: string}>}>
+     */
+    private static function equipo(Examen $examen): array
+    {
+        $equipo = $examen->equipo;
+
+        if ($equipo === null) {
+            return [];
+        }
+
+        $dia = ($examen->iniciado_en ?? now()->toImmutable())->timezone(config('app.timezone'))->startOfDay();
+
+        return [self::grupo('Equipo', [
+            'Audiómetro' => $equipo->descripcion(),
+            'Calibración' => "{$equipo->calibrado_en->format('d/m/Y')}, vence el {$equipo->vence_en->format('d/m/Y')}",
+            'Aviso' => $equipo->calibracionVencida($dia) ? 'La calibración estaba vencida el día del examen.' : null,
+        ])];
     }
 
     /**

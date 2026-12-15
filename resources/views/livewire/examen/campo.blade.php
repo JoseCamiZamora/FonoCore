@@ -14,7 +14,9 @@
 >
     @switch($campo->tipo)
         @case(\App\Domain\Plantillas\TipoCampo::Opcion)
-            @if ($campo->enBotones)
+            @if ($campo->sugerencia)
+                @include('livewire.examen.campo-sugerido')
+            @elseif ($campo->enBotones)
                 <fieldset class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <legend class="sr-only">{{ $etiqueta }}</legend>
                     <span aria-hidden="true" class="text-sm">{{ $campo->etiqueta }}</span>
@@ -74,7 +76,7 @@
     @if ($campo->ayuda)
         <flux:text class="mt-1 text-sm">{{ $campo->ayuda }}</flux:text>
     @endif
-    @if ($campo->enBotones || $campo->tipo === \App\Domain\Plantillas\TipoCampo::Casillas)
+    @if ($campo->enBotones || $campo->sugerencia || $campo->tipo === \App\Domain\Plantillas\TipoCampo::Casillas)
         <flux:error :name="$modelo" />
     @endif
 </div>

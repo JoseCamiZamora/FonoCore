@@ -9,9 +9,9 @@ use Illuminate\View\Component;
  * Audiograma en SVG generado en el servidor (plan §3.5 y §3.8). Es el mismo componente
  * en la pantalla y en el PDF, así lo que ve la profesional es lo que se imprime.
  *
- * Versión del spike de F0: vía aérea de ambos oídos con los símbolos convencionales
- * (oído derecho: círculo rojo; oído izquierdo: X azul). Masking, no respuesta y vía ósea
- * se agregan en HC-F3-03. Aquí solo hay geometría de dibujo, ningún cálculo clínico.
+ * Vía aérea de ambos oídos con los símbolos convencionales: oído derecho, círculo rojo (triángulo si se enmascaró);
+ * oído izquierdo, X azul (cuadrado si se enmascaró). Una "no respuesta" se dibuja abajo con una flecha y no se une
+ * con la línea (HC-F3-03). Aquí solo hay geometría de dibujo, ningún cálculo clínico.
  */
 class Audiograma extends Component
 {
@@ -37,7 +37,7 @@ class Audiograma extends Component
     private int $margenInferior = 16;
 
     /**
-     * @param  array{derecho?: array<int, int|null>, izquierdo?: array<int, int|null>}  $umbrales  dB HL por frecuencia (Hz); null = sin dato
+     * @param  array<string, array<int, int|array{db: int|null, enmascarado: bool, no_respuesta: bool}|null>>  $umbrales  oído => frecuencia (Hz) => dB HL, o el umbral completo (UmbralesHistoria); null = sin dato
      * @param  list<int>  $frecuencias
      */
     public function __construct(
@@ -73,9 +73,9 @@ class Audiograma extends Component
     }
 
     /**
-     * Puntos con dato de un oído, en el orden de las frecuencias.
+     * Puntos con dato de un oído, en el orden de las frecuencias. Una "no respuesta" va en el nivel más bajo.
      *
-     * @return list<array{frecuencia: int, db: int, x: float, y: float}>
+     * @return list<array{frecuencia: int, db: int, x: float, y: float, enmascarado: bool, no_respuesta: bool}>
      */
     public function puntos(string $oido): array
     {
@@ -83,24 +83,37 @@ class Audiograma extends Component
         $puntos = [];
 
         foreach ($this->frecuencias as $frecuencia) {
-            $db = $valores[$frecuencia] ?? null;
+            $valor = $valores[$frecuencia] ?? null;
+            $umbral = is_array($valor) ? $valor : ['db' => $valor, 'enmascarado' => false, 'no_respuesta' => false];
 
-            if ($db === null) {
+            if ($umbral['no_respuesta']) {
+                $umbral['db'] = self::DB_MAXIMO;
+            }
+
+            if ($umbral['db'] === null) {
                 continue;
             }
 
-            $puntos[] = ['frecuencia' => $frecuencia, 'db' => $db, 'x' => $this->x($frecuencia), 'y' => $this->y($db)];
+            $puntos[] = [
+                'frecuencia' => $frecuencia,
+                'db' => $umbral['db'],
+                'x' => $this->x($frecuencia),
+                'y' => $this->y($umbral['db']),
+                'enmascarado' => $umbral['enmascarado'],
+                'no_respuesta' => $umbral['no_respuesta'],
+            ];
         }
 
         return $puntos;
     }
 
     /**
-     * Coordenadas "x,y x,y ..." para la polilínea que une los puntos de un oído.
+     * Coordenadas "x,y x,y ..." para la polilínea que une los puntos con respuesta de un oído.
      */
     public function trazo(string $oido): string
     {
         return collect($this->puntos($oido))
+            ->reject(fn (array $punto) => $punto['no_respuesta'])
             ->map(fn (array $punto) => $punto['x'].','.$punto['y'])
             ->implode(' ');
     }

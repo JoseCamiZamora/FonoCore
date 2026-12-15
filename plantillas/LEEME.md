@@ -23,10 +23,28 @@ Plantilla → `secciones` → `bloques` → `campos`. Las claves de campo no se 
 | `si` | `{"campo", "valor"}`: el campo solo aplica si otro tiene ese valor |
 | `columnas` | Campos de cada fila, en los de tipo `filas` |
 | `ayuda` | Texto corto debajo del campo |
+| `sugerencia` | Solo en `opcion`: regla que propone la respuesta (`clasificacion_derecho`, `clasificacion_izquierdo`, `interpretacion`, `comparacion_base`, `nueva_base`). Las opciones deben ser exactamente los valores de la regla; cada regla va en un solo campo |
 
 Tipos: `opcion`, `casillas`, `texto`, `texto_largo`, `numero`, `fecha` y `filas`.
 
+## Componentes propios
+
+Un bloque puede llevar `"widget"`: se pinta antes de sus campos, y el bloque puede no tener campos. Cada uno va una
+sola vez por plantilla. Sus datos no van en las respuestas.
+
+| Widget | Qué es | Dónde se guarda |
+| --- | --- | --- |
+| `equipo` | Audiómetro, con aviso si la calibración está vencida | `examenes.equipo_id` |
+| `umbrales` | Tabla de umbrales de vía aérea y audiograma | `audiometria_umbrales` |
+| `resultados_audiometria` | PTA, SAL, ELI y Larsen | `examenes.calculos`, al cerrar |
+| `comparacion_base` | Comparación con la audiometría base vigente | `examenes.calculos`, al cerrar |
+
+Los resultados, la comparación y cualquier campo con `sugerencia` necesitan el bloque `umbrales`.
+Para cerrar se exigen el audiómetro y todos los umbrales.
+
 ## Pendiente
 
-`tamiz/v1.json` es un borrador con las secciones de campos simples. `tamiz/v2.json` (HC-F3-03) agrega equipo,
-umbrales, diagnóstico y recomendaciones, y es la que revisa la profesional. Voz llega en F4.
+`tamiz/v1.json` es un borrador con las secciones de campos simples. `tamiz/v2.json` (HC-F3-03), también borrador,
+agrega el audiómetro, los umbrales con el audiograma, los resultados, la comparación con la base y la clasificación
+audiológica con sugerencias. Diagnóstico y recomendaciones llegan en `tamiz/v3.json` (HC-F3-04), que es la que revisa
+la profesional. Voz llega en F4.
