@@ -41,4 +41,67 @@ return [
     // Cada cuántos segundos se guarda sola una historia abierta, si tiene cambios.
     'guardado_automatico_segundos' => 30,
 
+    /*
+    | Audiometría (HC-F3-02; plan §3.7). Los lee App\Support\Examenes\ParametrosClinicos y los usan las clases de
+    | app/Domain/Audiometria. Todo es sugerencia: la profesional confirma o cambia (CLAUDE.md, regla 7).
+    |
+    | ¡SIMULADOS! Los cortes marcados como simulados son de ejemplo (decisión del 15 de diciembre de 2026) mientras
+    | la profesional entrega las reglas de GATISST, SAL, ELI y Larsen. Al recibirlas, cámbielos aquí, ponga
+    | 'simulados' en false y reemplace los casos de tests/Fixtures/audiometria por los reales.
+    */
+    'audiometria' => [
+        'simulados' => true,
+
+        // Vía aérea que se mide en Tamiz, en Hz, y el rango de la tabla de umbrales.
+        'frecuencias' => [250, 500, 1000, 2000, 3000, 4000, 6000, 8000],
+        'db_minimo' => -10,
+        'db_maximo' => 120,
+        'paso_db' => 5,
+        // Valor con que cuenta una "no respuesta" en los promedios (simulado).
+        'db_no_respuesta' => 125,
+
+        'frecuencias_pta' => [500, 1000, 2000, 3000],
+
+        // SAL: promedio de 500, 1000 y 2000 Hz (simulado).
+        'frecuencias_sal' => [500, 1000, 2000],
+        'grados_sal' => [
+            ['grado' => 'A', 'hasta' => 16, 'descripcion' => 'Normal'],
+            ['grado' => 'B', 'hasta' => 30, 'descripcion' => 'Casi normal'],
+            ['grado' => 'C', 'hasta' => 45, 'descripcion' => 'Hipoacusia leve'],
+            ['grado' => 'D', 'hasta' => 60, 'descripcion' => 'Hipoacusia moderada'],
+            ['grado' => 'E', 'hasta' => 90, 'descripcion' => 'Hipoacusia grave'],
+            ['grado' => 'F', 'hasta' => null, 'descripcion' => 'Hipoacusia profunda'],
+        ],
+
+        // ELI: 4000 Hz menos la corrección por presbiacusia según sexo (código del catálogo de sexos) y edad (simulado).
+        'frecuencia_eli' => 4000,
+        'grados_eli' => [
+            ['grado' => 'A', 'hasta' => 7, 'descripcion' => 'Excelente'],
+            ['grado' => 'B', 'hasta' => 14, 'descripcion' => 'Bueno'],
+            ['grado' => 'C', 'hasta' => 22, 'descripcion' => 'Normal'],
+            ['grado' => 'D', 'hasta' => 29, 'descripcion' => 'Sospecha de hipoacusia por ruido'],
+            ['grado' => 'E', 'hasta' => null, 'descripcion' => 'Indicio de hipoacusia por ruido'],
+        ],
+        'correccion_presbiacusia' => [
+            'H' => [['desde' => 0, 'correccion' => 0], ['desde' => 30, 'correccion' => 3], ['desde' => 35, 'correccion' => 7], ['desde' => 40, 'correccion' => 11], ['desde' => 45, 'correccion' => 15], ['desde' => 50, 'correccion' => 20], ['desde' => 55, 'correccion' => 26], ['desde' => 60, 'correccion' => 32]],
+            'M' => [['desde' => 0, 'correccion' => 0], ['desde' => 30, 'correccion' => 2], ['desde' => 35, 'correccion' => 4], ['desde' => 40, 'correccion' => 7], ['desde' => 45, 'correccion' => 10], ['desde' => 50, 'correccion' => 14], ['desde' => 55, 'correccion' => 19], ['desde' => 60, 'correccion' => 24]],
+        ],
+
+        // Un umbral mayor que este es un descenso (simulado).
+        'limite_normal_db' => 25,
+
+        // Larsen (simulado): grado I, solo la central; II, la central y una vecina; III, alguna conversacional.
+        'larsen_frecuencia_central' => 4000,
+        'larsen_frecuencias_vecinas' => [3000, 6000],
+        'larsen_frecuencias_conversacionales' => [500, 1000, 2000],
+
+        // GATISST (simulado): zona de lenguaje y promedio hasta el que aún es "funcional".
+        'zona_lenguaje' => [500, 1000, 2000, 3000],
+        'limite_funcional_pta_db' => 40,
+
+        // Comparación con la base: 15 dB (plan §3.7) en estas frecuencias (simulado).
+        'cambio_significativo_db' => 15,
+        'frecuencias_comparacion' => [500, 1000, 2000, 3000, 4000, 6000],
+    ],
+
 ];

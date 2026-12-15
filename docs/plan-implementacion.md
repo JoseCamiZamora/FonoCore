@@ -337,7 +337,7 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Tema | Riesgo | Propuesta | Decide | Cuándo |
 | --- | --- | --- | --- | --- |
 | Norma de evaluaciones ocupacionales | La Res. 2346 de 2007 fue [derogada por la Res. 1843 de 2025](https://www.cancilleria.gov.co/normograma/compilacion/docs/resolucion_mtra_1843_2025.htm); contenidos mínimos y reserva pueden haber cambiado | Revisarla con la profesional antes de cerrar plantillas y certificado | Profesional + asesor | Antes de F3 |
-| Reglas GATISST y cortes del VHI-10 | Una sugerencia mal calibrada induce error | Parámetros configurables y 10 + 5 casos reales como pruebas automáticas | Profesional | Antes de F3 |
+| Reglas GATISST y cortes del VHI-10 | Una sugerencia mal calibrada induce error | Parámetros configurables y 10 + 5 casos reales como pruebas automáticas. **15 dic 2026:** las de audiometría van simuladas en `config/clinico.php` (`simulados: true`) con 10 casos simulados, hasta recibir las reales | Profesional | Antes de salir a producción |
 | Reserva de la HC | Entregar la HC completa a la empresa viola la reserva | Portal solo con certificado; test que lo garantiza | Profesional | Antes de F3 |
 | Firma no certificada | Validez ante auditoría | Firma registrada + sello de tiempo + hash; firma certificada en fase 2 | Profesional | Antes de F5 |
 | Formato de los PDF | Sin plantilla de referencia | Pedir un PDF actual de SIMEON de Tamiz y Voz | Profesional | Antes de F5 |
