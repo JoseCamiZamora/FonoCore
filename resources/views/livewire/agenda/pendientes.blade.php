@@ -89,6 +89,12 @@
                                 <flux:button size="sm" variant="ghost" wire:click="abrirCancelarExamenes({{ $fila->orden_id }}, {{ $fila->id }})">Cancelar examen</flux:button>
                             @endcan
                         @endif
+                        @php($examen = $fila)
+                        @if ($examen->quedoPendienteEnSuCita())
+                            @can('cancelar', \App\Models\Examen::class)
+                                <flux:button size="sm" variant="ghost" wire:click="abrirSacarExamen({{ $examen->id }})">Otra fecha o cancelar</flux:button>
+                            @endcan
+                        @endif
                         <x-enlace-historia :examen="$fila" />
                         <flux:button size="sm" :href="route('pacientes.editar', ['paciente' => $paciente, 'seccion' => 'ordenes'])" wire:navigate>Ver</flux:button>
                     </flux:table.cell>
@@ -102,4 +108,5 @@
     </flux:table>
 
     @include('livewire.agenda.ventana-cancelar-examenes')
+    @include('livewire.agenda.ventana-sacar-examen')
 </div>

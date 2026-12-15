@@ -272,6 +272,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 - Disponibilidad: la Doctora publica sus espacios (bloques de 40 min por defecto, parámetro); el Registrador (o la misma Doctora) ubica en ellos los exámenes Asignados de una orden. Nada se agenda automáticamente; Tamiz y Voz de la misma orden pueden ir en un solo bloque.
 - Vista día/semana con tarjetas (hora, estado, examen, trabajador, No. orden, convenio); clic abre la HC. Cada Doctora ve su agenda; la arquitectura admite varias profesionales.
 - Si el trabajador no se presentó, la misma orden se vuelve a agendar (decisión del 14 dic 2026); la falta queda en la cita incumplida.
+- Si se va después de empezar uno de los exámenes de la cita, el otro se pasa a otra fecha o se cancela, con motivo (decisión del 15 dic 2026).
 - Pendientes de 180 días (Asignados, con los Aplazados / En proceso / Incumplidos) y buscador con filtros; ambos con paginación y filtros en la URL (`#[Url]` de Livewire) para poder compartir el enlace.
 - Formularios Tamiz y Voz sobre el motor de plantillas, con todo lo descrito en 3.5.
 - Historial de cambios por examen (desde la auditoría).

@@ -26,7 +26,7 @@ use Livewire\WithPagination;
 #[Title('Pendientes')]
 class Pendientes extends Component
 {
-    use CancelaExamenes, WithPagination;
+    use CancelaExamenes, SacaExamenesDeCita, WithPagination;
 
     private const PESTANAS = [
         'asignados' => ['Asignados', [EstadoExamen::Asignado, EstadoExamen::Aplazado]],
@@ -80,7 +80,7 @@ class Pendientes extends Component
     public function examenes(): LengthAwarePaginator
     {
         return $this->consulta($this->pestana)
-            ->with(['tipoExamen', 'cita', 'orden.paciente.tipoDocumento', 'orden.empresaConvenio'])
+            ->with(['tipoExamen', 'cita.examenes', 'orden.paciente.tipoDocumento', 'orden.empresaConvenio'])
             ->join('ordenes', 'ordenes.id', '=', 'examenes.orden_id')
             ->select('examenes.*')
             ->orderBy('ordenes.fecha')
@@ -92,6 +92,17 @@ class Pendientes extends Component
     protected function ordenPropia(int $ordenId): Orden
     {
         return Orden::findOrFail($ordenId);
+    }
+
+    protected function examenPropio(int $examenId): Examen
+    {
+        return Examen::findOrFail($examenId);
+    }
+
+    protected function alSacarExamen(Examen $examen): void
+    {
+        unset($this->examenes);
+        session()->now('estado', $examen->estado === EstadoExamen::Aplazado ? 'Examen aplazado. Ya se puede agendar de nuevo.' : 'Examen cancelado. Su orden sigue en el buscador.');
     }
 
     protected function alCancelarExamenes(): void

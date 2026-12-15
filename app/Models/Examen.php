@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoCita;
 use App\Enums\EstadoExamen;
 use App\Models\Catalogos\Enfasis;
 use App\Models\Catalogos\TipoExamen;
@@ -33,6 +34,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property EstadoExamen $estado
  * @property int|null $profesional_id
  * @property int|null $cita_id
+ * @property string|null $motivo_aplazamiento Si se sacó de su cita para hacerlo otro día (SacarExamenDeCita)
  * @property string|null $motivo_cancelacion Si se canceló sin cita (CancelarExamenes) o ya abierto (CancelarHistoria)
  * @property int|null $plantilla_id
  * @property array<string, mixed>|null $respuestas
@@ -69,6 +71,7 @@ class Examen extends Model implements Auditable
      */
     protected $attributeModifiers = [
         'motivo_cancelacion' => DatoReservado::class,
+        'motivo_aplazamiento' => DatoReservado::class,
         'respuestas' => DatoReservado::class,
         'encabezado' => DatoReservado::class,
     ];
@@ -147,6 +150,17 @@ class Examen extends Model implements Auditable
     public function notas(): HasMany
     {
         return $this->hasMany(NotaAclaratoria::class)->oldest()->oldest('id');
+    }
+
+    /**
+     * Sigue Asignado en una cita cuya atención ya empezó con otro examen (o que ya se cerró o se canceló): la cita
+     * no se puede cambiar completa, así que este se pasa a otra fecha o se cancela solo (SacarExamenDeCita).
+     */
+    public function quedoPendienteEnSuCita(): bool
+    {
+        return $this->estado === EstadoExamen::Asignado
+            && $this->cita?->estado === EstadoCita::Programada
+            && $this->cita->examenes->contains(fn (Examen $otro) => $otro->estado !== EstadoExamen::Asignado);
     }
 
     /** Asignado sin cita, Aplazado en espera de fecha nueva o No se presentó (plan §3.6). */
