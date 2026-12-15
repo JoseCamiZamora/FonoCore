@@ -16,7 +16,7 @@ use Livewire\Component;
 
 /**
  * Portal de empresa (HC-F5-02; maqueta aprobada el 15 de diciembre de 2026): busca por el documento completo del
- * trabajador y ofrece sus certificados. No hay lista de trabajadores ni búsqueda por nombre, y el documento no va en la
+ * trabajador y ofrece sus certificados; los de un periodo van en DescargarVarios (HC-F5-04). No hay lista de trabajadores ni búsqueda por nombre, y el documento no va en la
  * dirección de la página.
  *
  * Qué certificados ve lo decide DocumentoExamen::filtrarParaEmpresa. La respuesta es la misma si el trabajador no

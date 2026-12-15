@@ -11,4 +11,8 @@ return [
     // Búsquedas por minuto de cada usuario: frena a quien pruebe documentos al azar.
     'busquedas_por_minuto' => 30,
 
+    // «Descargar varios» (HC-F5-04): periodo más largo y certificados por ZIP, para que la descarga no se corte.
+    'meses_por_descarga' => 3,
+    'certificados_por_descarga' => 300,
+
 ];

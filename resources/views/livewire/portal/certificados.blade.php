@@ -4,7 +4,7 @@
             <flux:text class="text-sm">{{ $this->empresa->razon_social }} · NIT {{ $this->empresa->nit }}</flux:text>
         @endif
         <flux:heading size="xl" level="1">Certificados de sus trabajadores</flux:heading>
-        <flux:subheading>Escriba el número de documento completo. Aparecen los certificados de los exámenes que contrató su empresa.</flux:subheading>
+        <flux:subheading>Busque a un trabajador por su documento completo, o descargue juntos los certificados de un periodo. Aparecen los de los exámenes que contrató su empresa.</flux:subheading>
     </div>
 
     @if (! $this->empresa)
@@ -58,6 +58,8 @@
                 </section>
             @endif
         </div>
+
+        <livewire:portal.descargar-varios />
 
         <flux:text class="text-sm">El certificado muestra el resultado, las restricciones, las recomendaciones y las remisiones. La historia clínica es reservada y solo se entrega al trabajador. Cada descarga queda registrada.</flux:text>
     @endif

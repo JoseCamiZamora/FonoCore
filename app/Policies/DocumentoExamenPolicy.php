@@ -26,14 +26,20 @@ class DocumentoExamenPolicy
     /** Descargar un certificado desde el portal de empresa. */
     public function descargarEnPortal(User $usuario, DocumentoExamen $documento): bool
     {
-        if ($usuario->empresa_id === null || ! $usuario->can(Permiso::DescargarCertificadosPropios->value)) {
+        if (! $this->descargarVarios($usuario)) {
             return false;
         }
 
         $consulta = DocumentoExamen::query()->withoutGlobalScopes()->whereKey($documento->id);
-        DocumentoExamen::filtrarParaEmpresa($consulta, $usuario->empresa_id);
+        DocumentoExamen::filtrarParaEmpresa($consulta, (int) $usuario->empresa_id);
 
         return $consulta->exists();
+    }
+
+    /** Usar «Descargar varios» (HC-F5-04); cuáles trae lo decide DocumentoExamen::filtrarParaEmpresa. */
+    public function descargarVarios(User $usuario): bool
+    {
+        return $usuario->empresa_id !== null && $usuario->can(Permiso::DescargarCertificadosPropios->value);
     }
 
     public function create(User $usuario): bool
