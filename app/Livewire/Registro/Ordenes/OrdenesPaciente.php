@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Registro\Ordenes;
 
+use App\Enums\EstadoExamen;
 use App\Livewire\Agenda\CancelaCitas;
 use App\Livewire\Agenda\CancelaExamenes;
+use App\Livewire\Agenda\SacaExamenesDeCita;
 use App\Models\Cita;
 use App\Models\Examen;
 use App\Models\Orden;
@@ -21,7 +23,7 @@ use Livewire\Component;
  */
 class OrdenesPaciente extends Component
 {
-    use CancelaCitas, CancelaExamenes;
+    use CancelaCitas, CancelaExamenes, SacaExamenesDeCita;
 
     #[Locked]
     public Paciente $paciente;
@@ -66,6 +68,16 @@ class OrdenesPaciente extends Component
     protected function alCancelarExamenes(): void
     {
         $this->recargar('Examen cancelado.');
+    }
+
+    protected function examenPropio(int $examenId): Examen
+    {
+        return Examen::whereHas('orden', fn ($q) => $q->where('paciente_id', $this->paciente->id))->findOrFail($examenId);
+    }
+
+    protected function alSacarExamen(Examen $examen): void
+    {
+        $this->recargar($examen->estado === EstadoExamen::Aplazado ? 'Examen aplazado. Ya se puede agendar de nuevo.' : 'Examen cancelado.');
     }
 
     protected function ordenPropia(int $ordenId): Orden

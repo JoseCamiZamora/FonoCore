@@ -143,6 +143,11 @@
                                 @else
                                     <x-enlace-historia :examen="$examen" />
                                 @endif
+                                @if ($examen->quedoPendienteEnSuCita())
+                                    @can('cancelar', \App\Models\Examen::class)
+                                        <flux:button size="sm" variant="ghost" wire:click="abrirSacarExamen({{ $examen->id }})">Otra fecha o cancelar</flux:button>
+                                    @endcan
+                                @endif
                             </div>
                         @empty
                             <flux:text class="text-sm">No se presentó. Los exámenes se volvieron a agendar en otra cita.</flux:text>
@@ -169,4 +174,5 @@
     @endif
 
     @include('livewire.agenda.ventana-cancelar')
+    @include('livewire.agenda.ventana-sacar-examen')
 </div>

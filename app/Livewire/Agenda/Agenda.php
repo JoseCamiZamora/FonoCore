@@ -5,8 +5,10 @@ namespace App\Livewire\Agenda;
 use App\Actions\Agenda\MarcarNoSePresento;
 use App\Actions\Examenes\IniciarExamen;
 use App\Enums\EstadoCita;
+use App\Enums\EstadoExamen;
 use App\Enums\Permiso;
 use App\Models\Cita;
+use App\Models\Examen;
 use App\Models\Profesional;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -28,7 +30,7 @@ use Throwable;
 #[Title('Agenda')]
 class Agenda extends Component
 {
-    use CancelaCitas, ConSemana;
+    use CancelaCitas, ConSemana, SacaExamenesDeCita;
 
     #[Url(except: 'dia')]
     public string $vista = 'dia';
@@ -131,6 +133,18 @@ class Agenda extends Component
 
         app(IniciarExamen::class)($examen, auth()->user()->profesional ?? abort(403));
         $this->redirectRoute('hc.diligenciar', $examen, navigate: true);
+    }
+
+    protected function examenPropio(int $examenId): Examen
+    {
+        return Examen::whereHas('cita', fn (Builder $q) => $q->where('profesional_id', $this->profesional()->id ?? 0))->findOrFail($examenId);
+    }
+
+    protected function alSacarExamen(Examen $examen): void
+    {
+        session()->now('estado', $examen->estado === EstadoExamen::Aplazado
+            ? "{$examen->tipoExamen->nombre} quedó Aplazado. Agéndelo de nuevo cuando sepa la fecha."
+            : "{$examen->tipoExamen->nombre} quedó Cancelado.");
     }
 
     protected function citaPropia(int $citaId): Cita

@@ -43,6 +43,11 @@
                                                         {{ $examen->tipoExamen->nombre }} · {{ $examen->estado->etiqueta() }}
                                                     </flux:badge>
                                                     <x-enlace-historia :examen="$examen" size="xs" />
+                                                    @if ($examen->quedoPendienteEnSuCita())
+                                                        @can('cancelar', \App\Models\Examen::class)
+                                                            <flux:button size="xs" variant="ghost" wire:click="abrirSacarExamen({{ $examen->id }})">Otra fecha o cancelar</flux:button>
+                                                        @endcan
+                                                    @endif
                                                 @endforeach
                                             </div>
                                             <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -100,4 +105,5 @@
 
     @include('livewire.agenda.ventana-cancelar')
     @include('livewire.agenda.ventana-cancelar-examenes')
+    @include('livewire.agenda.ventana-sacar-examen')
 </div>
