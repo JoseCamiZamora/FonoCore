@@ -18,6 +18,10 @@
             @if (in_array($tipo, $documentosPendientes, true))
                 <flux:text class="text-sm" role="status">{{ $versiones->isEmpty() ? 'Se está generando.' : 'Se está generando la versión con la última nota.' }}</flux:text>
             @endif
+            @php($descarga = $versiones->flatMap->descargas->sortByDesc('descargado_en')->first())
+            @if ($descarga)
+                <flux:text class="text-sm">Última descarga de la empresa: {{ $descarga->descargado_en->timezone(config('app.timezone'))->format('d/m/Y H:i') }}, {{ $descarga->usuario->name }} (versión {{ $versiones->firstWhere('id', $descarga->documento_id)?->version }}).</flux:text>
+            @endif
             @if ($versiones->first()?->es_borrador)
                 <flux:text class="text-sm">Salió marcado «Sin validez»: la plantilla, los cortes o los datos de la IPS todavía son de prueba.</flux:text>
             @endif

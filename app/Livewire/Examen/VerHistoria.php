@@ -3,6 +3,7 @@
 namespace App\Livewire\Examen;
 
 use App\Actions\Examenes\AgregarNotaAclaratoria;
+use App\Domain\Plantillas\ResultadoCertificado;
 use App\Domain\Plantillas\Widget;
 use App\Jobs\GenerarDocumentosExamenJob;
 use App\Models\Examen;
@@ -29,6 +30,7 @@ use Livewire\Component;
  * salen hoy con los umbrales guardados.
  *
  * De una cerrada se descargan la historia en PDF y el certificado de la empresa (HC-F5-01), que se generan en cola.
+ * Una nota aclaratoria puede corregir además el certificado (HC-F5-02).
  */
 #[Layout('components.layouts.historia')]
 class VerHistoria extends Component
@@ -40,6 +42,12 @@ class VerHistoria extends Component
 
     public string $texto = '';
 
+    public bool $corrigeCertificado = false;
+
+    public string $certificadoResultado = '';
+
+    public string $certificadoRestricciones = '';
+
     public function mount(Examen $examen): void
     {
         $this->authorize('verClinico', $examen);
@@ -50,7 +58,17 @@ class VerHistoria extends Component
     #[Computed]
     public function examen(): Examen
     {
-        return Examen::with(['orden.paciente', 'tipoExamen', 'plantilla', 'profesional.usuario', 'notas.usuario', 'equipo', 'sugerencias', 'documentos'])->findOrFail($this->examenId);
+        return Examen::with(['orden.paciente', 'tipoExamen', 'plantilla', 'profesional.usuario', 'notas.usuario', 'equipo', 'sugerencias', 'documentos.descargas.usuario'])->findOrFail($this->examenId);
+    }
+
+    /** Al marcar «También corrige el certificado», parte de lo que la empresa ve hoy. */
+    public function updatedCorrigeCertificado(bool $corrige): void
+    {
+        if ($corrige && ContenidoCertificado::disponible($this->examen())) {
+            $vigente = ContenidoCertificado::vigente($this->examen());
+            $this->certificadoResultado = $vigente['resultado']->value;
+            $this->certificadoRestricciones = (string) $vigente['restricciones'];
+        }
     }
 
     public function agregarNota(): void
@@ -59,14 +77,22 @@ class VerHistoria extends Component
         $this->resetErrorBag();
 
         try {
-            app(AgregarNotaAclaratoria::class)($this->examen(), auth()->user() ?? abort(403), $this->motivo, $this->texto);
+            app(AgregarNotaAclaratoria::class)($this->examen(), auth()->user() ?? abort(403), $this->motivo, $this->texto, $this->corrigeCertificado
+                ? ['resultado' => $this->certificadoResultado, 'restricciones' => $this->certificadoRestricciones]
+                : null);
         } catch (ValidationException $e) {
-            $this->setErrorBag($e->validator->errors());
+            foreach ($e->errors() as $campo => $mensajes) {
+                $this->addError(match ($campo) {
+                    'certificado_resultado' => 'certificadoResultado',
+                    'certificado_restricciones' => 'certificadoRestricciones',
+                    default => $campo,
+                }, $mensajes[0]);
+            }
 
             return;
         }
 
-        $this->reset('motivo', 'texto');
+        $this->reset('motivo', 'texto', 'corrigeCertificado', 'certificadoResultado', 'certificadoRestricciones');
         unset($this->examen);
         session()->now('estado', 'Nota agregada.');
     }
@@ -105,6 +131,7 @@ class VerHistoria extends Component
             'sugeridas' => $sugeridas,
             'documentosPendientes' => DocumentosDeExamen::pendientes($examen),
             'llevaCertificado' => ContenidoCertificado::disponible($examen),
+            'resultados' => ResultadoCertificado::cases(),
         ])->title('Historia clínica');
     }
 }

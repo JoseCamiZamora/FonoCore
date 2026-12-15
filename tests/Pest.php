@@ -5,6 +5,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
+require_once __DIR__.'/Soporte/historias.php';
+
 /*
 |--------------------------------------------------------------------------
 | Test Case

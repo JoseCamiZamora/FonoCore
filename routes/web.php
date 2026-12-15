@@ -3,8 +3,10 @@
 use App\Enums\Area;
 use App\Enums\Permiso;
 use App\Http\Controllers\ArchivoPacienteController;
+use App\Http\Controllers\CertificadoPortalController;
 use App\Http\Controllers\DescargaImportacionController;
 use App\Http\Controllers\DocumentoExamenController;
+use App\Http\Controllers\ExportarExamenesCerradosController;
 use App\Http\Controllers\FirmaConsentimientoController;
 use App\Http\Controllers\FirmaProfesionalController;
 use App\Livewire\Admin\Catalogos\GestionCatalogos;
@@ -20,6 +22,7 @@ use App\Livewire\Agenda\MiDisponibilidad;
 use App\Livewire\Agenda\Pendientes;
 use App\Livewire\Examen\FormularioExamen;
 use App\Livewire\Examen\VerHistoria;
+use App\Livewire\Portal\Certificados;
 use App\Livewire\Registro\Consentimientos\ConsentimientoOrden;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
@@ -27,6 +30,7 @@ use App\Livewire\Registro\Ordenes\FormularioOrden;
 use App\Livewire\Registro\Pacientes\FormularioPaciente;
 use App\Livewire\Registro\Pacientes\ImportarPacientes;
 use App\Livewire\Registro\Pacientes\ListadoPacientes;
+use App\Livewire\Reportes\ExamenesCerrados;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -111,6 +115,15 @@ Route::middleware(['auth', Area::Interna->middleware()])->group(function () use 
             Route::livewire('/ordenes', BuscadorOrdenes::class)->name('ordenes');
         });
 
+    // Exámenes cerrados y su Excel (HC-F5-02), sin contenido clínico.
+    Route::middleware('permission:'.Permiso::VerAgenda->value)
+        ->prefix('reportes/examenes-cerrados')
+        ->name('reportes.examenes-cerrados')
+        ->group(function () {
+            Route::livewire('/', ExamenesCerrados::class);
+            Route::get('/excel', ExportarExamenesCerradosController::class)->name('.excel');
+        });
+
     // Disponibilidad (HC-F2-01): cada profesional publica sus horas (DisponibilidadPolicy).
     Route::livewire('/agenda/disponibilidad', MiDisponibilidad::class)
         ->middleware('permission:'.Permiso::GestionarDisponibilidad->value)
@@ -170,12 +183,13 @@ Route::middleware(['auth', Area::Administracion->middleware()])
             ->name('catalogos.index');
     });
 
-// Portal de empresa.
+// Portal de empresa (HC-F5-02): solo certificados de los exámenes que contrató (DocumentoExamen::filtrarParaEmpresa).
 Route::middleware(['auth', Area::Portal->middleware()])
     ->prefix('portal')
     ->name('portal.')
     ->group(function () {
-        Route::view('/', 'portal.inicio')->name('inicio');
+        Route::livewire('/', Certificados::class)->name('inicio');
+        Route::get('/certificados/{documento}', CertificadoPortalController::class)->whereNumber('documento')->name('certificado');
     });
 
 // Archivos en disco privado: cada uno lo autoriza su Policy (plan §3.3).
