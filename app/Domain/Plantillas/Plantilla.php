@@ -2,17 +2,21 @@
 
 namespace App\Domain\Plantillas;
 
+use App\Domain\Voz\CalculadoraVhi10;
+use App\Domain\Voz\DominioVhi10;
+
 /**
  * Plantilla de un examen (plan §3.4): secciones → bloques → campos. PHP puro: se lee del JSON del repositorio o de
  * plantillas_examen.definicion y valida su estructura. Las claves de campo son únicas en toda la plantilla,
  * porque las respuestas se guardan en un solo nivel (clave => valor).
  *
- * Un bloque puede llevar un componente propio ("widget", HC-F3-03) antes de sus campos, o solo el componente.
+ * Un bloque puede llevar un componente propio ("widget", HC-F3-03) antes de sus campos, o solo el componente. El del
+ * VHI-10 lleva además sus "preguntas" (HC-F4-01), para que su redacción quede versionada con la plantilla.
  */
 final readonly class Plantilla
 {
     /**
-     * @param  array<string, array{titulo: string, bloques: list<array{titulo: string|null, widget: Widget|null, campos: list<Campo>}>}>  $secciones
+     * @param  array<string, array{titulo: string, bloques: list<array{titulo: string|null, widget: Widget|null, preguntas: array<int, array{texto: string, dominio: DominioVhi10}>, campos: list<Campo>}>}>  $secciones
      * @param  array<string, Campo>  $campos
      * @param  array<string, string>  $widgets  Valor del widget => sección donde va
      */
@@ -74,7 +78,7 @@ final readonly class Plantilla
                     $widgets[$widget->value] = $claveSeccion;
                 }
 
-                $bloques[] = ['titulo' => $bloque['titulo'] ?? null, 'widget' => $widget, 'campos' => $delBloque];
+                $bloques[] = ['titulo' => $bloque['titulo'] ?? null, 'widget' => $widget, 'preguntas' => self::preguntas($widget, $bloque['preguntas'] ?? null), 'campos' => $delBloque];
             }
 
             $secciones[$claveSeccion] = ['titulo' => (string) $seccion['titulo'], 'bloques' => $bloques];
@@ -96,10 +100,19 @@ final readonly class Plantilla
             throw new PlantillaInvalida('Una sugerencia solo puede ir en un campo.');
         }
 
-        $conUmbrales = array_filter(array_keys($widgets), fn (string $w) => Widget::from($w)->necesitaUmbrales());
+        $necesarios = array_filter([
+            ...array_map(fn (string $w) => Widget::from($w)->necesita(), array_keys($widgets)),
+            ...array_map(fn (string $s) => Sugerencia::from($s)->necesita(), array_values($sugerencias)),
+        ]);
 
-        if (($sugerencias !== [] || $conUmbrales !== []) && ! isset($widgets[Widget::Umbrales->value])) {
-            throw new PlantillaInvalida('Las sugerencias, los resultados y la comparación con la base necesitan el bloque de umbrales.');
+        foreach ($necesarios as $necesario) {
+            if (! isset($widgets[$necesario->value])) {
+                throw new PlantillaInvalida("Las sugerencias y los resultados necesitan el bloque de {$necesario->value}.");
+            }
+        }
+
+        if (isset($widgets[Widget::Umbrales->value], $widgets[Widget::Vhi10->value])) {
+            throw new PlantillaInvalida('Una plantilla no puede llevar a la vez los umbrales y el VHI-10.');
         }
 
         return new self($clave, $version, $datos['borrador'], $secciones, $campos, $widgets);
@@ -120,6 +133,45 @@ final readonly class Plantilla
         }
 
         return null;
+    }
+
+    /** @return array<int, array{texto: string, dominio: DominioVhi10}> pregunta (1 a 10) => texto y dominio */
+    public function preguntasVhi10(): array
+    {
+        foreach ($this->secciones[$this->widgets[Widget::Vhi10->value] ?? '']['bloques'] ?? [] as $bloque) {
+            if ($bloque['widget'] === Widget::Vhi10) {
+                return $bloque['preguntas'];
+            }
+        }
+
+        return [];
+    }
+
+    /** @return array<int, array{texto: string, dominio: DominioVhi10}> */
+    private static function preguntas(?Widget $widget, mixed $preguntas): array
+    {
+        if ($widget !== Widget::Vhi10) {
+            return $preguntas === null ? [] : throw new PlantillaInvalida('Solo el bloque del VHI-10 lleva preguntas.');
+        }
+
+        $lista = [];
+
+        foreach (is_array($preguntas) ? array_values($preguntas) : [] as $i => $pregunta) {
+            $texto = $pregunta['texto'] ?? null;
+            $dominio = DominioVhi10::tryFrom(is_string($pregunta['dominio'] ?? null) ? $pregunta['dominio'] : '');
+
+            if (! is_string($texto) || trim($texto) === '' || $dominio === null) {
+                throw new PlantillaInvalida('Cada pregunta del VHI-10 necesita texto y dominio (funcional, fisico o emocional).');
+            }
+
+            $lista[$i + 1] = ['texto' => $texto, 'dominio' => $dominio];
+        }
+
+        if (count($lista) !== CalculadoraVhi10::PREGUNTAS) {
+            throw new PlantillaInvalida('El VHI-10 necesita sus 10 preguntas.');
+        }
+
+        return $lista;
     }
 
     /** @param  array<string, string>  $usados */

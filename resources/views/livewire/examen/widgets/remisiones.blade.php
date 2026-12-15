@@ -1,0 +1,33 @@
+{{-- Remisiones del catálogo del tipo de examen, cada una con su motivo (HC-F4-01). El motivo no sale en el certificado de la empresa. --}}
+@if ($editable)
+    <fieldset class="flex flex-col">
+        <legend class="mb-2 text-sm">Marque a quién remite y escriba el motivo de cada una. El certificado de la empresa muestra a quién se remite, nunca el motivo.</legend>
+        @if ($this->remisionesDisponibles->isEmpty())
+            <flux:text class="text-sm">No hay remisiones para este examen. Pídale al administrador que las registre en Configuración › Catálogos › Remisiones.</flux:text>
+        @endif
+        @foreach ($this->remisionesDisponibles as $remision)
+            <div wire:key="remision-{{ $remision->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-zinc-200 py-1.5 dark:border-zinc-700">
+                <label class="flex min-h-11 flex-1 basis-56 cursor-pointer items-center gap-2.5 text-sm">
+                    <input type="checkbox" wire:model="remisiones.{{ $remision->id }}.marcada" class="size-5 shrink-0 accent-[var(--color-accent)]" />
+                    <span>{{ $remision->nombre }}@unless ($remision->activo) <span class="text-zinc-600 dark:text-zinc-300">(inactiva)</span>@endunless</span>
+                </label>
+                <div class="min-w-0 flex-[2] basis-80" x-show="$wire.remisiones[{{ $remision->id }}]?.marcada" @unless ($this->remisiones[$remision->id]['marcada'] ?? false) x-cloak @endunless>
+                    <flux:input wire:model="remisiones.{{ $remision->id }}.motivo" aria-label="Motivo de la remisión a {{ $remision->nombre }}" placeholder="Motivo (obligatorio para cerrar)" maxlength="{{ \App\Support\Examenes\RemisionesHistoria::MAX_MOTIVO }}" />
+                </div>
+                <div class="w-full"><flux:error name="remisiones.{{ $remision->id }}" /></div>
+            </div>
+        @endforeach
+        <flux:error name="remisiones" />
+    </fieldset>
+@else
+    @php($marcadas = ($examen ?? $this->examen)->remisiones()->with('remision')->get())
+    @if ($marcadas->isEmpty())
+        <flux:text class="text-sm">Sin remisiones.</flux:text>
+    @else
+        <ul class="list-disc ps-5 text-sm">
+            @foreach ($marcadas as $fila)
+                <li wire:key="remision-lectura-{{ $fila->id }}"><span class="font-medium">{{ $fila->remision->nombre }}:</span> {{ $fila->motivo ?? 'falta el motivo' }}</li>
+            @endforeach
+        </ul>
+    @endif
+@endif

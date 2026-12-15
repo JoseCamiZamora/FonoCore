@@ -11,6 +11,7 @@ use App\Models\Catalogos\IdentidadGenero;
 use App\Models\Catalogos\NivelEducativo;
 use App\Models\Catalogos\RangoSalarial;
 use App\Models\Catalogos\Recomendacion;
+use App\Models\Catalogos\Remision;
 use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\TipoExamen;
 use App\Models\Catalogos\Turno;
@@ -33,6 +34,7 @@ enum CatalogoAdministrable: string
     case RangosSalariales = 'rangos-salariales';
     case FuentesExposicion = 'fuentes-exposicion';
     case Recomendaciones = 'recomendaciones';
+    case Remisiones = 'remisiones';
 
     // Oficiales (solo activar o desactivar)
     case TiposDocumento = 'tipos-documento';
@@ -62,6 +64,7 @@ enum CatalogoAdministrable: string
             self::RangosSalariales => 'Rangos salariales',
             self::FuentesExposicion => 'Fuentes de exposición a riesgo',
             self::Recomendaciones => 'Recomendaciones',
+            self::Remisiones => 'Remisiones',
             self::TiposDocumento => 'Tipos de documento',
             self::Sexos => 'Sexo biológico',
             self::GruposEtnicos => 'Grupo étnico',
@@ -92,6 +95,7 @@ enum CatalogoAdministrable: string
             self::RangosSalariales => RangoSalarial::class,
             self::FuentesExposicion => FuenteExposicion::class,
             self::Recomendaciones => Recomendacion::class,
+            self::Remisiones => Remision::class,
             default => CatalogoImportable::from($this->value)->modelo(),
         };
     }
@@ -110,7 +114,7 @@ enum CatalogoAdministrable: string
     {
         return match ($this) {
             self::TiposExamen => ['especialidad' => 'Especialidad'],
-            self::Recomendaciones => ['tipo_examen_id' => 'Tipo de examen'],
+            self::Recomendaciones, self::Remisiones => ['tipo_examen_id' => 'Tipo de examen'],
             default => [],
         };
     }
@@ -123,7 +127,7 @@ enum CatalogoAdministrable: string
     public function opcionesExtra(string $campo): ?array
     {
         return match ([$this, $campo]) {
-            [self::Recomendaciones, 'tipo_examen_id'] => TipoExamen::activos()->orderBy('orden')->pluck('nombre', 'id')->all(),
+            [self::Recomendaciones, 'tipo_examen_id'], [self::Remisiones, 'tipo_examen_id'] => TipoExamen::activos()->orderBy('orden')->pluck('nombre', 'id')->all(),
             default => null,
         };
     }

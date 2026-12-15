@@ -8,7 +8,7 @@ namespace App\Domain\Plantillas;
 final readonly class Campo
 {
     /** Claves de los datos de los componentes propios (App\Support\Examenes\WidgetsHistoria). */
-    private const RESERVADAS = ['equipo_id', 'umbrales', 'diagnosticos', 'recomendaciones', 'examen'];
+    private const RESERVADAS = ['equipo_id', 'umbrales', 'diagnosticos', 'recomendaciones', 'vhi10', 'remisiones', 'examen'];
 
     private const CLAVES = ['clave', 'tipo', 'etiqueta', 'obligatorio', 'opciones', 'estilo', 'min', 'max', 'paso', 'ayuda', 'si', 'columnas', 'sugerencia'];
 

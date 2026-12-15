@@ -155,6 +155,7 @@ Ejemplo mínimo de un fragmento de plantilla:
 - **Tabla de umbrales**: celdas con `wire:model.live.blur` (en Livewire 4, `.blur` solo no va al servidor), pasos de 5 dB entre −10 y 120, Tab avanza por frecuencia, selector de modo (masking / no respuesta). Al salir de cada celda el servidor recalcula PTA, escalas y sugerencias, y re-renderiza el componente `<x-audiograma>` (SVG). No hay librería de gráficas en JavaScript.
 - **Decisiones del 14 dic 2026:** los antecedentes se responden uno por uno, sin botón para marcarlos en bloque; sin consentimiento firmado se agenda, pero no se abre la historia; una calibración vencida avisa, deja seguir y queda anotada; las recomendaciones no son obligatorias para cerrar; la primera vez se sugiere CUAT, y CUAP solo si una segunda audiometría confirma el cambio.
 - **Sugerencias clínicas**: se muestran como "Sugerido" junto a la opción, con el porqué; un botón acepta las del bloque. Al cerrar, `sugerencias_clinicas` guarda por regla lo sugerido, lo elegido, el porqué y si los cortes eran simulados (HC-F3-03).
+- **Voz (HC-F4-01, decisiones del 15 dic 2026):** el VHI-10 sugiere solo su propia interpretación, y solo con las 10 respuestas; el resultado de la evaluación lo decide la profesional. Remitir no es obligatorio, pero cada remisión exige su motivo para cerrar. El certificado de la empresa muestra a quién se remite, nunca el motivo.
 - **Audiometría base (HC-F3-03):** la profesional decide en cada cierre si el examen pasa a ser la base (sugerido: sí cuando no hay base o cuando la confirmación mantiene el cambio). Es audiometría de confirmación si la última historia cerrada después de la base quedó con CUAT. `CambiarAudiometriaBase` deja la anterior reemplazada, nunca la borra. Los cálculos se guardan al cerrar en `examenes.calculos`, porque los cortes pueden cambiar después.
 - **Cierre**: botón "Confirmar y cerrar" → validación de cierre → la Acción `CerrarExamen` en transacción: cambia estado, sella `cerrado_en`, encola el PDF, calcula su hash SHA-256. Desde ahí el examen es inmutable.
 
@@ -195,7 +196,7 @@ stateDiagram-v2
 ### 3.8 PDF y portal
 
 - Vistas Blade en `resources/views/pdf/` con dompdf. El PDF se genera **al cerrar** (en cola), se guarda en disco privado y se registra su hash; descargas posteriores sirven ese mismo archivo, no lo regeneran.
-- Dos salidas por examen: **HC completa** (trabajador y archivo) y **certificado para la empresa** (resultado, recomendaciones, remisiones; sin antecedentes ni detalle clínico).
+- Dos salidas por examen: **HC completa** (trabajador y archivo) y **certificado para la empresa** (resultado, recomendaciones y a quién se remite, sin el motivo; sin antecedentes ni detalle clínico).
 - Firmas: la del trabajador se captura en el consentimiento y en el cierre si aplica; la de la profesional está registrada en su perfil. PDF con sello de tiempo y hash al pie.
 
 ## 4. Modelo de datos
@@ -326,7 +327,7 @@ Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entreg
 | `HC-F3-02` | Dominio de audiometría con pruebas de los 10 casos |
 | `HC-F3-03` | Plantilla Tamiz v2: audiómetro con calibración, tabla de umbrales, audiograma, cálculos y sugerencias, audiometría base (CUAT/CUAP) |
 | `HC-F3-04` | Diagnóstico CIE-11 y CIE-10 con equivalencias propias, recomendaciones y datos laborales editables desde la historia (remisiones: F4) |
-| `HC-F4-01` | Plantilla Voz y VHI-10 |
+| `HC-F4-01` | Plantilla Voz, VHI-10 y remisiones con motivo |
 | `HC-F5-01` | PDF de HC y certificado |
 | `HC-F5-02` | Portal de empresa y listado exportable |
 | `HC-F5.5-01` | Despliegue a Laravel Cloud (staging y producción) |
@@ -340,7 +341,7 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Tema | Riesgo | Propuesta | Decide | Cuándo |
 | --- | --- | --- | --- | --- |
 | Norma de evaluaciones ocupacionales | La Res. 2346 de 2007 fue [derogada por la Res. 1843 de 2025](https://www.cancilleria.gov.co/normograma/compilacion/docs/resolucion_mtra_1843_2025.htm); contenidos mínimos y reserva pueden haber cambiado | Revisarla con la profesional antes de cerrar plantillas y certificado | Profesional + asesor | Antes de F3 |
-| Reglas GATISST y cortes del VHI-10 | Una sugerencia mal calibrada induce error | Parámetros configurables y 10 + 5 casos reales como pruebas automáticas. **15 dic 2026:** las de audiometría van simuladas en `config/clinico.php` (`simulados: true`) con 10 casos simulados, hasta recibir las reales | Profesional | Antes de salir a producción |
+| Reglas GATISST y cortes del VHI-10 | Una sugerencia mal calibrada induce error | Parámetros configurables y 10 + 5 casos reales como pruebas automáticas. **15 dic 2026:** las de audiometría van simuladas en `config/clinico.php` (`simulados: true`) con 10 casos simulados, hasta recibir las reales; el corte del VHI-10 también es simulado (`clinico.vhi10`, más de 11), con 5 casos simulados | Profesional | Antes de salir a producción |
 | Reserva de la HC | Entregar la HC completa a la empresa viola la reserva | Portal solo con certificado; test que lo garantiza | Profesional | Antes de F3 |
 | Firma no certificada | Validez ante auditoría | Firma registrada + sello de tiempo + hash; firma certificada en fase 2 | Profesional | Antes de F5 |
 | Formato de los PDF | Sin plantilla de referencia | Pedir un PDF actual de SIMEON de Tamiz y Voz | Profesional | Antes de F5 |

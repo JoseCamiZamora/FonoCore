@@ -1,0 +1,114 @@
+{
+  "casos": [
+    {
+      "caso": "Sin molestias",
+      "respuestas": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "esperado": {
+        "total": 0,
+        "funcional": 0,
+        "fisico": 0,
+        "emocional": 0,
+        "interpretacion": "dentro_de_lo_esperado"
+      }
+    },
+    {
+      "caso": "Molestia leve, por debajo del corte",
+      "respuestas": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        2,
+        1,
+        1,
+        0,
+        1
+      ],
+      "esperado": {
+        "total": 7,
+        "funcional": 2,
+        "fisico": 4,
+        "emocional": 1,
+        "interpretacion": "dentro_de_lo_esperado"
+      }
+    },
+    {
+      "caso": "Justo en el corte",
+      "respuestas": [
+        2,
+        2,
+        1,
+        0,
+        0,
+        2,
+        1,
+        1,
+        0,
+        2
+      ],
+      "esperado": {
+        "total": 11,
+        "funcional": 5,
+        "fisico": 5,
+        "emocional": 1,
+        "interpretacion": "dentro_de_lo_esperado"
+      }
+    },
+    {
+      "caso": "Un punto por encima del corte",
+      "respuestas": [
+        2,
+        2,
+        1,
+        0,
+        0,
+        2,
+        2,
+        1,
+        0,
+        2
+      ],
+      "esperado": {
+        "total": 12,
+        "funcional": 5,
+        "fisico": 6,
+        "emocional": 1,
+        "interpretacion": "por_encima_del_corte"
+      }
+    },
+    {
+      "caso": "Todas en el máximo",
+      "respuestas": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "esperado": {
+        "total": 40,
+        "funcional": 20,
+        "fisico": 12,
+        "emocional": 8,
+        "interpretacion": "por_encima_del_corte"
+      }
+    }
+  ]
+}

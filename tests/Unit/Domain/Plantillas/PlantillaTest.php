@@ -141,3 +141,38 @@ describe('componentes propios y sugerencias (HC-F3-03)', function () {
         }, 'Una sugerencia solo puede ir en un campo'],
     ]);
 });
+
+describe('VHI-10 (HC-F4-01)', function () {
+    $voz = fn () => json_decode((string) file_get_contents(dirname(__DIR__, 4).'/plantillas/voz/v1.json'), true);
+
+    it('lee las preguntas con su número y su dominio', function () use ($voz) {
+        $preguntas = Plantilla::desde($voz())->preguntasVhi10();
+
+        expect(array_keys($preguntas))->toBe(range(1, 10))
+            ->and(array_count_values(array_map(fn ($p) => $p['dominio']->value, $preguntas)))->toBe(['funcional' => 5, 'fisico' => 3, 'emocional' => 2])
+            ->and(Plantilla::desde(PlantillaExamenFactory::definicion())->preguntasVhi10())->toBe([]);
+    });
+
+    it('rechaza un cuestionario mal escrito', function (Closure $danar, string $mensaje) use ($voz) {
+        $datos = $voz();
+        $danar($datos['secciones'][4]['bloques']);
+
+        expect(fn () => Plantilla::desde($datos))->toThrow(PlantillaInvalida::class, $mensaje);
+    })->with([
+        'faltan preguntas' => [function (array &$b) {
+            array_pop($b[0]['preguntas']);
+        }, 'sus 10 preguntas'],
+        'dominio inexistente' => [function (array &$b) {
+            $b[0]['preguntas'][3]['dominio'] = 'social';
+        }, 'texto y dominio'],
+        'preguntas en otro bloque' => [function (array &$b) {
+            $b[1]['preguntas'] = [];
+        }, 'Solo el bloque del VHI-10'],
+        'resultado sin cuestionario' => [function (array &$b) {
+            unset($b[0]);
+        }, 'necesitan el bloque de vhi10'],
+        'junto con los umbrales' => [function (array &$b) {
+            $b[] = ['titulo' => 'Umbrales', 'widget' => 'umbrales'];
+        }, 'a la vez los umbrales y el VHI-10'],
+    ]);
+});

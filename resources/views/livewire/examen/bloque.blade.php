@@ -16,7 +16,7 @@
     @endif
 
     @if ($conSugerencia !== [])
-        <flux:text class="text-sm">El sistema sugiere a partir de los umbrales. Usted confirma o elige otra opción.</flux:text>
+        <flux:text class="text-sm">El sistema sugiere a partir {{ $conSugerencia[0]->sugerencia->necesita() === \App\Domain\Plantillas\Widget::Vhi10 ? 'del VHI-10' : 'de los umbrales' }}. Usted confirma o elige otra opción.</flux:text>
     @endif
 
     @if ($bloque['widget'])

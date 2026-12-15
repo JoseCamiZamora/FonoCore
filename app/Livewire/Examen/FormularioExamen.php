@@ -15,6 +15,7 @@ use App\Models\Catalogos\Cie11;
 use App\Models\Catalogos\FuenteExposicion;
 use App\Models\Catalogos\RangoSalarial;
 use App\Models\Catalogos\Recomendacion;
+use App\Models\Catalogos\Remision;
 use App\Models\Catalogos\Turno;
 use App\Models\Equipo;
 use App\Models\EquivalenciaCie;
@@ -25,8 +26,10 @@ use App\Support\Examenes\DiagnosticosHistoria;
 use App\Support\Examenes\EncabezadoHistoria;
 use App\Support\Examenes\ParametrosClinicos;
 use App\Support\Examenes\RecomendacionesHistoria;
+use App\Support\Examenes\RemisionesHistoria;
 use App\Support\Examenes\RevisionRespuestas;
 use App\Support\Examenes\UmbralesHistoria;
+use App\Support\Examenes\Vhi10Historia;
 use App\Support\Examenes\WidgetsHistoria;
 use App\Support\Ordenes\DatosOrden;
 use Illuminate\Contracts\View\View;
@@ -51,6 +54,8 @@ use Livewire\Component;
  *
  * Los diagnósticos y las recomendaciones (HC-F3-04) también van aparte. Al elegir una CIE-10 se propone su CIE-11 si
  * hay una equivalencia propia (EquivalenciaCie). Los datos laborales de la orden se corrigen en una ventana.
+ *
+ * En Voz (HC-F4-01), el VHI-10 recalcula en cada respuesta y las remisiones llevan su motivo.
  */
 #[Layout('components.layouts.historia')]
 class FormularioExamen extends Component
@@ -88,6 +93,12 @@ class FormularioExamen extends Component
 
     /** @var list<string> Recomendaciones marcadas (ids). */
     public array $recomendacionesElegidas = [];
+
+    /** @var array<int, string> VHI-10: pregunta (1 a 10) => puntaje, o '' sin responder. */
+    public array $vhi10 = [];
+
+    /** @var array<int, array{marcada: bool, motivo: string}> Remisiones del catálogo: id => marcada y motivo. */
+    public array $remisiones = [];
 
     public bool $mostrarDatosLaborales = false;
 
@@ -129,6 +140,14 @@ class FormularioExamen extends Component
 
         if ($this->plantilla()->tiene(Widget::Recomendaciones)) {
             $this->recomendacionesElegidas = RecomendacionesHistoria::formulario($examen);
+        }
+
+        if ($this->plantilla()->tiene(Widget::Vhi10)) {
+            $this->vhi10 = Vhi10Historia::formulario($examen);
+        }
+
+        if ($this->plantilla()->tiene(Widget::Remisiones)) {
+            $this->remisiones = RemisionesHistoria::formulario($examen);
         }
 
         if (! $this->existe($this->seccion)) {
@@ -223,6 +242,13 @@ class FormularioExamen extends Component
     public function recomendacionesDisponibles(): Collection
     {
         return RecomendacionesHistoria::disponibles($this->examen());
+    }
+
+    /** @return Collection<int, Remision> */
+    #[Computed]
+    public function remisionesDisponibles(): Collection
+    {
+        return RemisionesHistoria::disponibles($this->examen());
     }
 
     public function agregarDiagnostico(): bool
@@ -374,6 +400,8 @@ class FormularioExamen extends Component
             'umbrales' => $this->umbrales,
             'diagnosticos' => $this->diagnosticos,
             'recomendaciones' => $this->recomendacionesElegidas,
+            'vhi10' => $this->vhi10,
+            'remisiones' => $this->remisiones,
         ];
     }
 
@@ -405,7 +433,7 @@ class FormularioExamen extends Component
     }
 
     /**
-     * Lo válido de los componentes, sus errores y, si hay umbrales, los cálculos con lo que sugiere cada regla.
+     * Lo válido de los componentes, sus errores y, si hay umbrales o VHI-10, los cálculos con lo que sugiere cada regla.
      *
      * @return array{datos: array<string, mixed>, errores: array<string, list<string>>, calculos: array<string, mixed>|null, sugerencias: array<string, array{valor: string|null, detalle: string}>}
      */
@@ -414,9 +442,7 @@ class FormularioExamen extends Component
         $parametros = ParametrosClinicos::audiometria();
         [$datos, $errores] = WidgetsHistoria::validar($this->plantilla(), $this->examen(), $this->widgets(), $parametros);
         $errores += WidgetsHistoria::faltantes($this->plantilla(), $datos, $parametros, $this->examen());
-        $resultado = $this->plantilla()->tiene(Widget::Umbrales)
-            ? CalculosHistoria::de($this->examen(), $datos['umbrales'] ?? [], $parametros)
-            : ['calculos' => null, 'sugerencias' => []];
+        $resultado = CalculosHistoria::para($this->plantilla(), $this->examen(), $datos);
 
         return ['datos' => $datos, 'errores' => $errores] + $resultado;
     }

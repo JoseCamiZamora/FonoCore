@@ -10,6 +10,7 @@ use App\Support\Examenes\CalculosHistoria;
 use App\Support\Examenes\EncabezadoHistoria;
 use App\Support\Examenes\ParametrosClinicos;
 use App\Support\Examenes\UmbralesHistoria;
+use App\Support\Examenes\Vhi10Historia;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -74,8 +75,8 @@ class VerHistoria extends Component
         $calculos = $examen->calculos;
         $sugeridas = $examen->sugerencias->mapWithKeys(fn (SugerenciaClinica $s) => [$s->regla => $s->sugerido])->all();
 
-        if ($calculos === null && $plantilla->tiene(Widget::Umbrales)) {
-            $actuales = CalculosHistoria::de($examen, $umbrales, $parametros);
+        if ($calculos === null) {
+            $actuales = CalculosHistoria::para($plantilla, $examen, ['umbrales' => $umbrales, 'vhi10' => Vhi10Historia::deExamen($examen)]);
             $calculos = $actuales['calculos'];
             $sugeridas = array_map(fn (array $s) => $s['valor'], $actuales['sugerencias']);
         }

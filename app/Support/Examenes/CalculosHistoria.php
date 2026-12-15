@@ -7,7 +7,10 @@ use App\Domain\Audiometria\Comparacion;
 use App\Domain\Audiometria\Grado;
 use App\Domain\Audiometria\Oido;
 use App\Domain\Audiometria\Parametros;
+use App\Domain\Plantillas\Plantilla;
 use App\Domain\Plantillas\Sugerencia;
+use App\Domain\Plantillas\Widget;
+use App\Domain\Voz\CalculadoraVhi10;
 use App\Models\AudiometriaBase;
 use App\Models\Examen;
 use App\Models\SugerenciaClinica;
@@ -21,6 +24,8 @@ use Carbon\CarbonImmutable;
  * Es audiometría de confirmación si la última historia cerrada del trabajador después de su base vigente quedó
  * con CUAT (decisión del 14 de diciembre de 2026: CUAP solo si una segunda audiometría confirma el cambio).
  *
+ * Con una plantilla de Voz (HC-F4-01), los cálculos son los del VHI-10.
+ *
  * @phpstan-import-type Umbrales from UmbralesHistoria
  *
  * @phpstan-type Calculos array{
@@ -31,10 +36,49 @@ use Carbon\CarbonImmutable;
  *     comparada: bool,
  *     cambios: list<array{oido: string, frecuencia: int, base: int, diferencia: int, no_respuesta: bool}>,
  * }
+ * @phpstan-type CalculosVoz array{simulados: bool, vhi10: array{total: int, respondidas: int, dominios: array<string, array{puntaje: int, maximo: int}>, corte: int}}
  * @phpstan-type Sugerido array{valor: string|null, detalle: string}
  */
 final class CalculosHistoria
 {
+    /**
+     * Los cálculos y las sugerencias que correspondan a los componentes de la plantilla.
+     *
+     * @param  array{umbrales?: Umbrales, vhi10?: array<int, int>, ...}  $datos  Lo válido de los componentes (WidgetsHistoria)
+     * @return array{calculos: Calculos|CalculosVoz|null, sugerencias: array<string, Sugerido>}
+     */
+    public static function para(Plantilla $plantilla, Examen $examen, array $datos): array
+    {
+        return match (true) {
+            $plantilla->tiene(Widget::Umbrales) => self::de($examen, $datos['umbrales'] ?? [], ParametrosClinicos::audiometria()),
+            $plantilla->tiene(Widget::Vhi10) => self::vhi10($plantilla, $datos['vhi10'] ?? []),
+            default => ['calculos' => null, 'sugerencias' => []],
+        };
+    }
+
+    /**
+     * El VHI-10 solo sugiere su propia interpretación, no el resultado de la evaluación (decisión del 15 de
+     * diciembre de 2026).
+     *
+     * @param  array<int, int>  $respuestas
+     * @return array{calculos: CalculosVoz, sugerencias: array<string, Sugerido>}
+     */
+    private static function vhi10(Plantilla $plantilla, array $respuestas): array
+    {
+        $p = ParametrosClinicos::vhi10();
+        $r = CalculadoraVhi10::calcular($respuestas, Vhi10Historia::dominios($plantilla), $p);
+
+        return [
+            'calculos' => [
+                'simulados' => $p->simulados,
+                'vhi10' => ['total' => $r['total'], 'respondidas' => $r['respondidas'], 'dominios' => $r['dominios'], 'corte' => $p->corte],
+            ],
+            'sugerencias' => [
+                Sugerencia::InterpretacionVhi10->value => ['valor' => $r['interpretacion']?->value, 'detalle' => $r['detalle']],
+            ],
+        ];
+    }
+
     /**
      * @param  Umbrales  $umbrales  Los de la pantalla, ya validados
      * @return array{calculos: Calculos, sugerencias: array<string, Sugerido>}
