@@ -10,7 +10,8 @@ use App\Models\Examen;
 
 /**
  * Datos de los componentes propios de la plantilla (HC-F3-03) que no van en examenes.respuestas: el audiómetro
- * (examenes.equipo_id), los umbrales (audiometria_umbrales), los diagnósticos y las recomendaciones (HC-F3-04).
+ * (examenes.equipo_id), los umbrales (audiometria_umbrales), los diagnósticos y las recomendaciones (HC-F3-04), el
+ * VHI-10 y las remisiones (HC-F4-01).
  * Hace con ellos lo mismo que RevisionRespuestas con
  * los campos: separa lo que se puede guardar, dice qué falta para cerrar y lo guarda. Solo mira los componentes
  * que tiene la plantilla del examen.
@@ -18,12 +19,12 @@ use App\Models\Examen;
  * @phpstan-import-type Umbrales from UmbralesHistoria
  * @phpstan-import-type Fila from DiagnosticosHistoria
  *
- * @phpstan-type Datos array{equipo_id?: int|null, umbrales?: Umbrales, diagnosticos?: array<int, Fila>, recomendaciones?: list<int>}
+ * @phpstan-type Datos array{equipo_id?: int|null, umbrales?: Umbrales, diagnosticos?: array<int, Fila>, recomendaciones?: list<int>, vhi10?: array<int, int>, remisiones?: array<int, string|null>}
  */
 final class WidgetsHistoria
 {
     /**
-     * @param  array<array-key, mixed>  $widgets  ['equipo_id' => ..., 'umbrales' => ..., 'diagnosticos' => ..., 'recomendaciones' => ...]
+     * @param  array<array-key, mixed>  $widgets  ['equipo_id' => ..., 'umbrales' => ..., 'diagnosticos' => ..., 'recomendaciones' => ..., 'vhi10' => ..., 'remisiones' => ...]
      * @return array{0: Datos, 1: array<string, list<string>>} Lo válido y los errores ("equipo_id", "umbrales.derecho.250")
      */
     public static function validar(Plantilla $plantilla, Examen $examen, array $widgets, Parametros $p): array
@@ -58,6 +59,16 @@ final class WidgetsHistoria
             $errores += $erroresRecomendaciones;
         }
 
+        if ($plantilla->tiene(Widget::Vhi10)) {
+            [$validos['vhi10'], $erroresVhi10] = Vhi10Historia::validar((array) ($widgets['vhi10'] ?? []));
+            $errores += $erroresVhi10;
+        }
+
+        if ($plantilla->tiene(Widget::Remisiones)) {
+            [$validos['remisiones'], $erroresRemisiones] = RemisionesHistoria::validar((array) ($widgets['remisiones'] ?? []), $examen);
+            $errores += $erroresRemisiones;
+        }
+
         return [$validos, $errores];
     }
 
@@ -81,6 +92,14 @@ final class WidgetsHistoria
 
         if ($plantilla->tiene(Widget::Diagnostico)) {
             $faltan += DiagnosticosHistoria::faltantes($validos['diagnosticos'] ?? [], $examen);
+        }
+
+        if ($plantilla->tiene(Widget::Vhi10)) {
+            $faltan += Vhi10Historia::faltantes($validos['vhi10'] ?? []);
+        }
+
+        if ($plantilla->tiene(Widget::Remisiones)) {
+            $faltan += RemisionesHistoria::faltantes($validos['remisiones'] ?? []);
         }
 
         return $faltan;
@@ -112,6 +131,14 @@ final class WidgetsHistoria
             $cambio = RecomendacionesHistoria::guardar($examen, $validos['recomendaciones']) || $cambio;
         }
 
+        if (array_key_exists('vhi10', $validos)) {
+            $cambio = Vhi10Historia::guardar($examen, $validos['vhi10']) || $cambio;
+        }
+
+        if (array_key_exists('remisiones', $validos)) {
+            $cambio = RemisionesHistoria::guardar($examen, $validos['remisiones']) || $cambio;
+        }
+
         return $cambio;
     }
 
@@ -140,6 +167,8 @@ final class WidgetsHistoria
             'umbrales' => Widget::Umbrales,
             'diagnosticos' => Widget::Diagnostico,
             'recomendaciones' => Widget::Recomendaciones,
+            'vhi10' => Widget::Vhi10,
+            'remisiones' => Widget::Remisiones,
             default => Widget::Equipo,
         };
     }
@@ -147,6 +176,6 @@ final class WidgetsHistoria
     /** La clave es de un componente propio y no de un campo de la plantilla. */
     public static function esPropia(string $clave): bool
     {
-        return $clave === 'equipo_id' || in_array(explode('.', $clave)[0], ['umbrales', 'diagnosticos', 'recomendaciones'], true);
+        return $clave === 'equipo_id' || in_array(explode('.', $clave)[0], ['umbrales', 'diagnosticos', 'recomendaciones', 'vhi10', 'remisiones'], true);
     }
 }

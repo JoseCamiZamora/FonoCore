@@ -23,7 +23,7 @@ Plantilla → `secciones` → `bloques` → `campos`. Las claves de campo no se 
 | `si` | `{"campo", "valor"}`: el campo solo aplica si otro tiene ese valor |
 | `columnas` | Campos de cada fila, en los de tipo `filas` |
 | `ayuda` | Texto corto debajo del campo |
-| `sugerencia` | Solo en `opcion`: regla que propone la respuesta (`clasificacion_derecho`, `clasificacion_izquierdo`, `interpretacion`, `comparacion_base`, `nueva_base`). Las opciones deben ser exactamente los valores de la regla; cada regla va en un solo campo |
+| `sugerencia` | Solo en `opcion`: regla que propone la respuesta (`clasificacion_derecho`, `clasificacion_izquierdo`, `interpretacion`, `comparacion_base`, `nueva_base`, `interpretacion_vhi10`). Las opciones deben ser exactamente los valores de la regla; cada regla va en un solo campo |
 
 Tipos: `opcion`, `casillas`, `texto`, `texto_largo`, `numero`, `fecha` y `filas`.
 
@@ -40,13 +40,18 @@ sola vez por plantilla. Sus datos no van en las respuestas.
 | `comparacion_base` | Comparación con la audiometría base vigente | `examenes.calculos`, al cerrar |
 | `diagnostico` | Diagnósticos con CIE-11 y CIE-10, tipo, origen y observaciones | `diagnosticos` |
 | `recomendaciones` | Recomendaciones del catálogo del tipo de examen | `examen_recomendaciones` |
+| `vhi10` | Cuestionario VHI-10. El bloque lleva `preguntas`: las 10, en orden, con `texto` y `dominio` (`funcional`, `fisico`, `emocional`) | `vhi10_respuestas` |
+| `resultado_vhi10` | Puntaje total y por dominio | `examenes.calculos`, al cerrar |
+| `remisiones` | Remisiones del catálogo del tipo de examen, con su motivo | `examen_remisiones` |
 
-Los resultados, la comparación y cualquier campo con `sugerencia` necesitan el bloque `umbrales`.
-Para cerrar se exigen el audiómetro, todos los umbrales y el diagnóstico principal con su CIE-11 (y la CIE-10 durante la transición). Las claves `equipo_id`, `umbrales`, `diagnosticos`, `recomendaciones` y `examen` no se pueden usar en campos.
+Los resultados, la comparación y los campos con `sugerencia` de audiometría necesitan el bloque `umbrales`; el resultado
+y la interpretación del VHI-10, el bloque `vhi10`. Una plantilla no lleva los dos.
+Para cerrar se exigen el audiómetro, todos los umbrales y el diagnóstico principal con su CIE-11 (y la CIE-10 durante la transición); en Voz, las 10 respuestas del VHI-10 y el motivo de cada remisión. Las claves `equipo_id`, `umbrales`, `diagnosticos`, `recomendaciones`, `vhi10`, `remisiones` y `examen` no se pueden usar en campos.
 
 ## Pendiente
 
 `tamiz/v1.json` es un borrador con las secciones de campos simples. `tamiz/v2.json` (HC-F3-03), también borrador,
 agrega el audiómetro, los umbrales con el audiograma, los resultados, la comparación con la base y la clasificación
 audiológica con sugerencias. `tamiz/v3.json` (HC-F3-04), también borrador, agrega el diagnóstico y las recomendaciones:
-es la que revisa la profesional. Voz llega en F4.
+es la que revisa la profesional. `voz/v1.json` (HC-F4-01), borrador: faltan su aprobación, la redacción definitiva de
+las preguntas del VHI-10 y el punto de corte.

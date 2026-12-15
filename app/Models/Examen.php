@@ -44,7 +44,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property CarbonImmutable|null $guardado_en
  * @property CarbonImmutable|null $cerrado_en
  * @property int|null $equipo_id Audiómetro con que se hizo (HC-F3-03)
- * @property array<string, mixed>|null $calculos PTA, SAL, ELI y Larsen como se calcularon al cerrar (HC-F3-03)
+ * @property array<string, mixed>|null $calculos PTA, SAL, ELI y Larsen (HC-F3-03) o VHI-10 (HC-F4-01), como se calcularon al cerrar
  * @property-read Orden $orden
  * @property-read TipoExamen $tipoExamen
  * @property-read Enfasis $enfasis
@@ -57,6 +57,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Collection<int, SugerenciaClinica> $sugerencias
  * @property-read Collection<int, Diagnostico> $diagnosticos
  * @property-read Collection<int, RecomendacionExamen> $recomendaciones
+ * @property-read Collection<int, RespuestaVhi10> $respuestasVhi10
+ * @property-read Collection<int, RemisionExamen> $remisiones
  */
 class Examen extends Model implements Auditable
 {
@@ -189,6 +191,18 @@ class Examen extends Model implements Auditable
     public function recomendaciones(): HasMany
     {
         return $this->hasMany(RecomendacionExamen::class)->orderBy('id');
+    }
+
+    /** @return HasMany<RespuestaVhi10, $this> */
+    public function respuestasVhi10(): HasMany
+    {
+        return $this->hasMany(RespuestaVhi10::class)->orderBy('item');
+    }
+
+    /** @return HasMany<RemisionExamen, $this> */
+    public function remisiones(): HasMany
+    {
+        return $this->hasMany(RemisionExamen::class)->orderBy('remision_id');
     }
 
     /**

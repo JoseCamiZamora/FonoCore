@@ -4,7 +4,6 @@ namespace App\Actions\Examenes;
 
 use App\Domain\Plantillas\Respuestas;
 use App\Domain\Plantillas\Sugerencia;
-use App\Domain\Plantillas\Widget;
 use App\Enums\EstadoExamen;
 use App\Models\Examen;
 use App\Support\Examenes\CalculosHistoria;
@@ -21,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  * firman (registro, especialidad y firma de la profesional). Guarda las respuestas finales y los datos heredados
  * tal como están hoy; desde aquí el examen es inmutable.
  *
- * Si la plantilla tiene umbrales (HC-F3-03), exige el audiómetro y todos los umbrales, y en la misma transacción
+ * Si la plantilla tiene umbrales (HC-F3-03) o VHI-10 (HC-F4-01), exige sus datos completos, y en la misma transacción
  * guarda los cálculos como salieron, lo que sugirió cada regla frente a lo que eligió la profesional
  * (sugerencias_clinicas, regla 7) y, si ella lo decidió, la deja como audiometría base del trabajador. Con los
  * diagnósticos (HC-F3-04) aprende las equivalencias CIE-10 → CIE-11 que todavía no existían.
@@ -63,11 +62,9 @@ class CerrarExamen
 
             WidgetsHistoria::guardar($vigente, $datos);
             $vigente->unsetRelation('equipo');
-            $calculos = null;
+            ['calculos' => $calculos, 'sugerencias' => $sugeridas] = CalculosHistoria::para($plantilla, $vigente, $datos);
 
-            if ($plantilla->tiene(Widget::Umbrales)) {
-                ['calculos' => $calculos, 'sugerencias' => $sugeridas] = CalculosHistoria::de($vigente, $datos['umbrales'] ?? [], $parametros);
-
+            if ($calculos !== null) {
                 foreach ($plantilla->campos as $campo) {
                     if ($campo->sugerencia !== null) {
                         $vigente->sugerencias()->create([

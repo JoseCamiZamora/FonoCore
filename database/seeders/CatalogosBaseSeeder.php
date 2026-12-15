@@ -11,6 +11,7 @@ use App\Models\Catalogos\IdentidadGenero;
 use App\Models\Catalogos\NivelEducativo;
 use App\Models\Catalogos\RangoSalarial;
 use App\Models\Catalogos\Recomendacion;
+use App\Models\Catalogos\Remision;
 use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\TipoExamen;
 use App\Models\Catalogos\Turno;
@@ -130,6 +131,29 @@ class CatalogosBaseSeeder extends Seeder
         'tamiz_tonal_aerea_osea' => 'Audiometría tonal (aérea y ósea)',
     ];
 
+    /** Recomendaciones y remisiones iniciales de Voz (HC-F4-01): las de SIMEON, por validar con la profesional. */
+    private const RECOMENDACIONES_VOZ = [
+        'voz_higiene' => 'Higiene vocal',
+        'voz_pausas' => 'Pausas con ejercicios de respiración',
+        'voz_hidratacion' => 'Hidratación, al menos 1 litro de agua al día',
+        'voz_reposo' => 'Reposo vocal fuera del trabajo',
+        'voz_sve' => 'Incluir en el sistema de vigilancia epidemiológica (SVE) de voz',
+        'voz_temperatura' => 'Evitar aire acondicionado, calefacción y cambios bruscos de temperatura',
+        'voz_bebidas' => 'Evitar bebidas muy frías o muy calientes',
+        'voz_examenes_complementarios' => 'Exámenes complementarios',
+    ];
+
+    private const REMISIONES_VOZ = [
+        'voz_foniatria' => 'Foniatría',
+        'voz_fonoaudiologia' => 'Fonoaudiología',
+        'voz_medicina_general' => 'Medicina general',
+        'voz_medicina_laboral' => 'Medicina laboral',
+        'voz_otorrino' => 'Otorrinolaringología',
+        'voz_psicologia' => 'Psicología',
+        'voz_terapia_ocupacional' => 'Terapia ocupacional',
+        'voz_otra' => 'Otra',
+    ];
+
     public function run(): void
     {
         $this->sembrar(TipoEvaluacion::class, self::TIPOS_EVALUACION);
@@ -145,6 +169,11 @@ class CatalogosBaseSeeder extends Seeder
 
         if (($tamiz = TipoExamen::where('codigo', 'tamiz')->first()) !== null) {
             $this->sembrar(Recomendacion::class, self::RECOMENDACIONES_TAMIZ, ['tipo_examen_id' => $tamiz->id]);
+        }
+
+        if (($voz = TipoExamen::where('codigo', 'voz')->first()) !== null) {
+            $this->sembrar(Recomendacion::class, self::RECOMENDACIONES_VOZ, ['tipo_examen_id' => $voz->id]);
+            $this->sembrar(Remision::class, self::REMISIONES_VOZ, ['tipo_examen_id' => $voz->id]);
         }
     }
 

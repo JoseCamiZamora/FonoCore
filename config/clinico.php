@@ -1,8 +1,8 @@
 <?php
 
 /*
-| Parámetros clínicos y de atención (CLAUDE.md, regla 7: nada quemado en el código). Los puntos de corte de
-| audiometría y voz se agregan en F3 y F4.
+| Parámetros clínicos y de atención (CLAUDE.md, regla 7: nada quemado en el código). Incluye los puntos
+| de corte de audiometría (F3) y del VHI-10 (F4).
 */
 
 return [
@@ -111,6 +111,16 @@ return [
         // Comparación con la base: 15 dB (plan §3.7) en estas frecuencias (simulado).
         'cambio_significativo_db' => 15,
         'frecuencias_comparacion' => [500, 1000, 2000, 3000, 4000, 6000],
+    ],
+
+    /*
+    | VHI-10 (HC-F4-01; plan §3.7). Un total mayor que 'corte' se sugiere como "por encima del punto de corte".
+    | ¡SIMULADO! El corte es provisional (decisión del 15 de diciembre de 2026) hasta que la profesional entregue el
+    | suyo. Al recibirlo, cámbielo aquí, ponga 'simulados' en false y cargue los casos en tests/Fixtures/voz.
+    */
+    'vhi10' => [
+        'simulados' => true,
+        'corte' => 11,
     ],
 
 ];
