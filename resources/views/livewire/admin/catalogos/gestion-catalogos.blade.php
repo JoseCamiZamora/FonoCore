@@ -106,7 +106,17 @@
             <flux:input wire:model="nombre" label="Nombre" required maxlength="150" />
             <flux:input wire:model="orden" label="Orden en las listas" type="number" min="0" required />
             @foreach ($actual->camposExtra() as $campo => $etiqueta)
-                <flux:input wire:model="extras.{{ $campo }}" :label="$etiqueta" required maxlength="100" wire:key="extra-{{ $campo }}" />
+                @php($opcionesExtra = $actual->opcionesExtra($campo))
+                @if ($opcionesExtra === null)
+                    <flux:input wire:model="extras.{{ $campo }}" :label="$etiqueta" required maxlength="100" wire:key="extra-{{ $campo }}" />
+                @else
+                    <flux:select wire:model="extras.{{ $campo }}" :label="$etiqueta" required wire:key="extra-{{ $campo }}">
+                        <flux:select.option value="">Elija una opción</flux:select.option>
+                        @foreach ($opcionesExtra as $id => $nombreOpcion)
+                            <flux:select.option :value="$id">{{ $nombreOpcion }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                @endif
             @endforeach
 
             <div class="flex justify-end gap-3">

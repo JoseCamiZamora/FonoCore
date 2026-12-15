@@ -7,6 +7,9 @@ namespace App\Domain\Plantillas;
  */
 final readonly class Campo
 {
+    /** Claves de los datos de los componentes propios (App\Support\Examenes\WidgetsHistoria). */
+    private const RESERVADAS = ['equipo_id', 'umbrales', 'diagnosticos', 'recomendaciones', 'examen'];
+
     private const CLAVES = ['clave', 'tipo', 'etiqueta', 'obligatorio', 'opciones', 'estilo', 'min', 'max', 'paso', 'ayuda', 'si', 'columnas', 'sugerencia'];
 
     /**
@@ -41,6 +44,10 @@ final readonly class Campo
 
         if (preg_match('/\A[a-z][a-z0-9_]{0,59}\z/', $clave) !== 1) {
             throw new PlantillaInvalida("Clave de campo no válida: \"{$clave}\". Use minúsculas, números y guion bajo.");
+        }
+
+        if (in_array($clave, self::RESERVADAS, true)) {
+            throw new PlantillaInvalida("La clave {$clave} es de un componente propio: use otra.");
         }
 
         if (($sobran = array_diff(array_keys($datos), self::CLAVES)) !== []) {

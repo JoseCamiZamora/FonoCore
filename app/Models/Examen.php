@@ -55,6 +55,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Equipo|null $equipo
  * @property-read Collection<int, UmbralAudiometria> $umbrales
  * @property-read Collection<int, SugerenciaClinica> $sugerencias
+ * @property-read Collection<int, Diagnostico> $diagnosticos
+ * @property-read Collection<int, RecomendacionExamen> $recomendaciones
  */
 class Examen extends Model implements Auditable
 {
@@ -175,6 +177,18 @@ class Examen extends Model implements Auditable
     public function sugerencias(): HasMany
     {
         return $this->hasMany(SugerenciaClinica::class)->orderBy('id');
+    }
+
+    /** @return HasMany<Diagnostico, $this> */
+    public function diagnosticos(): HasMany
+    {
+        return $this->hasMany(Diagnostico::class)->orderBy('posicion');
+    }
+
+    /** @return HasMany<RecomendacionExamen, $this> */
+    public function recomendaciones(): HasMany
+    {
+        return $this->hasMany(RecomendacionExamen::class)->orderBy('id');
     }
 
     /**

@@ -38,6 +38,15 @@ return [
     'carpeta_plantillas' => base_path('plantillas'),
     'permitir_plantilla_borrador' => env('PLANTILLAS_PERMITIR_BORRADOR', env('APP_ENV') !== 'production'),
 
+    /*
+    | Diagnósticos (HC-F3-04; Res. 1442 de 2024 y Res. 1657 de 2025): CIE-11 siempre; mientras dure la transición,
+    | también CIE-10, y se exige para cerrar. Desde el día siguiente a esta fecha solo se pide CIE-11. La fecha es
+    | provisional (decisión del 14 de diciembre de 2026): se confirma con el texto de la resolución.
+    | diagnosticos_maximo: cuántos diagnósticos admite un examen.
+    */
+    'cie10_hasta' => env('CLINICO_CIE10_HASTA', '2027-08-31'),
+    'diagnosticos_maximo' => 5,
+
     // Cada cuántos segundos se guarda sola una historia abierta, si tiene cambios.
     'guardado_automatico_segundos' => 30,
 

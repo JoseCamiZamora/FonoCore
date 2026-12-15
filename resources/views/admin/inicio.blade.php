@@ -36,6 +36,12 @@
                     <flux:text>Listas de los formularios: internas editables y oficiales.</flux:text>
                 </a>
             @endcan
+            @can('viewAny', \App\Models\EquivalenciaCie::class)
+                <a href="{{ route('admin.equivalencias-cie.index') }}" wire:navigate class="rounded-xl border border-zinc-200 p-5 hover:border-accent dark:border-zinc-700">
+                    <flux:heading>Equivalencias CIE</flux:heading>
+                    <flux:text>Qué CIE-11 se propone al elegir cada CIE-10 en la historia.</flux:text>
+                </a>
+            @endcan
         </div>
     </div>
 </x-layouts.app>

@@ -59,6 +59,10 @@
                         @can(\App\Enums\Permiso::GestionarCatalogos->value)
                             <flux:navlist.item icon="list-bullet" :href="route('admin.catalogos.index')" :current="request()->routeIs('admin.catalogos.*')" wire:navigate>Catálogos</flux:navlist.item>
                         @endcan
+
+                        @can('viewAny', \App\Models\EquivalenciaCie::class)
+                            <flux:navlist.item icon="arrows-right-left" :href="route('admin.equivalencias-cie.index')" :current="request()->routeIs('admin.equivalencias-cie.*')" wire:navigate>Equivalencias CIE</flux:navlist.item>
+                        @endcan
                     </flux:navlist.group>
                 @endif
 

@@ -4,6 +4,7 @@ namespace App\Support\Ordenes;
 
 use App\Models\Catalogos\Enfasis;
 use App\Models\Catalogos\TipoExamen;
+use App\Models\Orden;
 use App\Models\Paciente;
 use App\Support\Pacientes\Edad;
 use Carbon\CarbonImmutable;
@@ -286,6 +287,30 @@ final class DatosOrden
         }
 
         return $resultado;
+    }
+
+    /** Datos laborales que se corrigen desde la historia clínica (HC-F3-04). */
+    public const LABORALES = ['cargo', 'descripcion_cargo', 'area', 'turno_id', 'rango_salarial_id', 'fuente_exposicion_id'];
+
+    /**
+     * Reglas de los datos laborales al corregirlos en una orden que ya existe: las mismas de la orden, pero la opción
+     * que ya tenía vale aunque la hayan desactivado después.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function reglasLaborales(Orden $orden): array
+    {
+        $catalogo = fn (string $tabla, string $campo) => Rule::exists($tabla, 'id')
+            ->where(fn ($q) => $q->where('activo', true)->orWhere('id', $orden->getAttribute($campo)));
+
+        return [
+            'cargo' => ['required', 'string', 'max:150'],
+            'descripcion_cargo' => ['nullable', 'string', 'max:1000'],
+            'area' => ['nullable', 'string', 'max:100'],
+            'turno_id' => ['required', 'integer', $catalogo('turnos', 'turno_id')],
+            'rango_salarial_id' => ['required', 'integer', $catalogo('rangos_salariales', 'rango_salarial_id')],
+            'fuente_exposicion_id' => ['required', 'integer', $catalogo('fuentes_exposicion', 'fuente_exposicion_id')],
+        ];
     }
 
     private static function activo(string $tabla): Exists

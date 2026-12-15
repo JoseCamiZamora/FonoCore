@@ -8,6 +8,7 @@ use App\Http\Controllers\FirmaConsentimientoController;
 use App\Http\Controllers\FirmaProfesionalController;
 use App\Livewire\Admin\Catalogos\GestionCatalogos;
 use App\Livewire\Admin\Equipos\GestionEquipos;
+use App\Livewire\Admin\Equivalencias\GestionEquivalenciasCie;
 use App\Livewire\Admin\Profesionales\GestionProfesionales;
 use App\Livewire\Admin\Usuarios\FormularioUsuario;
 use App\Livewire\Admin\Usuarios\ListadoUsuarios;
@@ -152,6 +153,10 @@ Route::middleware(['auth', Area::Administracion->middleware()])
         Route::livewire('/equipos', GestionEquipos::class)
             ->middleware('permission:'.Permiso::GestionarEquipos->value)
             ->name('equipos.index');
+
+        Route::livewire('/equivalencias-cie', GestionEquivalenciasCie::class)
+            ->middleware('permission:'.Permiso::GestionarCatalogos->value)
+            ->name('equivalencias-cie.index');
 
         Route::livewire('/catalogos', GestionCatalogos::class)
             ->middleware('permission:'.Permiso::GestionarCatalogos->value)

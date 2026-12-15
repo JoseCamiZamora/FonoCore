@@ -38,13 +38,15 @@ sola vez por plantilla. Sus datos no van en las respuestas.
 | `umbrales` | Tabla de umbrales de vía aérea y audiograma | `audiometria_umbrales` |
 | `resultados_audiometria` | PTA, SAL, ELI y Larsen | `examenes.calculos`, al cerrar |
 | `comparacion_base` | Comparación con la audiometría base vigente | `examenes.calculos`, al cerrar |
+| `diagnostico` | Diagnósticos con CIE-11 y CIE-10, tipo, origen y observaciones | `diagnosticos` |
+| `recomendaciones` | Recomendaciones del catálogo del tipo de examen | `examen_recomendaciones` |
 
 Los resultados, la comparación y cualquier campo con `sugerencia` necesitan el bloque `umbrales`.
-Para cerrar se exigen el audiómetro y todos los umbrales.
+Para cerrar se exigen el audiómetro, todos los umbrales y el diagnóstico principal con su CIE-11 (y la CIE-10 durante la transición). Las claves `equipo_id`, `umbrales`, `diagnosticos`, `recomendaciones` y `examen` no se pueden usar en campos.
 
 ## Pendiente
 
 `tamiz/v1.json` es un borrador con las secciones de campos simples. `tamiz/v2.json` (HC-F3-03), también borrador,
 agrega el audiómetro, los umbrales con el audiograma, los resultados, la comparación con la base y la clasificación
-audiológica con sugerencias. Diagnóstico y recomendaciones llegan en `tamiz/v3.json` (HC-F3-04), que es la que revisa
-la profesional. Voz llega en F4.
+audiológica con sugerencias. `tamiz/v3.json` (HC-F3-04), también borrador, agrega el diagnóstico y las recomendaciones:
+es la que revisa la profesional. Voz llega en F4.

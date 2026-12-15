@@ -9,6 +9,7 @@ use App\Enums\EstadoExamen;
 use App\Models\Examen;
 use App\Support\Examenes\CalculosHistoria;
 use App\Support\Examenes\EncabezadoHistoria;
+use App\Support\Examenes\EquivalenciasCie;
 use App\Support\Examenes\ParametrosClinicos;
 use App\Support\Examenes\RevisionRespuestas;
 use App\Support\Examenes\WidgetsHistoria;
@@ -22,7 +23,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Si la plantilla tiene umbrales (HC-F3-03), exige el audiómetro y todos los umbrales, y en la misma transacción
  * guarda los cálculos como salieron, lo que sugirió cada regla frente a lo que eligió la profesional
- * (sugerencias_clinicas, regla 7) y, si ella lo decidió, la deja como audiometría base del trabajador.
+ * (sugerencias_clinicas, regla 7) y, si ella lo decidió, la deja como audiometría base del trabajador. Con los
+ * diagnósticos (HC-F3-04) aprende las equivalencias CIE-10 → CIE-11 que todavía no existían.
  *
  * El PDF con su SHA-256 se encola aquí en F5.
  */
@@ -53,7 +55,7 @@ class CerrarExamen
             [$datos, $erroresWidgets] = WidgetsHistoria::validar($plantilla, $vigente, $widgets, $parametros);
             $errores = RevisionRespuestas::errores($plantilla, $finales, cierre: true)
                 + $erroresWidgets
-                + WidgetsHistoria::faltantes($plantilla, $datos, $parametros);
+                + WidgetsHistoria::faltantes($plantilla, $datos, $parametros, $vigente);
 
             if ($errores !== []) {
                 throw ValidationException::withMessages($errores);
@@ -88,6 +90,8 @@ class CerrarExamen
                 'cerrado_en' => now(),
                 'estado' => EstadoExamen::Cerrado,
             ])->save();
+
+            EquivalenciasCie::aprender($vigente, $datos['diagnosticos'] ?? []);
 
             $nuevaBase = $plantilla->campoCon(Sugerencia::NuevaBase);
 

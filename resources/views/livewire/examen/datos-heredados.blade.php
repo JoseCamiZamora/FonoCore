@@ -16,9 +16,12 @@
             </section>
         @endforeach
         @if ($editable ?? false)
-            @can('update', $examen->orden->paciente)
-                <div><flux:button size="sm" x-on:click="salir('{{ route('pacientes.editar', $examen->orden->paciente) }}')">Editar paciente</flux:button></div>
-            @endcan
+            <div class="flex flex-wrap gap-3">
+                @can('update', $examen->orden->paciente)
+                    <flux:button size="sm" x-on:click="salir('{{ route('pacientes.editar', $examen->orden->paciente) }}')">Editar paciente</flux:button>
+                @endcan
+                <flux:button size="sm" wire:click="abrirDatosLaborales">Editar datos laborales</flux:button>
+            </div>
         @endif
     </div>
 </details>
