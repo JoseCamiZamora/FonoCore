@@ -81,7 +81,8 @@ class GestionCatalogos extends Component
         $this->codigo = '';
         $this->nombre = '';
         $this->orden = 0;
-        $this->extras = array_fill_keys(array_keys($this->actual()->camposExtra()), '');
+        $modelo = $this->actual()->modelo();
+        $this->extras = $this->extrasDe(new $modelo);
         $this->resetErrorBag();
         $this->mostrarFormulario = true;
     }
@@ -95,10 +96,7 @@ class GestionCatalogos extends Component
         $this->codigo = (string) $opcion->getAttribute('codigo');
         $this->nombre = (string) $opcion->getAttribute('nombre');
         $this->orden = (int) $opcion->getAttribute('orden');
-        $this->extras = [];
-        foreach (array_keys($this->actual()->camposExtra()) as $campo) {
-            $this->extras[$campo] = (string) $opcion->getAttribute($campo);
-        }
+        $this->extras = $this->extrasDe($opcion);
         $this->resetErrorBag();
         $this->mostrarFormulario = true;
     }
@@ -184,6 +182,23 @@ class GestionCatalogos extends Component
             'internos' => CatalogoAdministrable::internos(),
             'oficiales' => CatalogoAdministrable::oficiales(),
         ]);
+    }
+
+    /**
+     * Las columnas propias del catálogo como las usa el formulario; en una opción nueva, sus valores por defecto.
+     *
+     * @return array<string, string>
+     */
+    private function extrasDe(Catalogo $opcion): array
+    {
+        $extras = [];
+
+        foreach (array_keys($this->actual()->camposExtra()) as $campo) {
+            $valor = $opcion->getAttribute($campo);
+            $extras[$campo] = is_bool($valor) ? (string) (int) $valor : (string) $valor;
+        }
+
+        return $extras;
     }
 
     private function buscarOpcion(int $id): Catalogo

@@ -131,6 +131,9 @@ class CatalogosBaseSeeder extends Seeder
         'tamiz_tonal_aerea_osea' => 'Audiometría tonal (aérea y ósea)',
     ];
 
+    /** Las que dejarían ver un hallazgo clínico no salen en el certificado de la empresa (HC-F5-01). */
+    private const FUERA_DEL_CERTIFICADO = ['tamiz_sin_insercion', 'tamiz_glicerina', 'tamiz_lavado_oido'];
+
     /** Recomendaciones y remisiones iniciales de Voz (HC-F4-01): las de SIMEON, por validar con la profesional. */
     private const RECOMENDACIONES_VOZ = [
         'voz_higiene' => 'Higiene vocal',
@@ -168,12 +171,12 @@ class CatalogosBaseSeeder extends Seeder
         $this->sembrarEpsNoRecuerda();
 
         if (($tamiz = TipoExamen::where('codigo', 'tamiz')->first()) !== null) {
-            $this->sembrar(Recomendacion::class, self::RECOMENDACIONES_TAMIZ, ['tipo_examen_id' => $tamiz->id]);
+            $this->sembrar(Recomendacion::class, self::RECOMENDACIONES_TAMIZ, ['tipo_examen_id' => $tamiz->id], array_fill_keys(self::FUERA_DEL_CERTIFICADO, ['en_certificado' => false]));
         }
 
         if (($voz = TipoExamen::where('codigo', 'voz')->first()) !== null) {
             $this->sembrar(Recomendacion::class, self::RECOMENDACIONES_VOZ, ['tipo_examen_id' => $voz->id]);
-            $this->sembrar(Remision::class, self::REMISIONES_VOZ, ['tipo_examen_id' => $voz->id]);
+            $this->sembrar(Remision::class, self::REMISIONES_VOZ, ['tipo_examen_id' => $voz->id], ['voz_otra' => ['pide_destino' => true]]);
         }
     }
 
@@ -181,12 +184,13 @@ class CatalogosBaseSeeder extends Seeder
      * @param  class-string<Catalogo>  $modelo
      * @param  array<string, string>  $items
      * @param  array<string, string|int>  $extras  Columnas adicionales de cada registro nuevo.
+     * @param  array<string, array<string, bool>>  $propios  Columnas que solo llevan algunos: código => columnas.
      */
-    private function sembrar(string $modelo, array $items, array $extras = []): void
+    private function sembrar(string $modelo, array $items, array $extras = [], array $propios = []): void
     {
         $orden = 0;
         foreach ($items as $codigo => $nombre) {
-            $modelo::firstOrCreate(['codigo' => $codigo], ['nombre' => $nombre, 'orden' => $orden += 10] + $extras);
+            $modelo::firstOrCreate(['codigo' => $codigo], ['nombre' => $nombre, 'orden' => $orden += 10] + $extras + ($propios[$codigo] ?? []));
         }
     }
 

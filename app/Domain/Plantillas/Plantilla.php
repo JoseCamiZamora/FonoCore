@@ -100,6 +100,12 @@ final readonly class Plantilla
             throw new PlantillaInvalida('Una sugerencia solo puede ir en un campo.');
         }
 
+        $certificado = array_filter(array_map(fn (Campo $c) => $c->certificado?->value, $campos));
+
+        if (count($certificado) !== count(array_unique($certificado))) {
+            throw new PlantillaInvalida('Cada dato del certificado solo puede salir de un campo.');
+        }
+
         $necesarios = array_filter([
             ...array_map(fn (string $w) => Widget::from($w)->necesita(), array_keys($widgets)),
             ...array_map(fn (string $s) => Sugerencia::from($s)->necesita(), array_values($sugerencias)),
@@ -128,6 +134,18 @@ final readonly class Plantilla
     {
         foreach ($this->campos as $campo) {
             if ($campo->sugerencia === $sugerencia) {
+                return $campo;
+            }
+        }
+
+        return null;
+    }
+
+    /** El campo que lleva ese dato al certificado de la empresa, si la plantilla lo tiene. */
+    public function campoDelCertificado(DatoCertificado $dato): ?Campo
+    {
+        foreach ($this->campos as $campo) {
+            if ($campo->certificado === $dato) {
                 return $campo;
             }
         }

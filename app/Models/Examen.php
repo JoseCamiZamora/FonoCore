@@ -7,6 +7,7 @@ use App\Enums\EstadoExamen;
 use App\Models\Catalogos\Enfasis;
 use App\Models\Catalogos\TipoExamen;
 use App\Support\Auditoria\DatoReservado;
+use App\Support\Documentos\FirmaHistoria;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -19,13 +20,15 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * Examen de una orden (HC-F1-05; plan §3.6 y §4). Nace en estado Asignado y sin cita; la cita
  * se la ponen las Acciones de App\Actions\Agenda (HC-F2-01). Su historia clínica (plantilla, respuestas, cierre y
- * notas) la manejan las de App\Actions\Examenes (HC-F3-01); el PDF llega en F5.
+ * notas) la manejan las de App\Actions\Examenes (HC-F3-01); sus PDF, App\Actions\Documentos (HC-F5-01).
  *
  * Protecciones del modelo (CLAUDE.md, regla 1, y §5):
  * - Un examen Cerrado nunca se modifica: las correcciones van como notas aclaratorias.
  * - El estado solo cambia por las transiciones de EstadoExamen::puedeTransicionarA().
  * - La versión de la plantilla no cambia después de abrir la historia (regla 2), y un examen no se borra.
  * Las otras dos capas de la regla 1 son la Policy y las Acciones.
+ *
+ * @phpstan-import-type Firma from FirmaHistoria
  *
  * @property int $id
  * @property int $orden_id
@@ -45,6 +48,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property CarbonImmutable|null $cerrado_en
  * @property int|null $equipo_id Audiómetro con que se hizo (HC-F3-03)
  * @property array<string, mixed>|null $calculos PTA, SAL, ELI y Larsen (HC-F3-03) o VHI-10 (HC-F4-01), como se calcularon al cerrar
+ * @property Firma|null $firma Quién la firmó, como estaba al cerrar (HC-F5-01)
  * @property-read Orden $orden
  * @property-read TipoExamen $tipoExamen
  * @property-read Enfasis $enfasis
@@ -59,6 +63,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Collection<int, RecomendacionExamen> $recomendaciones
  * @property-read Collection<int, RespuestaVhi10> $respuestasVhi10
  * @property-read Collection<int, RemisionExamen> $remisiones
+ * @property-read Collection<int, DocumentoExamen> $documentos
  */
 class Examen extends Model implements Auditable
 {
@@ -94,6 +99,7 @@ class Examen extends Model implements Auditable
             'revision' => 'integer',
             'encabezado' => 'array',
             'calculos' => 'array',
+            'firma' => 'array',
             'iniciado_en' => 'immutable_datetime',
             'guardado_en' => 'immutable_datetime',
             'cerrado_en' => 'immutable_datetime',
@@ -203,6 +209,12 @@ class Examen extends Model implements Auditable
     public function remisiones(): HasMany
     {
         return $this->hasMany(RemisionExamen::class)->orderBy('remision_id');
+    }
+
+    /** @return HasMany<DocumentoExamen, $this> */
+    public function documentos(): HasMany
+    {
+        return $this->hasMany(DocumentoExamen::class)->orderByDesc('version');
     }
 
     /**

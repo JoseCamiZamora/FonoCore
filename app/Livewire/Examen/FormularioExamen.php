@@ -97,7 +97,7 @@ class FormularioExamen extends Component
     /** @var array<int, string> VHI-10: pregunta (1 a 10) => puntaje, o '' sin responder. */
     public array $vhi10 = [];
 
-    /** @var array<int, array{marcada: bool, motivo: string}> Remisiones del catálogo: id => marcada y motivo. */
+    /** @var array<int, array{marcada: bool, destino: string, motivo: string}> Remisiones del catálogo: id => marcada, a quién y motivo. */
     public array $remisiones = [];
 
     public bool $mostrarDatosLaborales = false;

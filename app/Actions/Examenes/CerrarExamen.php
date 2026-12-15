@@ -5,7 +5,9 @@ namespace App\Actions\Examenes;
 use App\Domain\Plantillas\Respuestas;
 use App\Domain\Plantillas\Sugerencia;
 use App\Enums\EstadoExamen;
+use App\Jobs\GenerarDocumentosExamenJob;
 use App\Models\Examen;
+use App\Support\Documentos\FirmaHistoria;
 use App\Support\Examenes\CalculosHistoria;
 use App\Support\Examenes\EncabezadoHistoria;
 use App\Support\Examenes\EquivalenciasCie;
@@ -25,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  * (sugerencias_clinicas, regla 7) y, si ella lo decidió, la deja como audiometría base del trabajador. Con los
  * diagnósticos (HC-F3-04) aprende las equivalencias CIE-10 → CIE-11 que todavía no existían.
  *
- * El PDF con su SHA-256 se encola aquí en F5.
+ * Guarda los datos de quien firma como están hoy y encola la historia en PDF y el certificado (HC-F5-01).
  */
 class CerrarExamen
 {
@@ -82,6 +84,7 @@ class CerrarExamen
                 'respuestas' => $finales,
                 'encabezado' => EncabezadoHistoria::de($vigente),
                 'calculos' => $calculos,
+                'firma' => FirmaHistoria::de($vigente->profesional),
                 'revision' => $vigente->revision + 1,
                 'guardado_en' => now(),
                 'cerrado_en' => now(),
@@ -95,6 +98,8 @@ class CerrarExamen
             if ($nuevaBase !== null && ($finales[$nuevaBase->clave] ?? null) === 'si') {
                 ($this->cambiarBase)($vigente);
             }
+
+            GenerarDocumentosExamenJob::dispatch($vigente);
 
             return $vigente;
         });

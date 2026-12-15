@@ -4,6 +4,7 @@ use App\Enums\Area;
 use App\Enums\Permiso;
 use App\Http\Controllers\ArchivoPacienteController;
 use App\Http\Controllers\DescargaImportacionController;
+use App\Http\Controllers\DocumentoExamenController;
 use App\Http\Controllers\FirmaConsentimientoController;
 use App\Http\Controllers\FirmaProfesionalController;
 use App\Livewire\Admin\Catalogos\GestionCatalogos;
@@ -127,6 +128,12 @@ Route::middleware('auth')->prefix('hc')->name('hc.')->group(function () {
         ->whereNumber('examen')
         ->middleware('permission:'.Permiso::DiligenciarHistoriaClinica->value)
         ->name('diligenciar');
+
+    // Historia en PDF y certificado (HC-F5-01): DocumentoExamenPolicy.
+    Route::get('/documentos/{documento}', DocumentoExamenController::class)
+        ->whereNumber('documento')
+        ->middleware('permission:'.Permiso::VerHistoriaClinica->value)
+        ->name('documento');
 });
 
 // Administración: super admin.

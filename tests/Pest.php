@@ -1,6 +1,8 @@
 <?php
 
+use App\Jobs\GenerarDocumentosExamenJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /*
@@ -17,6 +19,9 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+// Las pruebas de la historia cierran exámenes con firmas de mentira; sus PDF se prueban en Feature/Documentos.
+pest()->beforeEach(fn () => Queue::fake([GenerarDocumentosExamenJob::class]))->in('Feature/Examenes');
 
 /*
 |--------------------------------------------------------------------------

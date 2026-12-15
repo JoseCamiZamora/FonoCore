@@ -87,7 +87,7 @@ plantillas/                # JSON de plantillas versionadas en git (tamiz/v1.jso
 database/seeders/catalogos/ # CSV oficiales (CIE-11, CIE-10, CUOC) + manifiesto.json
 resources/views/
   components/audiograma.blade.php   # SVG compartido pantalla/PDF
-  pdf/                     # hc-tamiz, hc-voz, certificado-empresa
+  pdf/                     # historia, certificado y un widget por componente
 routes/web.php             # única fuente de rutas
 tests/Unit/Domain/         # casos clínicos reales anonimizados como fixtures
 tests/Feature/             # flujos Livewire, permisos, portal
@@ -197,7 +197,8 @@ stateDiagram-v2
 
 - Vistas Blade en `resources/views/pdf/` con dompdf. El PDF se genera **al cerrar** (en cola), se guarda en disco privado y se registra su hash; descargas posteriores sirven ese mismo archivo, no lo regeneran.
 - Dos salidas por examen: **HC completa** (trabajador y archivo) y **certificado para la empresa** (resultado, recomendaciones y a quién se remite, sin el motivo; sin antecedentes ni detalle clínico).
-- Firmas: la del trabajador se captura en el consentimiento y en el cierre si aplica; la de la profesional está registrada en su perfil. PDF con sello de tiempo y hash al pie.
+- Firmas: la del trabajador se captura en el consentimiento y en el cierre si aplica; la de la profesional está registrada en su perfil. PDF con sello de tiempo y código de verificación al pie; su SHA-256 queda en `documentos_examen` (un archivo no puede llevar impreso su propio hash).
+- **Decisiones del 15 dic 2026 (HC-F5-01):** en Tamiz la empresa lee «Normal» solo con interpretación normal bilateral, y «Anormal» con cualquier descenso (lo dice la plantilla, por confirmar con la profesional); campo «Restricciones» en las dos plantillas; el Super admin marca qué recomendaciones salen en el certificado, y el texto libre nunca sale; una remisión a «Otra» pide a quién; cada nota aclaratoria genera una versión nueva del PDF de la historia y la anterior se conserva.
 
 ## 4. Modelo de datos
 
@@ -219,6 +220,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `vhi10_respuestas` | Examen, ítem 1–10, dominio, puntaje 0–4 | 10 por examen |
 | `diagnosticos` | Examen, CIE-11 y CIE-10 (codificación dual mientras dure la transición), tipo, origen, estado del origen, observaciones | N por examen |
 | `sugerencias_clinicas` | Examen, regla, valor sugerido, valor elegido | Trazabilidad de GATISST/CUAT/CUAP/VHI |
+| `documentos_examen` | PDF generados: tipo (historia o certificado), versión, código de verificación, ruta y SHA-256 | N por examen |
 | `recomendaciones` y `remisiones` | Catálogo por tipo de examen (activo/inactivo) + selección por examen con observación | N por examen |
 | `consentimientos` | Orden, tipo (consentimiento del examen o autorización de datos), versión exacta del texto (`texto_legal_id`), quién firmó (paciente o acompañante), firma PNG con SHA-256, fecha y quién la registró | 2 por orden; no se editan |
 | `textos_legales` | Tipo, versión, título, texto, SHA-256, borrador, publicado en. Se publican desde `resources/textos-legales/{tipo}/v{n}.md` con `TextosLegalesSeeder` | Una versión publicada no cambia |
@@ -344,7 +346,7 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Reglas GATISST y cortes del VHI-10 | Una sugerencia mal calibrada induce error | Parámetros configurables y 10 + 5 casos reales como pruebas automáticas. **15 dic 2026:** las de audiometría van simuladas en `config/clinico.php` (`simulados: true`) con 10 casos simulados, hasta recibir las reales; el corte del VHI-10 también es simulado (`clinico.vhi10`, más de 11), con 5 casos simulados | Profesional | Antes de salir a producción |
 | Reserva de la HC | Entregar la HC completa a la empresa viola la reserva | Portal solo con certificado; test que lo garantiza | Profesional | Antes de F3 |
 | Firma no certificada | Validez ante auditoría | Firma registrada + sello de tiempo + hash; firma certificada en fase 2 | Profesional | Antes de F5 |
-| Formato de los PDF | Sin plantilla de referencia | Pedir un PDF actual de SIMEON de Tamiz y Voz | Profesional | Antes de F5 |
+| Formato de los PDF | Sin plantilla de referencia. **Construidos en HC-F5-01** con la maqueta aprobada por el usuario; falta la aprobación de la profesional | Comparar con un PDF actual de SIMEON de Tamiz y Voz | Profesional | Antes de F5 |
 | PDF con dompdf | Soporte de SVG/CSS limitado; el audiograma podría verse mal | **Resuelto en el spike de F0:** dompdf 3.1 no dibuja `<svg>` en línea, pero sí el SVG como `<img>` con data-URI (vectorial, sin Imagick) dentro de una caja de alto fijo. Comprobar: `php artisan fonocore:spike-pdf` | Arquitecto | F0 |
 | Formularios grandes en Livewire | ~250 campos pueden hacer pesadas las peticiones | `wire:model` diferido, secciones como componentes perezosos (`#[Lazy]`), umbrales en su propio componente | Arquitecto | F3 |
 | Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F5.5. El texto del consentimiento y de la autorización de datos sigue pendiente: `HC-F1-06` se construyó con textos de prueba marcados como borrador, que en producción no se pueden firmar (11 dic 2026) |
