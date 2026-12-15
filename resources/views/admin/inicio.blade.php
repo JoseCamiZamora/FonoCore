@@ -18,6 +18,12 @@
                     <flux:text>Registro, especialidad y firma de quienes firman la historia clínica.</flux:text>
                 </a>
             @endcan
+            @can('viewAny', \App\Models\Equipo::class)
+                <a href="{{ route('admin.equipos.index') }}" wire:navigate class="rounded-xl border border-zinc-200 p-5 hover:border-accent dark:border-zinc-700">
+                    <flux:heading>Equipos</flux:heading>
+                    <flux:text>Audiómetros y su calibración.</flux:text>
+                </a>
+            @endcan
             @can('viewAny', \App\Models\Empresa::class)
                 <a href="{{ route('admin.empresas.index') }}" wire:navigate class="rounded-xl border border-zinc-200 p-5 hover:border-accent dark:border-zinc-700">
                     <flux:heading>Empresas</flux:heading>

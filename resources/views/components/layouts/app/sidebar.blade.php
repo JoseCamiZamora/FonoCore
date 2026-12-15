@@ -48,6 +48,10 @@
                             <flux:navlist.item icon="identification" :href="route('admin.profesionales.index')" :current="request()->routeIs('admin.profesionales.*')" wire:navigate>Profesionales</flux:navlist.item>
                         @endcan
 
+                        @can('viewAny', \App\Models\Equipo::class)
+                            <flux:navlist.item icon="wrench-screwdriver" :href="route('admin.equipos.index')" :current="request()->routeIs('admin.equipos.*')" wire:navigate>Equipos</flux:navlist.item>
+                        @endcan
+
                         @can('viewAny', \App\Models\Empresa::class)
                             <flux:navlist.item icon="building-office-2" :href="route('admin.empresas.index')" :current="request()->routeIs('admin.empresas.*')" wire:navigate>Empresas</flux:navlist.item>
                         @endcan

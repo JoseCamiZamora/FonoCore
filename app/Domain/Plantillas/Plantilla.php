@@ -6,12 +6,15 @@ namespace App\Domain\Plantillas;
  * Plantilla de un examen (plan §3.4): secciones → bloques → campos. PHP puro: se lee del JSON del repositorio o de
  * plantillas_examen.definicion y valida su estructura. Las claves de campo son únicas en toda la plantilla,
  * porque las respuestas se guardan en un solo nivel (clave => valor).
+ *
+ * Un bloque puede llevar un componente propio ("widget", HC-F3-03) antes de sus campos, o solo el componente.
  */
 final readonly class Plantilla
 {
     /**
-     * @param  array<string, array{titulo: string, bloques: list<array{titulo: string|null, campos: list<Campo>}>}>  $secciones
+     * @param  array<string, array{titulo: string, bloques: list<array{titulo: string|null, widget: Widget|null, campos: list<Campo>}>}>  $secciones
      * @param  array<string, Campo>  $campos
+     * @param  array<string, string>  $widgets  Valor del widget => sección donde va
      */
     private function __construct(
         public string $clave,
@@ -19,6 +22,7 @@ final readonly class Plantilla
         public bool $esBorrador,
         public array $secciones,
         public array $campos,
+        public array $widgets,
     ) {}
 
     /** @param  array<string, mixed>  $datos */
@@ -38,6 +42,7 @@ final readonly class Plantilla
 
         $secciones = [];
         $campos = [];
+        $widgets = [];
 
         foreach ((array) ($datos['secciones'] ?? []) as $seccion) {
             $claveSeccion = (string) ($seccion['clave'] ?? '');
@@ -59,11 +64,17 @@ final readonly class Plantilla
                     $delBloque[] = $campos[$campo->clave] = $campo;
                 }
 
-                if ($delBloque === []) {
+                $widget = self::widget($claveSeccion, $bloque['widget'] ?? null, $widgets);
+
+                if ($delBloque === [] && $widget === null) {
                     throw new PlantillaInvalida("La sección {$claveSeccion} tiene un bloque sin campos.");
                 }
 
-                $bloques[] = ['titulo' => $bloque['titulo'] ?? null, 'campos' => $delBloque];
+                if ($widget !== null) {
+                    $widgets[$widget->value] = $claveSeccion;
+                }
+
+                $bloques[] = ['titulo' => $bloque['titulo'] ?? null, 'widget' => $widget, 'campos' => $delBloque];
             }
 
             $secciones[$claveSeccion] = ['titulo' => (string) $seccion['titulo'], 'bloques' => $bloques];
@@ -79,7 +90,53 @@ final readonly class Plantilla
             }
         }
 
-        return new self($clave, $version, $datos['borrador'], $secciones, $campos);
+        $sugerencias = array_filter(array_map(fn (Campo $c) => $c->sugerencia?->value, $campos));
+
+        if (count($sugerencias) !== count(array_unique($sugerencias))) {
+            throw new PlantillaInvalida('Una sugerencia solo puede ir en un campo.');
+        }
+
+        $conUmbrales = array_filter(array_keys($widgets), fn (string $w) => Widget::from($w)->necesitaUmbrales());
+
+        if (($sugerencias !== [] || $conUmbrales !== []) && ! isset($widgets[Widget::Umbrales->value])) {
+            throw new PlantillaInvalida('Las sugerencias, los resultados y la comparación con la base necesitan el bloque de umbrales.');
+        }
+
+        return new self($clave, $version, $datos['borrador'], $secciones, $campos, $widgets);
+    }
+
+    public function tiene(Widget $widget): bool
+    {
+        return isset($this->widgets[$widget->value]);
+    }
+
+    /** El campo que lleva esa sugerencia, si la plantilla la usa. */
+    public function campoCon(Sugerencia $sugerencia): ?Campo
+    {
+        foreach ($this->campos as $campo) {
+            if ($campo->sugerencia === $sugerencia) {
+                return $campo;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param  array<string, string>  $usados */
+    private static function widget(string $seccion, mixed $valor, array $usados): ?Widget
+    {
+        if ($valor === null) {
+            return null;
+        }
+
+        $widget = Widget::tryFrom(is_string($valor) ? $valor : '')
+            ?? throw new PlantillaInvalida("La sección {$seccion} usa un componente que no existe.");
+
+        if (isset($usados[$widget->value])) {
+            throw new PlantillaInvalida("El componente {$widget->value} está repetido.");
+        }
+
+        return $widget;
     }
 
     /**

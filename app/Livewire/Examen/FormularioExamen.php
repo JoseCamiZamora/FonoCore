@@ -7,11 +7,18 @@ use App\Actions\Examenes\CerrarExamen;
 use App\Actions\Examenes\GuardarBorrador;
 use App\Domain\Plantillas\Plantilla;
 use App\Domain\Plantillas\TipoCampo;
+use App\Domain\Plantillas\Widget;
 use App\Enums\EstadoExamen;
+use App\Models\Equipo;
 use App\Models\Examen;
+use App\Support\Examenes\CalculosHistoria;
 use App\Support\Examenes\EncabezadoHistoria;
+use App\Support\Examenes\ParametrosClinicos;
 use App\Support\Examenes\RevisionRespuestas;
+use App\Support\Examenes\UmbralesHistoria;
+use App\Support\Examenes\WidgetsHistoria;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -25,6 +32,10 @@ use Livewire\Component;
  *
  * Guarda sola cada cierto tiempo, al cambiar de sección y al salir (resources/js/app.js, "historiaClinica"). Los
  * métodos que guardan devuelven si se pudo: el navegador avisa que hay cambios sin guardar hasta que sea así.
+ *
+ * Los componentes propios de la plantilla (HC-F3-03) tienen su estado aparte de las respuestas: el audiómetro y los
+ * umbrales. Al salir de cada umbral se vuelve a pintar el audiograma con los cálculos y las sugerencias; la
+ * profesional confirma o cambia cada sugerencia (CLAUDE.md, regla 7).
  */
 #[Layout('components.layouts.historia')]
 class FormularioExamen extends Component
@@ -44,6 +55,12 @@ class FormularioExamen extends Component
     public string $seccion = '';
 
     public string $motivoCancelacion = '';
+
+    /** Audiómetro elegido (componente "equipo"). */
+    public ?string $equipoId = null;
+
+    /** @var array<string, array<int, array{db: string, modo: string}>> Umbrales de la pantalla (UmbralesHistoria). */
+    public array $umbrales = [];
 
     public function mount(Examen $examen): void
     {
@@ -66,6 +83,14 @@ class FormularioExamen extends Component
             }
         }
 
+        if ($this->plantilla()->tiene(Widget::Equipo)) {
+            $this->equipoId = $examen->equipo_id === null ? null : (string) $examen->equipo_id;
+        }
+
+        if ($this->plantilla()->tiene(Widget::Umbrales)) {
+            $this->umbrales = UmbralesHistoria::formulario($examen, ParametrosClinicos::audiometria());
+        }
+
         if (! $this->existe($this->seccion)) {
             $this->seccion = (string) array_key_first($this->plantilla()->secciones);
         }
@@ -83,6 +108,20 @@ class FormularioExamen extends Component
         return $this->examen()->plantilla?->plantilla() ?? abort(404);
     }
 
+    /**
+     * Los audiómetros activos, y el elegido aunque lo hayan desactivado después.
+     *
+     * @return Collection<int, Equipo>
+     */
+    #[Computed]
+    public function equipos(): Collection
+    {
+        return Equipo::query()
+            ->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen()->equipo_id))
+            ->orderBy('nombre')
+            ->get();
+    }
+
     /** Guarda lo escrito. Lo llama el guardado automático y el botón «Guardar ahora». */
     public function guardar(): bool
     {
@@ -91,7 +130,7 @@ class FormularioExamen extends Component
         }
 
         try {
-            ['examen' => $examen, 'errores' => $errores] = app(GuardarBorrador::class)($this->examen(), $this->respuestas, $this->revision);
+            ['examen' => $examen, 'errores' => $errores] = app(GuardarBorrador::class)($this->examen(), $this->respuestas, $this->revision, $this->widgets());
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->errors());
 
@@ -139,6 +178,22 @@ class FormularioExamen extends Component
         return $this->guardar();
     }
 
+    /** Pone en los campos de un bloque lo que sugiere el sistema, y guarda. */
+    public function aceptarSugerencias(string $seccion, int $bloque): bool
+    {
+        $sugerencias = $this->calculos()['sugerencias'];
+
+        foreach ($this->plantilla()->secciones[$seccion]['bloques'][$bloque]['campos'] ?? [] as $campo) {
+            $valor = $campo->sugerencia === null ? null : ($sugerencias[$campo->sugerencia->value]['valor'] ?? null);
+
+            if ($valor !== null) {
+                $this->respuestas[$campo->clave] = $valor;
+            }
+        }
+
+        return $this->guardar();
+    }
+
     public function cerrar(): bool
     {
         if (! $this->sigueAbierta()) {
@@ -146,7 +201,7 @@ class FormularioExamen extends Component
         }
 
         try {
-            app(CerrarExamen::class)($this->examen(), $this->respuestas, $this->revision);
+            app(CerrarExamen::class)($this->examen(), $this->respuestas, $this->revision, $this->widgets());
         } catch (ValidationException $e) {
             $errores = $e->errors();
             isset($errores['examen']) ? $this->setErrorBag($e->validator->errors()) : $this->mostrarErrores($errores);
@@ -178,6 +233,29 @@ class FormularioExamen extends Component
         $this->redirectRoute('agenda.index', navigate: true);
     }
 
+    /** @return array{equipo_id: string|null, umbrales: array<string, array<int, array{db: string, modo: string}>>} */
+    private function widgets(): array
+    {
+        return ['equipo_id' => $this->equipoId === '' ? null : $this->equipoId, 'umbrales' => $this->umbrales];
+    }
+
+    /**
+     * Lo válido de los componentes, sus errores y, si hay umbrales, los cálculos con lo que sugiere cada regla.
+     *
+     * @return array{datos: array<string, mixed>, errores: array<string, list<string>>, calculos: array<string, mixed>|null, sugerencias: array<string, array{valor: string|null, detalle: string}>}
+     */
+    private function calculos(): array
+    {
+        $parametros = ParametrosClinicos::audiometria();
+        [$datos, $errores] = WidgetsHistoria::validar($this->plantilla(), $this->examen(), $this->widgets(), $parametros);
+        $errores += WidgetsHistoria::faltantes($this->plantilla(), $datos, $parametros);
+        $resultado = $this->plantilla()->tiene(Widget::Umbrales)
+            ? CalculosHistoria::de($this->examen(), $datos['umbrales'] ?? [], $parametros)
+            : ['calculos' => null, 'sugerencias' => []];
+
+        return ['datos' => $datos, 'errores' => $errores] + $resultado;
+    }
+
     private function existe(string $seccion): bool
     {
         return $seccion === self::REVISAR || isset($this->plantilla()->secciones[$seccion]);
@@ -207,13 +285,20 @@ class FormularioExamen extends Component
         $this->resetErrorBag();
 
         foreach ($errores as $campo => $mensajes) {
-            $this->addError("respuestas.{$campo}", $mensajes[0]);
+            $propio = $campo === 'equipo_id' || str_starts_with($campo, 'umbrales.');
+            $this->addError($propio ? $campo : "respuestas.{$campo}", $mensajes[0]);
         }
     }
 
     public function render(): View
     {
+        $calculos = $this->calculos();
         $pendientes = RevisionRespuestas::pendientes($this->plantilla(), $this->respuestas);
+
+        foreach (WidgetsHistoria::pendientes($this->plantilla(), $calculos['errores']) as $seccion => $mensajes) {
+            $pendientes[$seccion] += $mensajes;
+        }
+
         $claves = [...array_keys($this->plantilla()->secciones), self::REVISAR];
         $actual = (int) array_search($this->seccion, $claves, true);
 
@@ -225,6 +310,11 @@ class FormularioExamen extends Component
             'anterior' => $claves[$actual - 1] ?? null,
             'siguiente' => $claves[$actual + 1] ?? null,
             'encabezado' => EncabezadoHistoria::de($this->examen()),
+            'calculos' => $calculos['calculos'],
+            'sugerencias' => $calculos['sugerencias'],
+            'sugeridas' => array_map(fn (array $s) => $s['valor'], $calculos['sugerencias']),
+            'parametros' => ParametrosClinicos::audiometria(),
+            'umbralesValidos' => $calculos['datos']['umbrales'] ?? [],
         ])->title('Historia clínica');
     }
 }

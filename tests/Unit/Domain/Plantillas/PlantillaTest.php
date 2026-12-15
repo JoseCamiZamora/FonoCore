@@ -4,6 +4,8 @@ use App\Domain\Plantillas\Plantilla;
 use App\Domain\Plantillas\PlantillaInvalida;
 use App\Domain\Plantillas\ReglasValidacion;
 use App\Domain\Plantillas\Respuestas;
+use App\Domain\Plantillas\Sugerencia;
+use App\Domain\Plantillas\Widget;
 use Database\Factories\PlantillaExamenFactory;
 
 it('lee secciones, campos, listas compartidas y columnas', function () {
@@ -92,4 +94,47 @@ it('escribe cada respuesta como se lee', function () {
         ->and($campos['horas']->texto(7.5))->toBe('7,5')
         ->and($campos['ultima']->texto('2024-03-12'))->toBe('12/03/2024')
         ->and($campos['oido']->texto(null))->toBeNull();
+});
+
+describe('componentes propios y sugerencias (HC-F3-03)', function () {
+    it('lee los componentes, la sección donde va cada uno y los campos con sugerencia', function () {
+        $plantilla = Plantilla::desde(PlantillaExamenFactory::definicionAudiometria());
+
+        expect($plantilla->widgets)->toBe(['equipo' => 'examen', 'umbrales' => 'umbrales', 'resultados_audiometria' => 'umbrales', 'comparacion_base' => 'umbrales'])
+            ->and($plantilla->tiene(Widget::Umbrales))->toBeTrue()
+            ->and($plantilla->secciones['umbrales']['bloques'][0]['campos'])->toBe([])
+            ->and($plantilla->campoCon(Sugerencia::NuevaBase)?->clave)->toBe('nueva_base')
+            ->and($plantilla->campoCon(Sugerencia::ClasificacionDerecho)?->clave)->toBe('oido_derecho')
+            ->and(Plantilla::desde(PlantillaExamenFactory::definicion())->campoCon(Sugerencia::NuevaBase))->toBeNull();
+    });
+
+    it('rechaza componentes y sugerencias mal escritos', function (Closure $danar, string $mensaje) {
+        $datos = PlantillaExamenFactory::definicionAudiometria();
+        $danar($datos);
+
+        expect(fn () => Plantilla::desde($datos))->toThrow(PlantillaInvalida::class, $mensaje);
+    })->with([
+        'componente inexistente' => [function (array &$d) {
+            $d['secciones'][0]['bloques'][0]['widget'] = 'radar';
+        }, 'componente que no existe'],
+        'componente repetido' => [function (array &$d) {
+            $d['secciones'][1]['bloques'][1]['widget'] = 'umbrales';
+        }, 'repetido'],
+        'resultados sin umbrales' => [function (array &$d) {
+            $d['secciones'][1]['bloques'][0]['widget'] = 'equipo';
+            unset($d['secciones'][0]['bloques'][0]['widget']);
+        }, 'necesitan el bloque de umbrales'],
+        'sugerencia inexistente' => [function (array &$d) {
+            $d['secciones'][2]['bloques'][0]['campos'][0]['sugerencia'] = 'adivinar';
+        }, 'sugerencia que no existe'],
+        'sugerencia en un campo que no es de opción' => [function (array &$d) {
+            $d['secciones'][0]['bloques'][0]['campos'][0]['sugerencia'] = 'nueva_base';
+        }, 'Solo un campo de opción'],
+        'opciones que no son las de la regla' => [function (array &$d) {
+            $d['secciones'][2]['bloques'][0]['campos'][2]['opciones'] = [['valor' => 'normal_bilateral', 'texto' => 'Normal']];
+        }, 'deben ser las de la sugerencia interpretacion'],
+        'la misma sugerencia en dos campos' => [function (array &$d) {
+            $d['secciones'][2]['bloques'][0]['campos'][1]['sugerencia'] = 'clasificacion_derecho';
+        }, 'Una sugerencia solo puede ir en un campo'],
+    ]);
 });

@@ -16,6 +16,8 @@ enum Permiso: string
     case GestionarInactivos = 'inactivos.gestionar';
     // Datos profesionales que firman la HC: registro, especialidad y firma (HC-F1-03).
     case GestionarProfesionales = 'profesionales.gestionar';
+    // Audiómetros y su calibración (HC-F3-03).
+    case GestionarEquipos = 'equipos.gestionar';
 
     // Registro y agenda
     case VerPacientes = 'pacientes.ver';

@@ -19,6 +19,7 @@ use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\TipoExamen;
 use App\Models\Catalogos\Turno;
 use App\Models\Empresa;
+use App\Models\Equipo;
 use App\Models\Orden;
 use App\Models\Paciente;
 use App\Models\TextoLegal;
@@ -36,6 +37,7 @@ use RuntimeException;
  * - Carlos: independiente, orden con Tamiz y consentimiento pendiente.
  * - Sofía: menor de edad, orden con Voz y acompañante; consentimiento pendiente.
  * - Marta: registro incompleto (sin foto), como queda un paciente importado por Excel.
+ * - Dos audiómetros (HC-F3-03): uno con la calibración vigente y otro vencido, para ver el aviso.
  *
  * Pasa por las mismas Acciones que las pantallas, así que los datos cumplen las reglas vigentes. Se siembra
  * una sola vez: si ya existe el usuario de ejemplo, no hace nada. Ese usuario nace con una contraseña al azar
@@ -97,6 +99,9 @@ class DatosEjemploSeeder extends Seeder
             ]);
             $marta->registro_completo = false;
             $marta->save();
+
+            Equipo::create(['nombre' => 'Audiómetro de ejemplo 1', 'serie' => 'EJ-0001', 'calibrado_en' => now()->subMonths(2), 'vence_en' => now()->addMonths(10)]);
+            Equipo::create(['nombre' => 'Audiómetro de ejemplo 2', 'serie' => 'EJ-0002', 'calibrado_en' => now()->subMonths(14), 'vence_en' => now()->subMonths(2)]);
         });
     }
 

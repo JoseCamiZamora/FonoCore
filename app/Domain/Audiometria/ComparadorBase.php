@@ -36,7 +36,9 @@ final class ComparadorBase
             return ['comparacion' => Comparacion::SinCambios, 'cambios' => [], 'proponerComoBase' => false, 'detalle' => 'Ningún cambio de '.Escalas::numero($p->cambioSignificativo).' dB o más frente a la base.'];
         }
 
-        $donde = implode('; ', array_map(fn (array $c) => "{$c['oido']->etiqueta()} {$c['frecuencia']} Hz +{$c['diferencia']} dB", $cambios));
+        $donde = implode('; ', array_map(fn (array $c) => $actual->sinRespuesta($c['oido'], $c['frecuencia'])
+            ? "{$c['oido']->etiqueta()} {$c['frecuencia']} Hz sin respuesta (base {$c['base']} dB)"
+            : "{$c['oido']->etiqueta()} {$c['frecuencia']} Hz +{$c['diferencia']} dB", $cambios));
 
         return $esConfirmacion
             ? ['comparacion' => Comparacion::Cuap, 'cambios' => $cambios, 'proponerComoBase' => true, 'detalle' => "La confirmación mantiene el cambio: {$donde}."]

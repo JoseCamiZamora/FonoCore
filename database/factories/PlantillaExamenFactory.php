@@ -27,6 +27,47 @@ class PlantillaExamenFactory extends Factory
         ];
     }
 
+    /** Plantilla con los componentes de audiometría (HC-F3-03): audiómetro, umbrales, resultados, base y sugerencias. */
+    public function conAudiometria(): static
+    {
+        return $this->state(fn (array $datos) => [
+            'definicion' => self::definicionAudiometria($datos['version'] ?? 1),
+            'sha256' => hash('sha256', (string) json_encode(self::definicionAudiometria($datos['version'] ?? 1))),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public static function definicionAudiometria(int $version = 1): array
+    {
+        $opciones = fn (string ...$valores) => array_map(fn ($v) => ['valor' => $v, 'texto' => ucfirst(str_replace('_', ' ', $v))], $valores);
+        $clasificacion = $opciones('normal', 'normal_zona_lenguaje_con_descensos', 'funcional_zona_lenguaje_con_descensos', 'hipoacusia');
+
+        return [
+            'clave' => 'tamiz', 'version' => $version, 'borrador' => false,
+            'listas' => ['si_no' => $opciones('si', 'no')],
+            'secciones' => [
+                ['clave' => 'examen', 'titulo' => 'Examen', 'bloques' => [
+                    ['titulo' => 'Equipo', 'widget' => 'equipo', 'campos' => [
+                        ['clave' => 'reposo', 'tipo' => 'numero', 'etiqueta' => 'Reposo', 'min' => 0, 'max' => 48, 'obligatorio' => true],
+                    ]],
+                ]],
+                ['clave' => 'umbrales', 'titulo' => 'Umbrales', 'bloques' => [
+                    ['titulo' => 'Umbrales', 'widget' => 'umbrales'],
+                    ['titulo' => 'Resultados', 'widget' => 'resultados_audiometria'],
+                    ['titulo' => 'Base', 'widget' => 'comparacion_base', 'campos' => [
+                        ['clave' => 'nueva_base', 'tipo' => 'opcion', 'etiqueta' => 'Usar como base', 'opciones' => 'si_no', 'sugerencia' => 'nueva_base', 'obligatorio' => true],
+                    ]],
+                ]],
+                ['clave' => 'clasificacion', 'titulo' => 'Clasificación', 'bloques' => [['titulo' => 'Clasificación', 'campos' => [
+                    ['clave' => 'oido_derecho', 'tipo' => 'opcion', 'etiqueta' => 'Oído derecho', 'opciones' => $clasificacion, 'sugerencia' => 'clasificacion_derecho', 'obligatorio' => true],
+                    ['clave' => 'oido_izquierdo', 'tipo' => 'opcion', 'etiqueta' => 'Oído izquierdo', 'opciones' => $clasificacion, 'sugerencia' => 'clasificacion_izquierdo', 'obligatorio' => true],
+                    ['clave' => 'interpretacion', 'tipo' => 'opcion', 'etiqueta' => 'Interpretación', 'opciones' => $opciones('normal_bilateral', 'descenso_unilateral', 'descenso_bilateral'), 'sugerencia' => 'interpretacion', 'obligatorio' => true],
+                    ['clave' => 'comparacion', 'tipo' => 'opcion', 'etiqueta' => 'Comparación', 'opciones' => $opciones('sin_cambios', 'cuat', 'cuap', 'no_se_compara'), 'sugerencia' => 'comparacion_base', 'obligatorio' => true],
+                ]]]],
+            ],
+        ];
+    }
+
     /** @return array<string, mixed> */
     public static function definicion(int $version = 1): array
     {

@@ -139,3 +139,10 @@ it('rechaza parámetros mal escritos', function (array $cambios, string $mensaje
     'rango de dB al revés' => [['db_minimo' => 130], 'db_minimo'],
     'presbiacusia sin tramos crecientes' => [['correccion_presbiacusia' => ['H' => [['desde' => 40, 'correccion' => 1], ['desde' => 30, 'correccion' => 2]]]], 'creciente'],
 ]);
+
+it('al comparar con la base dice "sin respuesta" en vez de una diferencia en dB', function () {
+    $base = audiometria([10, 10, 10, 20], [10, 10, 10, 10]);
+    $actual = audiometria([10, 10, 10, Audiometria::NO_RESPUESTA], [10, 10, 10, 10]);
+
+    expect(ComparadorBase::comparar($actual, $base, $this->p, false)['detalle'])->toContain('Oído derecho 4000 Hz sin respuesta (base 20 dB)');
+});
