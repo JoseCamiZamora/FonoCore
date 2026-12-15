@@ -9,6 +9,10 @@
     <h1>Certificado de evaluación ocupacional</h1>
     <p class="gris">{{ $certificado['examen'] }}</p>
 
+    @if ($certificado['corregido'])
+        <p><strong>Certificado corregido el {{ $certificado['corregido'] }}.</strong> Reemplaza las versiones anteriores.</p>
+    @endif
+
     <h2>Trabajador y evaluación</h2>
     @include('pdf.pares', ['pares' => array_map(fn ($etiqueta, $valor) => ['etiqueta' => $etiqueta, 'valor' => $valor], array_keys($certificado['datos']), $certificado['datos'])])
 

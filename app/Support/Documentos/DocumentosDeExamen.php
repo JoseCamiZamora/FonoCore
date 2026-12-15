@@ -20,10 +20,12 @@ final class DocumentosDeExamen
             return [];
         }
 
-        // Cada nota aclaratoria es una versión nueva de la historia. El certificado no las lleva.
+        // Cada nota aclaratoria es una versión nueva de la historia; del certificado, solo las que lo corrigen.
         $esperados = [TipoDocumentoExamen::Historia->value => 1 + $examen->notas()->count()];
 
-        return ContenidoCertificado::disponible($examen) ? $esperados + [TipoDocumentoExamen::Certificado->value => 1] : $esperados;
+        return ContenidoCertificado::disponible($examen) ? $esperados + [
+            TipoDocumentoExamen::Certificado->value => 1 + $examen->notas()->whereNotNull('certificado_resultado')->count(),
+        ] : $esperados;
     }
 
     /** @return list<TipoDocumentoExamen> Los que todavía no se han generado */

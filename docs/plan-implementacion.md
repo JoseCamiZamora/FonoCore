@@ -107,7 +107,7 @@ Todo vive en `routes/web.php`, con sesión y CSRF de Laravel:
 - El Registrador registra y agenda, pero **no abre la HC clínica** (Policy `ExamenPolicy::verClinico`). El Super admin tampoco: solo administra la configuración y consulta la auditoría.
 - Un usuario puede tener **varios roles** y recibe la suma de sus permisos: una Doctora puede tener también el rol Super admin si se requiere (decisión del 10 dic 2026). Se sigue autorizando por permiso, sin `Gate::before`.
 - El usuario Empresa busca a sus trabajadores **por cédula** y descarga sus certificados.
-- El usuario Empresa tiene `empresa_id`; un *global scope* en sus consultas y la `CertificadoPolicy` garantizan que solo vea lo suyo. Se prueba con un test que intenta leer el certificado de otra empresa. El certificado de una orden lo ve la **empresa convenio** de esa orden (la que pidió y pagó el examen; en una temporal es el empleador legal), **nunca** la empresa actual del paciente: si el trabajador cambia de empleo, la empresa nueva no ve los certificados de la anterior.
+- El usuario Empresa tiene `empresa_id`; un *global scope* sobre `documentos_examen` (`CertificadosDeSuEmpresa`) y `DocumentoExamenPolicy::descargarEnPortal` garantizan que solo vea lo suyo. Se prueba con un test que intenta leer el certificado de otra empresa. El certificado de una orden lo ve la **empresa convenio** de esa orden (la que pidió y pagó el examen; en una temporal es el empleador legal), **nunca** la empresa actual del paciente: si el trabajador cambia de empleo, la empresa nueva no ve los certificados de la anterior.
 - **Policies base (F0):** `UserPolicy` (usuarios), `CatalogoPolicy` (una sola, registrada sobre la clase base `Catalogo`) y `AuditoriaPolicy`. Usuarios, códigos de catálogo y registros de auditoría nunca se borran. No hay `Gate::before` que conceda todo al Super admin.
 - **Cada modelo nace con su Policy:** `tests/Feature/Autorizacion/PoliciesTest.php` falla si un modelo de `app/Models` no tiene Policy, o si algún código pregunta por el nombre del rol. Las Policies de `Paciente`, `Orden`, `Examen` (`verClinico`) y `Certificado` se crean en F1, F3 y F5, junto con sus modelos.
 
@@ -198,6 +198,7 @@ stateDiagram-v2
 - Vistas Blade en `resources/views/pdf/` con dompdf. El PDF se genera **al cerrar** (en cola), se guarda en disco privado y se registra su hash; descargas posteriores sirven ese mismo archivo, no lo regeneran.
 - Dos salidas por examen: **HC completa** (trabajador y archivo) y **certificado para la empresa** (resultado, recomendaciones y a quién se remite, sin el motivo; sin antecedentes ni detalle clínico).
 - Firmas: la del trabajador se captura en el consentimiento y en el cierre si aplica; la de la profesional está registrada en su perfil. PDF con sello de tiempo y código de verificación al pie; su SHA-256 queda en `documentos_examen` (un archivo no puede llevar impreso su propio hash).
+- **Decisiones del 15 dic 2026 (HC-F5-02):** el portal busca por el documento completo, sin lista ni búsqueda por nombre; los certificados «Sin validez» no salen en producción; cada descarga queda registrada; el listado de exámenes cerrados es para el Registrador y la Doctora, sin resultados; una nota aclaratoria puede corregir el resultado y las restricciones del certificado, y la empresa ve solo la versión vigente.
 - **Decisiones del 15 dic 2026 (HC-F5-01):** en Tamiz la empresa lee «Normal» solo con interpretación normal bilateral, y «Anormal» con cualquier descenso (lo dice la plantilla, por confirmar con la profesional); campo «Restricciones» en las dos plantillas; el Super admin marca qué recomendaciones salen en el certificado, y el texto libre nunca sale; una remisión a «Otra» pide a quién; cada nota aclaratoria genera una versión nueva del PDF de la historia y la anterior se conserva.
 
 ## 4. Modelo de datos
@@ -220,6 +221,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `vhi10_respuestas` | Examen, ítem 1–10, dominio, puntaje 0–4 | 10 por examen |
 | `diagnosticos` | Examen, CIE-11 y CIE-10 (codificación dual mientras dure la transición), tipo, origen, estado del origen, observaciones | N por examen |
 | `sugerencias_clinicas` | Examen, regla, valor sugerido, valor elegido | Trazabilidad de GATISST/CUAT/CUAP/VHI |
+| `descargas_certificado` | Quién de la empresa descargó cada certificado y cuándo | N por certificado |
 | `documentos_examen` | PDF generados: tipo (historia o certificado), versión, código de verificación, ruta y SHA-256 | N por examen |
 | `recomendaciones` y `remisiones` | Catálogo por tipo de examen (activo/inactivo) + selección por examen con observación | N por examen |
 | `consentimientos` | Orden, tipo (consentimiento del examen o autorización de datos), versión exacta del texto (`texto_legal_id`), quién firmó (paciente o acompañante), firma PNG con SHA-256, fecha y quién la registró | 2 por orden; no se editan |
@@ -331,7 +333,7 @@ Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entreg
 | `HC-F3-04` | Diagnóstico CIE-11 y CIE-10 con equivalencias propias, recomendaciones y datos laborales editables desde la historia (remisiones: F4) |
 | `HC-F4-01` | Plantilla Voz, VHI-10 y remisiones con motivo |
 | `HC-F5-01` | PDF de HC y certificado |
-| `HC-F5-02` | Portal de empresa y listado exportable |
+| `HC-F5-02` | Portal de empresa, corrección del certificado y listado exportable |
 | `HC-F5.5-01` | Despliegue a Laravel Cloud (staging y producción) |
 
 Cada prompt debe citar la sección de este plan que implementa, los archivos esperados y las pruebas que deben pasar.

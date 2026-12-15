@@ -3,7 +3,9 @@
 namespace App\Support\Documentos;
 
 use App\Domain\Plantillas\DatoCertificado;
+use App\Domain\Plantillas\ResultadoCertificado;
 use App\Models\Examen;
+use App\Models\NotaAclaratoria;
 use App\Models\RecomendacionExamen;
 use App\Models\RemisionExamen;
 use App\Support\Examenes\EncabezadoHistoria;
@@ -14,12 +16,12 @@ use LogicException;
  * solo esto, nunca el examen ni sus respuestas. Para que algo más salga hay que agregarlo aquí, a propósito.
  *
  * No salen: antecedentes, respuestas, cálculos, diagnósticos, el motivo de las remisiones, el texto libre de las
- * recomendaciones ni las que el catálogo deja solo en la historia.
+ * recomendaciones, las que el catálogo deja solo en la historia ni el texto de las notas aclaratorias.
  *
  * @phpstan-type Certificado array{
  *     examen: string, orden: string,
  *     datos: array<string, string>,
- *     resultado: string, restricciones: string|null,
+ *     resultado: string, restricciones: string|null, corregido: string|null,
  *     recomendaciones: list<string>, remisiones: list<string>,
  * }
  */
@@ -31,19 +33,36 @@ final class ContenidoCertificado
         return $examen->plantilla?->plantilla()->campoDelCertificado(DatoCertificado::Resultado) !== null;
     }
 
-    /** @return Certificado */
-    public static function de(Examen $examen): array
+    /**
+     * El resultado y las restricciones que valen hoy: los de la historia, o los de la última nota que los corrigió.
+     *
+     * @return array{resultado: ResultadoCertificado, restricciones: string|null, correccion: NotaAclaratoria|null}
+     */
+    public static function vigente(Examen $examen): array
     {
+        $correccion = $examen->notas()->whereNotNull('certificado_resultado')->reorder('id', 'desc')->first();
+
+        if ($correccion?->certificado_resultado !== null) {
+            return ['resultado' => $correccion->certificado_resultado, 'restricciones' => $correccion->certificado_restricciones, 'correccion' => $correccion];
+        }
+
         $plantilla = $examen->plantilla?->plantilla();
         $respuestas = $examen->respuestas ?? [];
         $campo = $plantilla?->campoDelCertificado(DatoCertificado::Resultado);
-        $resultado = $campo?->resultados[$respuestas[$campo->clave] ?? ''] ?? null;
+        $restricciones = $plantilla?->campoDelCertificado(DatoCertificado::Restricciones);
 
-        if ($plantilla === null || $resultado === null) {
-            throw new LogicException("El examen {$examen->id} no tiene resultado para el certificado.");
-        }
+        return [
+            'resultado' => $campo?->resultados[$respuestas[$campo->clave] ?? '']
+                ?? throw new LogicException("El examen {$examen->id} no tiene resultado para el certificado."),
+            'restricciones' => $restricciones?->texto($respuestas[$restricciones->clave] ?? null),
+            'correccion' => null,
+        ];
+    }
 
-        $restricciones = $plantilla->campoDelCertificado(DatoCertificado::Restricciones);
+    /** @return Certificado */
+    public static function de(Examen $examen): array
+    {
+        $vigente = self::vigente($examen);
         $encabezado = EncabezadoHistoria::de($examen);
         $dato = fn (string $grupo, string $etiqueta) => EncabezadoHistoria::dato($encabezado, $grupo, $etiqueta);
 
@@ -60,8 +79,9 @@ final class ContenidoCertificado
                 'Fecha del examen' => $examen->iniciado_en?->timezone(config('app.timezone'))->format('d/m/Y'),
                 'Énfasis' => $dato('Orden', 'Énfasis'),
             ], fn (?string $valor) => $valor !== null && $valor !== ''),
-            'resultado' => $resultado->etiqueta(),
-            'restricciones' => $restricciones?->texto($respuestas[$restricciones->clave] ?? null),
+            'resultado' => $vigente['resultado']->etiqueta(),
+            'restricciones' => $vigente['restricciones'],
+            'corregido' => $vigente['correccion']?->created_at->timezone(config('app.timezone'))->format('d/m/Y'),
             'recomendaciones' => array_values($examen->recomendaciones()->whereRelation('recomendacion', 'en_certificado', true)->get()
                 ->map(fn (RecomendacionExamen $r) => $r->nombre)->all()),
             'remisiones' => array_values($examen->remisiones()->get()->map(fn (RemisionExamen $r) => $r->aQuien())->all()),

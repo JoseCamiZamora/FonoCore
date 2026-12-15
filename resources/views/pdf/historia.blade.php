@@ -54,6 +54,9 @@
         <h2>Notas aclaratorias</h2>
         @foreach ($notas as $nota)
             <p><strong>{{ $nota->created_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }} · {{ $nota->usuario->name }} · {{ $nota->motivo }}</strong><br><span class="texto">{{ $nota->texto }}</span></p>
+            @if ($nota->corrigeCertificado())
+                <p>Corrige el certificado de la empresa. Resultado: {{ $nota->certificado_resultado->etiqueta() }}. Restricciones: <span class="texto">{{ $nota->certificado_restricciones ?? 'ninguna' }}</span></p>
+            @endif
         @endforeach
     @endif
 @endsection
