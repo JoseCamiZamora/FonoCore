@@ -1,0 +1,590 @@
+{
+  "simulados": true,
+  "nota": "Casos inventados para probar el motor mientras llegan los 10 casos reales anonimizados de la profesional. Reemplácelos por casos-reales.json; no son referencia clínica.",
+  "casos": [
+    {
+      "caso": "01 Audición normal, primera audiometría",
+      "edad": 28,
+      "sexo": "M",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 5,
+          "500": 10,
+          "1000": 10,
+          "2000": 10,
+          "3000": 15,
+          "4000": 15,
+          "6000": 10,
+          "8000": 10
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 5,
+          "2000": 10,
+          "3000": 10,
+          "4000": 15,
+          "6000": 15,
+          "8000": 10
+        }
+      },
+      "base": null,
+      "esperado": {
+        "derecho": {
+          "pta": 11.3,
+          "sal": "A",
+          "eli": "C",
+          "larsen": "Normal",
+          "clasificacion": "normal"
+        },
+        "izquierdo": {
+          "pta": 8.8,
+          "sal": "A",
+          "eli": "C",
+          "larsen": "Normal",
+          "clasificacion": "normal"
+        },
+        "interpretacion": "normal_bilateral",
+        "comparacion": "no_se_compara",
+        "proponer_como_base": true
+      }
+    },
+    {
+      "caso": "02 Muesca en 4000 Hz en un oído (descenso unilateral)",
+      "edad": 35,
+      "sexo": "H",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 15,
+          "3000": 20,
+          "4000": 35,
+          "6000": 25,
+          "8000": 20
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 15,
+          "3000": 20,
+          "4000": 20,
+          "6000": 20,
+          "8000": 15
+        }
+      },
+      "base": {
+        "derecho": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 15,
+          "3000": 15,
+          "4000": 20,
+          "6000": 20,
+          "8000": 20
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 15,
+          "3000": 15,
+          "4000": 20,
+          "6000": 20,
+          "8000": 20
+        }
+      },
+      "esperado": {
+        "derecho": {
+          "pta": 13.8,
+          "sal": "A",
+          "eli": "D",
+          "larsen": "Grado I",
+          "clasificacion": "normal_zona_lenguaje_con_descensos"
+        },
+        "izquierdo": {
+          "pta": 13.8,
+          "sal": "A",
+          "eli": "B",
+          "larsen": "Normal",
+          "clasificacion": "normal"
+        },
+        "interpretacion": "descenso_unilateral",
+        "comparacion": "cuat",
+        "proponer_como_base": false
+      }
+    },
+    {
+      "caso": "03 Descenso bilateral en agudos, zona de lenguaje normal",
+      "edad": 42,
+      "sexo": "H",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 10,
+          "500": 15,
+          "1000": 15,
+          "2000": 20,
+          "3000": 25,
+          "4000": 45,
+          "6000": 40,
+          "8000": 30
+        },
+        "izquierdo": {
+          "250": 15,
+          "500": 15,
+          "1000": 15,
+          "2000": 20,
+          "3000": 25,
+          "4000": 50,
+          "6000": 45,
+          "8000": 35
+        }
+      },
+      "base": {
+        "derecho": {
+          "250": 10,
+          "500": 15,
+          "1000": 15,
+          "2000": 20,
+          "3000": 25,
+          "4000": 40,
+          "6000": 35,
+          "8000": 30
+        },
+        "izquierdo": {
+          "250": 15,
+          "500": 15,
+          "1000": 15,
+          "2000": 20,
+          "3000": 25,
+          "4000": 45,
+          "6000": 40,
+          "8000": 35
+        }
+      },
+      "esperado": {
+        "derecho": {
+          "pta": 18.8,
+          "sal": "B",
+          "eli": "E",
+          "larsen": "Grado II",
+          "clasificacion": "normal_zona_lenguaje_con_descensos"
+        },
+        "izquierdo": {
+          "pta": 18.8,
+          "sal": "B",
+          "eli": "E",
+          "larsen": "Grado II",
+          "clasificacion": "normal_zona_lenguaje_con_descensos"
+        },
+        "interpretacion": "descenso_bilateral",
+        "comparacion": "sin_cambios",
+        "proponer_como_base": false
+      }
+    },
+    {
+      "caso": "04 Funcional en zona de lenguaje",
+      "edad": 51,
+      "sexo": "H",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 15,
+          "500": 20,
+          "1000": 20,
+          "2000": 30,
+          "3000": 40,
+          "4000": 55,
+          "6000": 50,
+          "8000": 45
+        },
+        "izquierdo": {
+          "250": 15,
+          "500": 20,
+          "1000": 25,
+          "2000": 30,
+          "3000": 35,
+          "4000": 50,
+          "6000": 45,
+          "8000": 40
+        }
+      },
+      "base": null,
+      "esperado": {
+        "derecho": {
+          "pta": 27.5,
+          "sal": "B",
+          "eli": "E",
+          "larsen": "Grado III",
+          "clasificacion": "funcional_zona_lenguaje_con_descensos"
+        },
+        "izquierdo": {
+          "pta": 27.5,
+          "sal": "B",
+          "eli": "E",
+          "larsen": "Grado III",
+          "clasificacion": "funcional_zona_lenguaje_con_descensos"
+        },
+        "interpretacion": "descenso_bilateral",
+        "comparacion": "no_se_compara",
+        "proponer_como_base": true
+      }
+    },
+    {
+      "caso": "05 Hipoacusia bilateral",
+      "edad": 58,
+      "sexo": "M",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 30,
+          "500": 40,
+          "1000": 45,
+          "2000": 50,
+          "3000": 55,
+          "4000": 60,
+          "6000": 65,
+          "8000": 60
+        },
+        "izquierdo": {
+          "250": 35,
+          "500": 40,
+          "1000": 45,
+          "2000": 55,
+          "3000": 60,
+          "4000": 65,
+          "6000": 70,
+          "8000": 65
+        }
+      },
+      "base": null,
+      "esperado": {
+        "derecho": {
+          "pta": 47.5,
+          "sal": "C",
+          "eli": "E",
+          "larsen": "Grado III",
+          "clasificacion": "hipoacusia"
+        },
+        "izquierdo": {
+          "pta": 50.0,
+          "sal": "D",
+          "eli": "E",
+          "larsen": "Grado III",
+          "clasificacion": "hipoacusia"
+        },
+        "interpretacion": "descenso_bilateral",
+        "comparacion": "no_se_compara",
+        "proponer_como_base": true
+      }
+    },
+    {
+      "caso": "06 CUAT: cambio de 20 dB en 4000 Hz frente a la base",
+      "edad": 33,
+      "sexo": "H",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 10,
+          "500": 10,
+          "1000": 15,
+          "2000": 15,
+          "3000": 20,
+          "4000": 30,
+          "6000": 25,
+          "8000": 20
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 15,
+          "2000": 15,
+          "3000": 25,
+          "4000": 40,
+          "6000": 30,
+          "8000": 20
+        }
+      },
+      "base": {
+        "derecho": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 15,
+          "3000": 15,
+          "4000": 20,
+          "6000": 20,
+          "8000": 20
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 10,
+          "3000": 15,
+          "4000": 20,
+          "6000": 20,
+          "8000": 15
+        }
+      },
+      "esperado": {
+        "derecho": {
+          "pta": 15.0,
+          "sal": "A",
+          "eli": "D",
+          "larsen": "Grado I",
+          "clasificacion": "normal_zona_lenguaje_con_descensos"
+        },
+        "izquierdo": {
+          "pta": 16.3,
+          "sal": "A",
+          "eli": "E",
+          "larsen": "Grado II",
+          "clasificacion": "normal_zona_lenguaje_con_descensos"
+        },
+        "interpretacion": "descenso_bilateral",
+        "comparacion": "cuat",
+        "proponer_como_base": false
+      }
+    },
+    {
+      "caso": "07 CUAP: la confirmación mantiene el cambio",
+      "edad": 33,
+      "sexo": "H",
+      "es_confirmacion": true,
+      "actual": {
+        "derecho": {
+          "250": 10,
+          "500": 10,
+          "1000": 15,
+          "2000": 15,
+          "3000": 20,
+          "4000": 30,
+          "6000": 25,
+          "8000": 20
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 15,
+          "2000": 15,
+          "3000": 25,
+          "4000": 40,
+          "6000": 30,
+          "8000": 20
+        }
+      },
+      "base": {
+        "derecho": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 15,
+          "3000": 15,
+          "4000": 20,
+          "6000": 20,
+          "8000": 20
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 10,
+          "3000": 15,
+          "4000": 20,
+          "6000": 20,
+          "8000": 15
+        }
+      },
+      "esperado": {
+        "derecho": {
+          "pta": 15.0,
+          "sal": "A",
+          "eli": "D",
+          "larsen": "Grado I",
+          "clasificacion": "normal_zona_lenguaje_con_descensos"
+        },
+        "izquierdo": {
+          "pta": 16.3,
+          "sal": "A",
+          "eli": "E",
+          "larsen": "Grado II",
+          "clasificacion": "normal_zona_lenguaje_con_descensos"
+        },
+        "interpretacion": "descenso_bilateral",
+        "comparacion": "cuap",
+        "proponer_como_base": true
+      }
+    },
+    {
+      "caso": "08 Mejora frente a la base: no es un cambio",
+      "edad": 40,
+      "sexo": "M",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 10,
+          "3000": 15,
+          "4000": 15,
+          "6000": 15,
+          "8000": 10
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 10,
+          "3000": 15,
+          "4000": 20,
+          "6000": 15,
+          "8000": 10
+        }
+      },
+      "base": {
+        "derecho": {
+          "250": 15,
+          "500": 20,
+          "1000": 20,
+          "2000": 25,
+          "3000": 30,
+          "4000": 35,
+          "6000": 30,
+          "8000": 25
+        },
+        "izquierdo": {
+          "250": 15,
+          "500": 20,
+          "1000": 20,
+          "2000": 25,
+          "3000": 30,
+          "4000": 35,
+          "6000": 30,
+          "8000": 25
+        }
+      },
+      "esperado": {
+        "derecho": {
+          "pta": 11.3,
+          "sal": "A",
+          "eli": "B",
+          "larsen": "Normal",
+          "clasificacion": "normal"
+        },
+        "izquierdo": {
+          "pta": 11.3,
+          "sal": "A",
+          "eli": "B",
+          "larsen": "Normal",
+          "clasificacion": "normal"
+        },
+        "interpretacion": "normal_bilateral",
+        "comparacion": "sin_cambios",
+        "proponer_como_base": false
+      }
+    },
+    {
+      "caso": "09 Sin respuesta en 8000 Hz del oído izquierdo",
+      "edad": 47,
+      "sexo": "M",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 20,
+          "500": 20,
+          "1000": 25,
+          "2000": 25,
+          "3000": 30,
+          "4000": 40,
+          "6000": 45,
+          "8000": 50
+        },
+        "izquierdo": {
+          "250": 20,
+          "500": 25,
+          "1000": 25,
+          "2000": 30,
+          "3000": 35,
+          "4000": 45,
+          "6000": 60,
+          "8000": "NR"
+        }
+      },
+      "base": null,
+      "esperado": {
+        "derecho": {
+          "pta": 25.0,
+          "sal": "B",
+          "eli": "E",
+          "larsen": "Grado II",
+          "clasificacion": "funcional_zona_lenguaje_con_descensos"
+        },
+        "izquierdo": {
+          "pta": 28.8,
+          "sal": "B",
+          "eli": "E",
+          "larsen": "Grado III",
+          "clasificacion": "funcional_zona_lenguaje_con_descensos"
+        },
+        "interpretacion": "descenso_bilateral",
+        "comparacion": "no_se_compara",
+        "proponer_como_base": true
+      }
+    },
+    {
+      "caso": "10 Falta una frecuencia: no se clasifica ese oído",
+      "edad": 30,
+      "sexo": "H",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 10,
+          "4000": 15,
+          "6000": 15,
+          "8000": 10
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 10,
+          "3000": 10,
+          "4000": 15,
+          "6000": 15,
+          "8000": 10
+        }
+      },
+      "base": null,
+      "esperado": {
+        "derecho": {
+          "pta": null,
+          "sal": "A",
+          "eli": "B",
+          "larsen": null,
+          "clasificacion": null
+        },
+        "izquierdo": {
+          "pta": 10.0,
+          "sal": "A",
+          "eli": "B",
+          "larsen": "Normal",
+          "clasificacion": "normal"
+        },
+        "interpretacion": null,
+        "comparacion": "no_se_compara",
+        "proponer_como_base": true
+      }
+    }
+  ]
+}

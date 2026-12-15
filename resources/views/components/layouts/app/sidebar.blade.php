@@ -17,6 +17,16 @@
                 @if ($areaInterna)
                     <flux:navlist.item icon="home" :href="route('inicio')" :current="request()->routeIs('inicio')" wire:navigate>Inicio</flux:navlist.item>
 
+                    @can('viewAny', \App\Models\Cita::class)
+                        <flux:navlist.item icon="calendar-days" :href="route('agenda.index')" :current="request()->routeIs('agenda.index')" wire:navigate>Agenda</flux:navlist.item>
+                        <flux:navlist.item icon="clipboard-document-list" :href="route('agenda.pendientes')" :current="request()->routeIs('agenda.pendientes')" wire:navigate>Pendientes</flux:navlist.item>
+                        <flux:navlist.item icon="magnifying-glass" :href="route('agenda.ordenes')" :current="request()->routeIs('agenda.ordenes')" wire:navigate>Buscar órdenes</flux:navlist.item>
+                    @endcan
+
+                    @can('viewAny', \App\Models\Disponibilidad::class)
+                        <flux:navlist.item icon="clock" :href="route('agenda.disponibilidad')" :current="request()->routeIs('agenda.disponibilidad')" wire:navigate>Mi disponibilidad</flux:navlist.item>
+                    @endcan
+
                     @can('viewAny', \App\Models\Paciente::class)
                         <flux:navlist.item icon="user-group" :href="route('pacientes.index')" :current="request()->routeIs('pacientes.*')" wire:navigate>Pacientes</flux:navlist.item>
                     @endcan
@@ -38,12 +48,20 @@
                             <flux:navlist.item icon="identification" :href="route('admin.profesionales.index')" :current="request()->routeIs('admin.profesionales.*')" wire:navigate>Profesionales</flux:navlist.item>
                         @endcan
 
+                        @can('viewAny', \App\Models\Equipo::class)
+                            <flux:navlist.item icon="wrench-screwdriver" :href="route('admin.equipos.index')" :current="request()->routeIs('admin.equipos.*')" wire:navigate>Equipos</flux:navlist.item>
+                        @endcan
+
                         @can('viewAny', \App\Models\Empresa::class)
                             <flux:navlist.item icon="building-office-2" :href="route('admin.empresas.index')" :current="request()->routeIs('admin.empresas.*')" wire:navigate>Empresas</flux:navlist.item>
                         @endcan
 
                         @can(\App\Enums\Permiso::GestionarCatalogos->value)
                             <flux:navlist.item icon="list-bullet" :href="route('admin.catalogos.index')" :current="request()->routeIs('admin.catalogos.*')" wire:navigate>Catálogos</flux:navlist.item>
+                        @endcan
+
+                        @can('viewAny', \App\Models\EquivalenciaCie::class)
+                            <flux:navlist.item icon="arrows-right-left" :href="route('admin.equivalencias-cie.index')" :current="request()->routeIs('admin.equivalencias-cie.*')" wire:navigate>Equivalencias CIE</flux:navlist.item>
                         @endcan
                     </flux:navlist.group>
                 @endif

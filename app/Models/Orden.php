@@ -10,6 +10,7 @@ use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\Turno;
 use Carbon\CarbonImmutable;
 use Database\Factories\OrdenFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -55,6 +56,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Empresa|null $empresaConvenio
  * @property-read Empresa|null $empresaUsuaria
  * @property-read Collection<int, Examen> $examenes
+ * @property-read Collection<int, Cita> $citas
  * @property-read Collection<int, Consentimiento> $consentimientos
  */
 class Orden extends Model implements Auditable
@@ -94,6 +96,28 @@ class Orden extends Model implements Auditable
     public function getNumeroAttribute(): string
     {
         return str_pad((string) $this->consecutivo, (int) config('ordenes.digitos_consecutivo'), '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Por trabajador (nombre o documento) o por número de orden, con o sin ceros.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeBuscar(Builder $query, string $texto): void
+    {
+        $texto = trim($texto);
+
+        if ($texto === '') {
+            return;
+        }
+
+        $query->where(function (Builder $q) use ($texto) {
+            $q->whereHas('paciente', fn ($p) => $p->buscar($texto));
+
+            if (preg_match('/\A\d{1,18}\z/', $texto) === 1) {
+                $q->orWhere('consecutivo', (int) $texto);
+            }
+        });
     }
 
     /** @return BelongsTo<Paciente, $this> */
@@ -142,6 +166,12 @@ class Orden extends Model implements Auditable
     public function examenes(): HasMany
     {
         return $this->hasMany(Examen::class);
+    }
+
+    /** @return HasMany<Cita, $this> */
+    public function citas(): HasMany
+    {
+        return $this->hasMany(Cita::class);
     }
 
     /** @return HasMany<Consentimiento, $this> */

@@ -1,4 +1,4 @@
-<div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
+<div @class(['mx-auto flex w-full flex-col gap-6', 'max-w-6xl' => $seccion === 'ordenes', 'max-w-4xl' => $seccion !== 'ordenes'])>
     <flux:link :href="route('pacientes.index')" wire:navigate>← Volver a pacientes</flux:link>
 
     @if (session('estado'))
@@ -87,6 +87,16 @@
         @if ($editando && $seccion === 'ordenes')
             <livewire:registro.ordenes.ordenes-paciente :paciente="$form->paciente" :key="'ordenes-'.$form->paciente->id" />
         @else
+        @if ($editando && ! $form->paciente->registro_completo)
+            <flux:callout variant="warning" icon="exclamation-triangle">
+                <flux:callout.heading>Registro incompleto</flux:callout.heading>
+                <flux:callout.text>
+                    Falta: {{ implode(', ', \App\Support\Pacientes\DatosPaciente::faltantes($form->paciente)) }}.
+                    Complételo aquí y guarde; hasta entonces no se le pueden crear órdenes.
+                </flux:callout.text>
+            </flux:callout>
+        @endif
+
         <form wire:submit="guardar" class="flex flex-col gap-8">
             {{-- Identificación --}}
             <flux:fieldset>

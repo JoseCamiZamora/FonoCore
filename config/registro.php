@@ -47,4 +47,12 @@ return [
     'pacientes_por_pagina' => 25,
     'resultados_buscador' => 10,
 
+    /*
+    | Importación de pacientes por Excel (HC-F1-07). El archivo va al disco privado mientras se procesa
+    | y se borra al terminar.
+    */
+    'carpeta_importaciones' => 'pacientes/importaciones',
+    'importacion_max_kb' => 5120,
+    'importacion_max_filas' => 2000,
+
 ];

@@ -3,17 +3,28 @@
 use App\Enums\Area;
 use App\Enums\Permiso;
 use App\Http\Controllers\ArchivoPacienteController;
+use App\Http\Controllers\DescargaImportacionController;
 use App\Http\Controllers\FirmaConsentimientoController;
 use App\Http\Controllers\FirmaProfesionalController;
 use App\Livewire\Admin\Catalogos\GestionCatalogos;
+use App\Livewire\Admin\Equipos\GestionEquipos;
+use App\Livewire\Admin\Equivalencias\GestionEquivalenciasCie;
 use App\Livewire\Admin\Profesionales\GestionProfesionales;
 use App\Livewire\Admin\Usuarios\FormularioUsuario;
 use App\Livewire\Admin\Usuarios\ListadoUsuarios;
+use App\Livewire\Agenda\Agenda;
+use App\Livewire\Agenda\AgendarCita;
+use App\Livewire\Agenda\BuscadorOrdenes;
+use App\Livewire\Agenda\MiDisponibilidad;
+use App\Livewire\Agenda\Pendientes;
+use App\Livewire\Examen\FormularioExamen;
+use App\Livewire\Examen\VerHistoria;
 use App\Livewire\Registro\Consentimientos\ConsentimientoOrden;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
 use App\Livewire\Registro\Ordenes\FormularioOrden;
 use App\Livewire\Registro\Pacientes\FormularioPaciente;
+use App\Livewire\Registro\Pacientes\ImportarPacientes;
 use App\Livewire\Registro\Pacientes\ListadoPacientes;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -55,6 +66,13 @@ Route::middleware(['auth', Area::Interna->middleware()])->group(function () use 
 
             Route::middleware('permission:'.Permiso::GestionarPacientes->value)->group(function () {
                 Route::livewire('/registrar', FormularioPaciente::class)->name('registrar');
+
+                // Importación por Excel (HC-F1-07): ImportacionPacientesPolicy.
+                Route::livewire('/importar', ImportarPacientes::class)->name('importar');
+                Route::get('/importar/plantilla', [DescargaImportacionController::class, 'plantilla'])->name('importar.plantilla');
+                Route::get('/importaciones/{importacion}/rechazos', [DescargaImportacionController::class, 'rechazos'])
+                    ->whereNumber('importacion')
+                    ->name('importaciones.rechazos');
                 Route::livewire('/{paciente}', FormularioPaciente::class)->whereNumber('paciente')->name('editar');
             });
 
@@ -70,7 +88,45 @@ Route::middleware(['auth', Area::Interna->middleware()])->group(function () use 
             Route::livewire('/{paciente}/ordenes/{orden}/consentimiento', ConsentimientoOrden::class)
                 ->whereNumber(['paciente', 'orden'])
                 ->name('ordenes.consentimiento');
+
+            // Citas de la orden (HC-F2-01): poner una o cambiarla de hora exige agenda.gestionar (CitaPolicy).
+            Route::middleware('permission:'.Permiso::GestionarAgenda->value)->group(function () {
+                Route::livewire('/{paciente}/ordenes/{orden}/cita', AgendarCita::class)
+                    ->whereNumber(['paciente', 'orden'])
+                    ->name('ordenes.agendar');
+                Route::livewire('/{paciente}/ordenes/{orden}/citas/{cita}', AgendarCita::class)
+                    ->whereNumber(['paciente', 'orden', 'cita'])
+                    ->name('ordenes.reprogramar');
+            });
         });
+
+    // Agenda, pendientes y buscador de órdenes (HC-F2-02), sin contenido clínico.
+    Route::middleware('permission:'.Permiso::VerAgenda->value)
+        ->prefix('agenda')
+        ->name('agenda.')
+        ->group(function () {
+            Route::livewire('/', Agenda::class)->name('index');
+            Route::livewire('/pendientes', Pendientes::class)->name('pendientes');
+            Route::livewire('/ordenes', BuscadorOrdenes::class)->name('ordenes');
+        });
+
+    // Disponibilidad (HC-F2-01): cada profesional publica sus horas (DisponibilidadPolicy).
+    Route::livewire('/agenda/disponibilidad', MiDisponibilidad::class)
+        ->middleware('permission:'.Permiso::GestionarDisponibilidad->value)
+        ->name('agenda.disponibilidad');
+});
+
+// Historia clínica (HC-F3-01): contenido reservado, solo con los permisos clínicos (ExamenPolicy). Se abre desde la
+// agenda (Acción IniciarExamen).
+Route::middleware('auth')->prefix('hc')->name('hc.')->group(function () {
+    Route::livewire('/{examen}', VerHistoria::class)
+        ->whereNumber('examen')
+        ->middleware('permission:'.Permiso::VerHistoriaClinica->value)
+        ->name('ver');
+    Route::livewire('/{examen}/diligenciar', FormularioExamen::class)
+        ->whereNumber('examen')
+        ->middleware('permission:'.Permiso::DiligenciarHistoriaClinica->value)
+        ->name('diligenciar');
 });
 
 // Administración: super admin.
@@ -93,6 +149,14 @@ Route::middleware(['auth', Area::Administracion->middleware()])
         Route::livewire('/profesionales', GestionProfesionales::class)
             ->middleware('permission:'.Permiso::GestionarProfesionales->value)
             ->name('profesionales.index');
+
+        Route::livewire('/equipos', GestionEquipos::class)
+            ->middleware('permission:'.Permiso::GestionarEquipos->value)
+            ->name('equipos.index');
+
+        Route::livewire('/equivalencias-cie', GestionEquivalenciasCie::class)
+            ->middleware('permission:'.Permiso::GestionarCatalogos->value)
+            ->name('equivalencias-cie.index');
 
         Route::livewire('/catalogos', GestionCatalogos::class)
             ->middleware('permission:'.Permiso::GestionarCatalogos->value)

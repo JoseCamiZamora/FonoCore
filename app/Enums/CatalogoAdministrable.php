@@ -10,6 +10,7 @@ use App\Models\Catalogos\FuenteExposicion;
 use App\Models\Catalogos\IdentidadGenero;
 use App\Models\Catalogos\NivelEducativo;
 use App\Models\Catalogos\RangoSalarial;
+use App\Models\Catalogos\Recomendacion;
 use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\TipoExamen;
 use App\Models\Catalogos\Turno;
@@ -31,6 +32,7 @@ enum CatalogoAdministrable: string
     case Turnos = 'turnos';
     case RangosSalariales = 'rangos-salariales';
     case FuentesExposicion = 'fuentes-exposicion';
+    case Recomendaciones = 'recomendaciones';
 
     // Oficiales (solo activar o desactivar)
     case TiposDocumento = 'tipos-documento';
@@ -59,6 +61,7 @@ enum CatalogoAdministrable: string
             self::Turnos => 'Turnos',
             self::RangosSalariales => 'Rangos salariales',
             self::FuentesExposicion => 'Fuentes de exposición a riesgo',
+            self::Recomendaciones => 'Recomendaciones',
             self::TiposDocumento => 'Tipos de documento',
             self::Sexos => 'Sexo biológico',
             self::GruposEtnicos => 'Grupo étnico',
@@ -88,6 +91,7 @@ enum CatalogoAdministrable: string
             self::Turnos => Turno::class,
             self::RangosSalariales => RangoSalarial::class,
             self::FuentesExposicion => FuenteExposicion::class,
+            self::Recomendaciones => Recomendacion::class,
             default => CatalogoImportable::from($this->value)->modelo(),
         };
     }
@@ -106,7 +110,21 @@ enum CatalogoAdministrable: string
     {
         return match ($this) {
             self::TiposExamen => ['especialidad' => 'Especialidad'],
+            self::Recomendaciones => ['tipo_examen_id' => 'Tipo de examen'],
             default => [],
+        };
+    }
+
+    /**
+     * Si un campo extra se elige de una lista (y no se escribe), sus opciones: id => nombre, solo las activas.
+     *
+     * @return array<int, string>|null
+     */
+    public function opcionesExtra(string $campo): ?array
+    {
+        return match ([$this, $campo]) {
+            [self::Recomendaciones, 'tipo_examen_id'] => TipoExamen::activos()->orderBy('orden')->pluck('nombre', 'id')->all(),
+            default => null,
         };
     }
 

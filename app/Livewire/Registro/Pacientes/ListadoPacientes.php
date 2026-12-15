@@ -23,6 +23,10 @@ class ListadoPacientes extends Component
     #[Url(as: 'q', except: '')]
     public string $buscar = '';
 
+    /** Solo pacientes con registro incompleto (importados por Excel sin foto ni todos los obligatorios; HC-F1-07). */
+    #[Url(except: false)]
+    public bool $incompletos = false;
+
     public function mount(): void
     {
         $this->authorize('viewAny', Paciente::class);
@@ -31,6 +35,17 @@ class ListadoPacientes extends Component
     public function updatedBuscar(): void
     {
         $this->resetPage();
+    }
+
+    public function updatedIncompletos(): void
+    {
+        $this->resetPage();
+    }
+
+    #[Computed]
+    public function totalIncompletos(): int
+    {
+        return Paciente::query()->where('registro_completo', false)->count();
     }
 
     /**
@@ -42,6 +57,7 @@ class ListadoPacientes extends Component
         return Paciente::query()
             ->with(['tipoDocumento', 'empresa'])
             ->buscar($this->buscar)
+            ->when($this->incompletos, fn ($q) => $q->where('registro_completo', false))
             ->orderBy('primer_apellido')
             ->orderBy('segundo_apellido')
             ->orderBy('primer_nombre')

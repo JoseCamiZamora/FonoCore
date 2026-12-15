@@ -50,3 +50,18 @@ it('no dibuja trazos si no hay datos', function () {
     expect($svg)->not->toContain('<polyline')
         ->and($svg)->not->toContain('data-oido=');
 });
+
+it('dibuja enmascarado con triángulo o cuadrado, y la no respuesta abajo, con flecha y sin unirla a la línea (HC-F3-03)', function () {
+    $audiograma = new Audiograma([
+        'derecho' => [500 => ['db' => 20, 'enmascarado' => true, 'no_respuesta' => false], 1000 => ['db' => null, 'enmascarado' => false, 'no_respuesta' => true], 2000 => ['db' => 30, 'enmascarado' => false, 'no_respuesta' => false]],
+        'izquierdo' => [500 => ['db' => 25, 'enmascarado' => true, 'no_respuesta' => false]],
+    ]);
+    $svg = Blade::renderComponent($audiograma);
+
+    expect($audiograma->puntos('derecho')[1])->toMatchArray(['frecuencia' => 1000, 'db' => Audiograma::DB_MAXIMO, 'no_respuesta' => true])
+        ->and(substr_count($audiograma->trazo('derecho'), ','))->toBe(2)
+        ->and(substr_count($svg, '<polygon'))->toBe(1)
+        ->and(substr_count($svg, 'data-no-respuesta="1"'))->toBe(1)
+        ->and(substr_count($svg, '<rect'))->toBe(3) // el fondo, el marco y el cuadrado del izquierdo
+        ->and(simplexml_load_string($svg))->not->toBeFalse();
+});

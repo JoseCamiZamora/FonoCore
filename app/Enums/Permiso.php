@@ -16,6 +16,8 @@ enum Permiso: string
     case GestionarInactivos = 'inactivos.gestionar';
     // Datos profesionales que firman la HC: registro, especialidad y firma (HC-F1-03).
     case GestionarProfesionales = 'profesionales.gestionar';
+    // Audiómetros y su calibración (HC-F3-03).
+    case GestionarEquipos = 'equipos.gestionar';
 
     // Registro y agenda
     case VerPacientes = 'pacientes.ver';
@@ -24,6 +26,10 @@ enum Permiso: string
     case GestionarOrdenes = 'ordenes.gestionar';
     case VerAgenda = 'agenda.ver';
     case GestionarAgenda = 'agenda.gestionar';
+    // Ver la agenda de cualquier profesional; sin él, cada una ve solo la suya (HC-F2-02).
+    case VerTodasLasAgendas = 'agenda.ver_todas';
+    // Publicar las horas en que atiende (cada profesional, las suyas; HC-F2-01).
+    case GestionarDisponibilidad = 'disponibilidad.gestionar';
 
     // Historia clínica (contenido clínico reservado)
     case VerHistoriaClinica = 'hc.ver';

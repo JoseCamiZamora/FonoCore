@@ -29,7 +29,7 @@ Y tres principios técnicos nuevos:
 | Roles y permisos | `spatie/laravel-permission` + Policies de Laravel | Roles Super admin, Registrador, Doctora (profesional), Empresa; reglas por registro en Policies |
 | Auditoría | `owen-it/laravel-auditing` | Guarda usuario, fecha, valor anterior y nuevo por modelo |
 | PDF | `barryvdh/laravel-dompdf` (PHP puro) | Funciona en Laravel Cloud sin Chromium. Se valida con un spike en F0 (ver riesgos) |
-| Excel/CSV | `maatwebsite/excel` | Importación de pacientes con validación por fila y exportación del listado de cerrados |
+| Excel/CSV | `maatwebsite/excel` 4.x (PhpSpreadsheet 5; la 3.1 no admite PHP 8.5) | Importación de pacientes con validación por fila y exportación del listado de cerrados |
 | Firma en pantalla | `signature_pad` (npm) dentro de un componente Alpine | Envía la firma como imagen a Livewire |
 | Colas | Driver `database` + worker de Laravel Cloud | Generación de PDF e importaciones fuera de la petición |
 | Archivos | Disco privado (object storage de Laravel Cloud) | Fotos, firmas y PDF nunca públicos; se sirven por ruta con Policy |
@@ -127,6 +127,7 @@ flowchart LR
 - Un campo de la plantilla es **simple** (lo pinta el formulario genérico) o **widget** (componente Livewire propio con su lógica). Sumar un examen nuevo = escribir un JSON y, solo si hace falta, un widget nuevo.
 - Las reglas de validación (obligatorio, rango, longitud) se generan desde la plantilla. Hay dos niveles: *borrador* (solo tipos y rangos, nunca bloquea) y *cierre* (obligatorios completos).
 - Los **catálogos editables** (recomendaciones, remisiones) no van en el JSON: la plantilla referencia el catálogo por clave y el Admin lo edita desde `/admin`.
+- **Implementado en HC-F3-03:** un bloque lleva un componente propio con `"widget"` (`equipo`, `umbrales`, `resultados_audiometria`, `comparacion_base`; enum `App\Domain\Plantillas\Widget`), cuyos datos no van en `respuestas` sino en sus tablas (`examenes.equipo_id`, `audiometria_umbrales`). Un campo de opción con `"sugerencia"` (enum `Sugerencia`) recibe lo que propone el sistema; sus opciones deben ser exactamente los valores de la regla. Las filas dinámicas son el tipo de campo `filas`. Formato en `plantillas/LEEME.md`.
 
 Ejemplo mínimo de un fragmento de plantilla:
 
@@ -151,8 +152,10 @@ Ejemplo mínimo de un fragmento de plantilla:
 - **Un componente `FormularioExamen`** por examen abierto. El encabezado heredado (orden + paciente) se muestra en solo lectura con botón "Editar" que abre un modal y guarda en la orden/paciente (queda auditado).
 - **Guardado automático**: los campos usan `wire:model` diferido; un temporizador Alpine llama `$wire.guardarBorrador()` cada 30 s, al cambiar de sección y antes de salir. Indicador "Guardado hace X s".
 - **Índice de secciones** fijo a un lado con el conteo de obligatorios pendientes por sección.
-- **Tabla de umbrales**: celdas con `wire:model.blur`, pasos de 5 dB entre −10 y 120, Tab avanza por frecuencia, selector de modo (masking / no respuesta). Al salir de cada celda el servidor recalcula PTA, escalas y sugerencias, y re-renderiza el componente `<x-audiograma>` (SVG). No hay librería de gráficas en JavaScript.
-- **Sugerencias clínicas**: se muestran como "Sugerido: X" junto al campo; si la profesional elige otro valor, se guarda `sugerido` y `elegido` para trazabilidad.
+- **Tabla de umbrales**: celdas con `wire:model.live.blur` (en Livewire 4, `.blur` solo no va al servidor), pasos de 5 dB entre −10 y 120, Tab avanza por frecuencia, selector de modo (masking / no respuesta). Al salir de cada celda el servidor recalcula PTA, escalas y sugerencias, y re-renderiza el componente `<x-audiograma>` (SVG). No hay librería de gráficas en JavaScript.
+- **Decisiones del 14 dic 2026:** los antecedentes se responden uno por uno, sin botón para marcarlos en bloque; sin consentimiento firmado se agenda, pero no se abre la historia; una calibración vencida avisa, deja seguir y queda anotada; las recomendaciones no son obligatorias para cerrar; la primera vez se sugiere CUAT, y CUAP solo si una segunda audiometría confirma el cambio.
+- **Sugerencias clínicas**: se muestran como "Sugerido" junto a la opción, con el porqué; un botón acepta las del bloque. Al cerrar, `sugerencias_clinicas` guarda por regla lo sugerido, lo elegido, el porqué y si los cortes eran simulados (HC-F3-03).
+- **Audiometría base (HC-F3-03):** la profesional decide en cada cierre si el examen pasa a ser la base (sugerido: sí cuando no hay base o cuando la confirmación mantiene el cambio). Es audiometría de confirmación si la última historia cerrada después de la base quedó con CUAT. `CambiarAudiometriaBase` deja la anterior reemplazada, nunca la borra. Los cálculos se guardan al cerrar en `examenes.calculos`, porque los cortes pueden cambiar después.
 - **Cierre**: botón "Confirmar y cerrar" → validación de cierre → la Acción `CerrarExamen` en transacción: cambia estado, sella `cerrado_en`, encola el PDF, calcula su hash SHA-256. Desde ahí el examen es inmutable.
 
 ### 3.6 Estados del examen
@@ -165,6 +168,9 @@ stateDiagram-v2
     Asignado --> Cancelado
     Asignado --> Aplazado
     Aplazado --> Asignado: nueva fecha
+    NoSePresento --> Asignado: nueva cita
+    Aplazado --> Cancelado
+    NoSePresento --> Cancelado
     EnProceso --> Cerrado: confirmar y cerrar
     EnProceso --> Cancelado
     Cerrado --> [*]
@@ -203,10 +209,10 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `ordenes` | Consecutivo (secuencia `ordenes_consecutivo_seq`), fecha, tipo de evaluación, modalidad (solo intramural en el piloto), cargo, descripción, área, turno, rango salarial, fuente de exposición, `empresa_convenio_id`, `empresa_usuaria_id` (igual a la convenio por defecto; ambas `NULL` si el trabajador es independiente), acompañante y, si es otra persona, responsable | 1 : N exámenes |
 | `tipos_examen` | Especialidad y examen (Tamiz, Voz) | 1 : N plantillas |
 | `plantillas_examen` | Clave, versión, definición JSON, publicada en | Inmutable |
-| `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, equipo, `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
+| `examenes` | Orden, tipo, énfasis (por examen: Tamiz → Sistema Auditivo, Voz → Sistema Fonatorio), plantilla (versión), profesional, estado, respuestas `jsonb`, `revision` (evita que dos ventanas se pisen), `encabezado` `jsonb` (datos heredados como estaban al cerrar, con el audiómetro y su calibración), equipo, `calculos` `jsonb` (PTA, SAL, ELI y Larsen como salieron al cerrar), `cita_id` (nulo hasta agendar), cerrado en, ruta y hash del PDF | Pertenece a orden |
 | `profesionales` | `usuario_id` (único), registro profesional, especialidad, firma (archivo), `activo` | 1 : 1 usuario; N disponibilidades, citas y exámenes |
-| `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, parámetro) | La Doctora publica sus espacios; el Registrador agenda dentro de ellos |
-| `citas` | Profesional, inicio, duración, estado de la cita | 1 : N exámenes (Tamiz y Voz de una orden pueden ir en el mismo bloque) |
+| `disponibilidades` | Profesional, inicio, fin, duración del bloque (40 min por defecto, `config/clinico.php`). Dos espacios de la misma profesional no se cruzan (restricción de exclusión) | La Doctora publica sus espacios; el Registrador o ella agendan dentro de ellos |
+| `citas` | Orden, profesional, inicio, fin, estado (programada, cancelada o incumplida) y motivo de cancelación. Dos citas programadas de la misma profesional no se cruzan (restricción de exclusión) | 1 : N exámenes de la misma orden (Tamiz y Voz pueden ir en el mismo bloque) |
 | `audiometria_umbrales` | Examen, oído, vía, frecuencia, dB, masking, no respuesta | N por examen (lista para vía ósea) |
 | `audiometria_base` | Paciente, examen de referencia, vigente desde, reemplazada por | 1 vigente por paciente |
 | `vhi10_respuestas` | Examen, ítem 1–10, dominio, puntaje 0–4 | 10 por examen |
@@ -216,8 +222,9 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `consentimientos` | Orden, tipo (consentimiento del examen o autorización de datos), versión exacta del texto (`texto_legal_id`), quién firmó (paciente o acompañante), firma PNG con SHA-256, fecha y quién la registró | 2 por orden; no se editan |
 | `textos_legales` | Tipo, versión, título, texto, SHA-256, borrador, publicado en. Se publican desde `resources/textos-legales/{tipo}/v{n}.md` con `TextosLegalesSeeder` | Una versión publicada no cambia |
 | `equipos` | Audiómetro, serie, fecha de calibración, vence en | N exámenes |
-| `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre |
+| `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre; no se editan |
 | `users` | Credenciales, `activo`, `empresa_id` (solo usuarios del portal). Sin datos clínicos ni profesionales: esos van en `profesionales` | Roles vía spatie (uno o varios por usuario) |
+| `importaciones_pacientes` | Empresa, quién subió, archivo (se borra al terminar), estado, avance, creados, actualizados, rechazados y `rechazos` (`jsonb`: fila, documento y motivos) | Traza de cada Excel importado (HC-F1-07) |
 | `auditoria` | Tabla de `owen-it/laravel-auditing` (configurada con ese nombre) | Sobre todas las entidades |
 | Catálogos de referencia | `cie11`, `cie10`, `cuoc`, `cuoc_denominaciones`, `eps`, `arl`, `afp`, `tipos_evaluacion`, `enfasis`; desde F1 también `tipos_documento`, `paises`, `sexos` y `grupos_etnicos` (SISPRO), `departamentos` y `municipios` (DIVIPOLA), `identidades_genero`, `estados_civiles`, `niveles_educativos` y `tipos_examen`; desde HC-F1-05 `turnos`, `rangos_salariales` y `fuentes_exposicion`; la zona es el enum `Zona` (urbana/rural) | Oficiales: CSV + `manifiesto.json`, cargados por `CatalogosOficialesSeeder`. Internos: `CatalogosBaseSeeder` |
 
@@ -266,7 +273,9 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 ### Módulo 2. Agenda y captura de HC
 - Disponibilidad: la Doctora publica sus espacios (bloques de 40 min por defecto, parámetro); el Registrador (o la misma Doctora) ubica en ellos los exámenes Asignados de una orden. Nada se agenda automáticamente; Tamiz y Voz de la misma orden pueden ir en un solo bloque.
 - Vista día/semana con tarjetas (hora, estado, examen, trabajador, No. orden, convenio); clic abre la HC. Cada Doctora ve su agenda; la arquitectura admite varias profesionales.
-- Pendientes de 180 días (Asignados / En proceso / Incumplidos) y buscador con filtros; ambos con paginación y filtros en la URL (`#[Url]` de Livewire) para poder compartir el enlace.
+- Si el trabajador no se presentó, la misma orden se vuelve a agendar (decisión del 14 dic 2026); la falta queda en la cita incumplida.
+- Si se va después de empezar uno de los exámenes de la cita, el otro se pasa a otra fecha o se cancela, con motivo (decisión del 15 dic 2026).
+- Pendientes de 180 días (Asignados, con los Aplazados / En proceso / Incumplidos) y buscador con filtros; ambos con paginación y filtros en la URL (`#[Url]` de Livewire) para poder compartir el enlace.
 - Formularios Tamiz y Voz sobre el motor de plantillas, con todo lo descrito en 3.5.
 - Historial de cambios por examen (desde la auditoría).
 
@@ -315,7 +324,8 @@ Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entreg
 | `HC-F2-02` | Agenda, estados, pendientes y buscador |
 | `HC-F3-01` | Motor de plantillas, formulario genérico, guardado y cierre |
 | `HC-F3-02` | Dominio de audiometría con pruebas de los 10 casos |
-| `HC-F3-03` | Plantilla Tamiz, tabla de umbrales y audiograma |
+| `HC-F3-03` | Plantilla Tamiz v2: audiómetro con calibración, tabla de umbrales, audiograma, cálculos y sugerencias, audiometría base (CUAT/CUAP) |
+| `HC-F3-04` | Diagnóstico CIE-11 y CIE-10 con equivalencias propias, recomendaciones y datos laborales editables desde la historia (remisiones: F4) |
 | `HC-F4-01` | Plantilla Voz y VHI-10 |
 | `HC-F5-01` | PDF de HC y certificado |
 | `HC-F5-02` | Portal de empresa y listado exportable |
@@ -330,7 +340,7 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Tema | Riesgo | Propuesta | Decide | Cuándo |
 | --- | --- | --- | --- | --- |
 | Norma de evaluaciones ocupacionales | La Res. 2346 de 2007 fue [derogada por la Res. 1843 de 2025](https://www.cancilleria.gov.co/normograma/compilacion/docs/resolucion_mtra_1843_2025.htm); contenidos mínimos y reserva pueden haber cambiado | Revisarla con la profesional antes de cerrar plantillas y certificado | Profesional + asesor | Antes de F3 |
-| Reglas GATISST y cortes del VHI-10 | Una sugerencia mal calibrada induce error | Parámetros configurables y 10 + 5 casos reales como pruebas automáticas | Profesional | Antes de F3 |
+| Reglas GATISST y cortes del VHI-10 | Una sugerencia mal calibrada induce error | Parámetros configurables y 10 + 5 casos reales como pruebas automáticas. **15 dic 2026:** las de audiometría van simuladas en `config/clinico.php` (`simulados: true`) con 10 casos simulados, hasta recibir las reales | Profesional | Antes de salir a producción |
 | Reserva de la HC | Entregar la HC completa a la empresa viola la reserva | Portal solo con certificado; test que lo garantiza | Profesional | Antes de F3 |
 | Firma no certificada | Validez ante auditoría | Firma registrada + sello de tiempo + hash; firma certificada en fase 2 | Profesional | Antes de F5 |
 | Formato de los PDF | Sin plantilla de referencia | Pedir un PDF actual de SIMEON de Tamiz y Voz | Profesional | Antes de F5 |
@@ -338,11 +348,11 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Formularios grandes en Livewire | ~250 campos pueden hacer pesadas las peticiones | `wire:model` diferido, secciones como componentes perezosos (`#[Lazy]`), umbrales en su propio componente | Arquitecto | F3 |
 | Hosting y datos sensibles | Datos de salud en la nube (Ley 1581 de 2012); si el servidor queda fuera de Colombia es transferencia internacional | Confirmar región de Laravel Cloud, cifrado en reposo y tránsito, copias diarias, aviso de privacidad y autorización que cubra la transferencia | Usuario + asesor | Antes de F5.5. El texto del consentimiento y de la autorización de datos sigue pendiente: `HC-F1-06` se construyó con textos de prueba marcados como borrador, que en producción no se pueden firmar (11 dic 2026) |
 | Auditoría con datos clínicos | Al auditar exámenes, los valores anterior y nuevo guardan contenido clínico, y el Super admin puede ver la auditoría (`auditoria.ver`) | Excluir o enmascarar los campos clínicos en la auditoría que ve el Super admin; la Doctora ve el historial de cambios de su HC. **Hecho para la discapacidad del paciente (`HC-F1-04`):** se audita como `[dato reservado]` con `DatoReservado` | Arquitecto + Profesional | Antes de F3 |
-| Clasificación de diagnósticos | La Res. 1442 de 2024 adoptó la CIE-11; durante la transición (36 meses, Res. 1657 de 2025, hasta ~agosto de 2027) se sigue codificando en CIE-10 y quien adopta la CIE-11 hace codificación dual | **Decidido (10 dic 2026):** CIE-11 (OMS 2026-01) como principal + CIE-10 de SISPRO al lado, elegidas ambas por la profesional. Fecha de fin de la transición parametrizable; después, solo CIE-11 y las HC cerradas conservan los dos códigos | Usuario | Cerrado (pantalla en F3) |
+| Clasificación de diagnósticos | La Res. 1442 de 2024 adoptó la CIE-11; durante la transición (36 meses, Res. 1657 de 2025, hasta ~agosto de 2027) se sigue codificando en CIE-10 y quien adopta la CIE-11 hace codificación dual | **Decidido (10 dic 2026):** CIE-11 (OMS 2026-01) como principal + CIE-10 de SISPRO al lado, elegidas ambas por la profesional. Fecha de fin de la transición parametrizable (`clinico.cie10_hasta`, provisional 31 ago 2027); después, solo CIE-11 y las HC cerradas conservan los dos códigos. **14 dic 2026:** al elegir la CIE-10 se propone la CIE-11 con equivalencias propias (`equivalencias_cie`), aprendidas de lo que elige la profesional o registradas por el Super admin; no las de la OMS | Usuario | Cerrado (pantalla en F3) |
 | Clasificación de ocupaciones | SIMEON usa CIUO-08 A.C., pero la vigente es la CUOC (Decreto 654 de 2021) | **Decidido (10 dic 2026):** CUOC 2026 del DANE (682 ocupaciones, 14.366 denominaciones para buscar) | Usuario | Cerrado |
 | Énfasis | SIMEON tiene 19 énfasis de varias especialidades | **Decidido (10 dic 2026):** solo Sistema Auditivo (Tamiz) y Sistema Fonatorio (Voz); otro se agrega desde `/admin` | Usuario | Cerrado |
 | EPS, ARL y AFP | No se inventan códigos ni NIT | **ARL y AFP resueltas (10 dic 2026):** tablas de referencia de SISPRO (sin NIT; traen entidades históricas, que se inactivan desde `/admin`). **EPS resuelta (10 dic 2026):** listado "EPS vigentes" del Ministerio de Salud (5 jun 2025, 28 entidades con NIT y régimen), una fila por entidad. Revisar si hay versión más reciente tras la reorganización territorial de marzo de 2026 | Usuario | Cerrado (revisar versión antes de producción) |
-| Búsqueda de diagnósticos | La búsqueda por fragmento mezcla resultados ("ruido" también encuentra "obstruido") | Ordenar primero las coincidencias por código y por palabra completa en el widget de diagnóstico | Arquitecto | F3 |
+| Búsqueda de diagnósticos | La búsqueda por fragmento mezcla resultados ("ruido" también encuentra "obstruido") | **Hecho (HC-F3-04):** `BuscadorCie` ordena código exacto, código que empieza así, palabra completa y fragmento | Arquitecto | Cerrado |
 | Soporte de Laravel | Laravel 12 deja de recibir parches de seguridad en febrero de 2027, justo en la salida a producción | **Resuelto (10 dic 2026):** migrado a Laravel 13.46.0 antes de F1; `composer audit` sin avisos | Arquitecto | Cerrado |
 | Datos del sistema externo | Doble digitación | Formulario + importación CSV; confirmar si el sistema externo exporta | Usuario | F1 |
 | Usuarios | ¿Una o varias profesionales? ¿recepción separada? | **Decidido (9 dic 2026):** Super admin, Registrador (registra y agenda), Doctora (única con acceso clínico), Empresa (certificados por cédula) | Usuario | Cerrado |

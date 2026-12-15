@@ -10,6 +10,7 @@ use App\Models\Catalogos\FuenteExposicion;
 use App\Models\Catalogos\IdentidadGenero;
 use App\Models\Catalogos\NivelEducativo;
 use App\Models\Catalogos\RangoSalarial;
+use App\Models\Catalogos\Recomendacion;
 use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\TipoExamen;
 use App\Models\Catalogos\Turno;
@@ -109,6 +110,26 @@ class CatalogosBaseSeeder extends Seeder
         'voz' => 'Evaluación Ocupacional de la Voz',
     ];
 
+    /**
+     * Recomendaciones iniciales de Tamiz (HC-F3-04): las de la historia de SIMEON, tal como quedaron en la maqueta
+     * aprobada. La profesional las valida y el Super admin las ajusta en /admin/catalogos.
+     */
+    private const RECOMENDACIONES_TAMIZ = [
+        'tamiz_proteccion_80db' => 'Usar protección auditiva si se expone a más de 80 dB',
+        'tamiz_sin_insercion' => 'No usar protección de inserción hasta manejar los hallazgos del conducto auditivo',
+        'tamiz_capacitacion' => 'Capacitación en cuidado auditivo',
+        'tamiz_sve' => 'Incluir en el sistema de vigilancia epidemiológica (SVE)',
+        'tamiz_control_programa' => 'Control según el programa',
+        'tamiz_glicerina' => 'Glicerina carbonatada',
+        'tamiz_lavado_oido' => 'Lavado de oído por especialista',
+        'tamiz_examenes_complementarios' => 'Exámenes complementarios',
+        'tamiz_otorrino' => 'Remisión a otorrinolaringología',
+        'tamiz_medico_laboral_85db' => 'Valoración por médico laboral si se expone a más de 85 dB',
+        'tamiz_confirmacion_30_dias' => 'Audiometría de confirmación en 30 días',
+        'tamiz_comparar_base' => 'Comparar con la audiometría base',
+        'tamiz_tonal_aerea_osea' => 'Audiometría tonal (aérea y ósea)',
+    ];
+
     public function run(): void
     {
         $this->sembrar(TipoEvaluacion::class, self::TIPOS_EVALUACION);
@@ -121,12 +142,16 @@ class CatalogosBaseSeeder extends Seeder
         $this->sembrar(RangoSalarial::class, self::RANGOS_SALARIALES);
         $this->sembrar(FuenteExposicion::class, self::FUENTES_EXPOSICION);
         $this->sembrarEpsNoRecuerda();
+
+        if (($tamiz = TipoExamen::where('codigo', 'tamiz')->first()) !== null) {
+            $this->sembrar(Recomendacion::class, self::RECOMENDACIONES_TAMIZ, ['tipo_examen_id' => $tamiz->id]);
+        }
     }
 
     /**
      * @param  class-string<Catalogo>  $modelo
      * @param  array<string, string>  $items
-     * @param  array<string, string>  $extras  Columnas adicionales de cada registro nuevo.
+     * @param  array<string, string|int>  $extras  Columnas adicionales de cada registro nuevo.
      */
     private function sembrar(string $modelo, array $items, array $extras = []): void
     {
