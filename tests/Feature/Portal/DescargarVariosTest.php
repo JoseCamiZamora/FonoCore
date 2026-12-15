@@ -53,6 +53,7 @@ function certificadoDe(Examen $examen): DocumentoExamen
 function descargarZip(Testable $pantalla): array
 {
     $pantalla->call('pedir')->assertSet('confirmando', true)->set('contrasena', 'password')->call('descargar')->assertHasNoErrors();
+    expect(json_encode($pantalla->effects['xjs'] ?? [], JSON_UNESCAPED_SLASHES))->toContain('certificados.zip');
     $respuesta = test()->get(route('portal.certificados-zip'))->assertOk()->assertDownload('certificados-2026-12-01-a-2026-12-15.zip');
 
     $zip = new ZipArchive;

@@ -23,7 +23,7 @@
             <flux:error name="documento" />
         </form>
 
-        <div role="status" class="flex flex-col gap-6">
+        <div role="status" class="contents">
             @foreach ($this->trabajadores as $certificados)
                 @php($paciente = $certificados->first()->examen->orden->paciente)
                 <section wire:key="trabajador-{{ $paciente->id }}" class="flex flex-col rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
