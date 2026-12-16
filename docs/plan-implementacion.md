@@ -227,7 +227,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | `descargas_certificado` | Quién de la empresa descargó cada certificado y cuándo | N por certificado |
 | `documentos_examen` | PDF generados: tipo (historia o certificado), versión, código de verificación, ruta y SHA-256 | N por examen |
 | `recomendaciones` y `remisiones` | Catálogo por tipo de examen (activo/inactivo) + selección por examen con observación | N por examen |
-| `consentimientos` | Orden, tipo (consentimiento del examen o autorización de datos), versión exacta del texto (`texto_legal_id`), quién firmó (paciente o acompañante), firma PNG con SHA-256, fecha y quién la registró | 2 por orden; no se editan |
+| `consentimientos` | Orden o paciente (firma única; la orden guarda una copia con `origen_id`), tipo (consentimiento del examen o autorización de datos), versión exacta del texto (`texto_legal_id`), quién firmó (paciente o acompañante), firma PNG con SHA-256, fecha y quién la registró | 2 por orden y 2 por paciente en cada versión del texto; no se editan |
 | `textos_legales` | Tipo, versión, título, texto, SHA-256, borrador, publicado en. Se publican desde `resources/textos-legales/{tipo}/v{n}.md` con `TextosLegalesSeeder` | Una versión publicada no cambia |
 | `equipos` | Audiómetro, serie, fecha de calibración, vence en | N exámenes |
 | `notas_aclaratorias` | Examen, usuario, motivo, texto, fecha | Correcciones post-cierre; no se editan |
@@ -274,7 +274,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 - Empresas primero: razón social, NIT, representante legal, teléfono y dirección. Las crean y editan el Registrador, la Doctora y el Super admin; solo el Super admin las desactiva y reactiva. Las mismas pantallas viven en `/empresas` y `/admin/empresas`. Desde el registro del paciente y de la orden se crean con el selector `SelectorEmpresa` (ventana rápida) sin salir del formulario.
 - Paciente: búsqueda por documento antes de crear (sin duplicados), campos de §4.2, foto por cámara web (Alpine + `getUserMedia` → subida Livewire), edad calculada, empresa actual o Independiente.
 - Orden: consecutivo, datos de evaluación e información laboral, empresa convenio (y usuaria si es otra), acompañante cuando aplique, exámenes solicitados (Tamiz, Voz o ambos) en estado Asignado y **sin cita**: la cita se pone después, dentro de la disponibilidad de la Doctora (Módulo 2).
-- Consentimiento y autorización de datos con texto versionado y firma en pantalla.
+- Consentimiento y autorización de datos con texto versionado y firma en pantalla. **Decisión del 16 dic 2026:** el paciente firma una sola vez, al registrarse, con una casilla que acepta los dos textos, y sus órdenes heredan la firma. La registra quien registra pacientes (Registrador y Doctora). Vuelve a firmar si se publica otra versión; si la orden requiere acompañante, firma el acompañante en cada una. Falta que el asesor legal confirme que una firma cubre varias evaluaciones.
 - Importación por Excel de pacientes de una empresa elegida antes de cargar, con reporte de filas rechazadas.
 - Configuración en `/admin`: usuarios (varios roles), profesionales, empresas y catálogos con activar/desactivar.
 

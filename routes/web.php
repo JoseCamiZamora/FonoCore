@@ -25,6 +25,7 @@ use App\Livewire\Examen\FormularioExamen;
 use App\Livewire\Examen\VerHistoria;
 use App\Livewire\Portal\Certificados;
 use App\Livewire\Registro\Consentimientos\ConsentimientoOrden;
+use App\Livewire\Registro\Consentimientos\ConsentimientoPaciente;
 use App\Livewire\Registro\Empresas\FormularioEmpresa;
 use App\Livewire\Registro\Empresas\ListadoEmpresas;
 use App\Livewire\Registro\Ordenes\FormularioOrden;
@@ -88,12 +89,17 @@ Route::middleware(['auth', Area::Interna->middleware()])->group(function () use 
                 ->middleware('permission:'.Permiso::GestionarOrdenes->value)
                 ->name('ordenes.crear');
 
-            // Consentimiento de la orden (HC-F1-06): lo ve quien ve la orden; registrar la firma, ordenes.gestionar
+            // Consentimiento de la orden (HC-F1-06): lo ve quien ve la orden; registrar la firma, pacientes.gestionar
             // (ConsentimientoPolicy). Si la orden no es de ese paciente, 404 (lo verifica el componente: scopeBindings
             // buscaría la relación "ordens" con el plural en inglés).
             Route::livewire('/{paciente}/ordenes/{orden}/consentimiento', ConsentimientoOrden::class)
                 ->whereNumber(['paciente', 'orden'])
                 ->name('ordenes.consentimiento');
+
+            // Firma única del paciente (decisión del 16 de diciembre de 2026): mismos permisos que la de una orden.
+            Route::livewire('/{paciente}/firma', ConsentimientoPaciente::class)
+                ->whereNumber('paciente')
+                ->name('firma');
 
             // Citas de la orden (HC-F2-01): poner una o cambiarla de hora exige agenda.gestionar (CitaPolicy).
             Route::middleware('permission:'.Permiso::GestionarAgenda->value)->group(function () {
@@ -211,11 +217,11 @@ Route::middleware(['auth'])->prefix('archivos')->name('archivos.')->group(functi
             Route::get('/certificado-discapacidad', 'certificado')->name('certificado');
         });
 
-    // Firma del consentimiento de una orden: quien puede ver la orden (ConsentimientoPolicy::verFirma).
-    Route::get('/ordenes/{orden}/firma-consentimiento', FirmaConsentimientoController::class)
-        ->whereNumber('orden')
-        ->middleware('permission:'.Permiso::VerPacientes->value)
-        ->name('consentimiento.firma');
+    // Firma del consentimiento de una orden o del paciente: quien puede verlos (ConsentimientoPolicy::verFirma).
+    Route::middleware('permission:'.Permiso::VerPacientes->value)->controller(FirmaConsentimientoController::class)->group(function () {
+        Route::get('/ordenes/{orden}/firma-consentimiento', 'orden')->whereNumber('orden')->name('consentimiento.firma');
+        Route::get('/pacientes/{paciente}/firma-consentimiento', 'paciente')->whereNumber('paciente')->name('paciente.firma');
+    });
 });
 
 // Ajustes de la cuenta: cualquier usuario autenticado.

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoExamen;
 use App\Enums\Modalidad;
 use App\Enums\TipoTextoLegal;
 use App\Models\Catalogos\FuenteExposicion;
@@ -120,6 +121,18 @@ class Orden extends Model implements Auditable
         });
     }
 
+    /**
+     * Las que todavía tienen algún examen por atender o por cerrar.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeConExamenesAbiertos(Builder $query): void
+    {
+        $abiertos = array_filter(EstadoExamen::cases(), fn (EstadoExamen $estado) => ! $estado->esFinal());
+
+        $query->whereHas('examenes', fn ($q) => $q->whereIn('estado', $abiertos));
+    }
+
     /** @return BelongsTo<Paciente, $this> */
     public function paciente(): BelongsTo
     {
@@ -181,7 +194,8 @@ class Orden extends Model implements Auditable
     }
 
     /**
-     * La orden tiene firmados todos los documentos (consentimiento del examen y autorización de datos).
+     * La orden tiene firmados todos los documentos (consentimiento del examen y autorización de datos), en ella o
+     * heredados de la firma del paciente.
      * Sin ellos no se atiende al paciente (HC-F1-06).
      */
     public function tieneConsentimiento(): bool

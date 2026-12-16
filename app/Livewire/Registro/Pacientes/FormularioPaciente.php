@@ -15,6 +15,7 @@ use App\Models\Catalogos\NivelEducativo;
 use App\Models\Catalogos\Pais;
 use App\Models\Catalogos\Sexo;
 use App\Models\Catalogos\TipoDocumento;
+use App\Models\Consentimiento;
 use App\Models\Paciente;
 use App\Support\Pacientes\DatosPaciente;
 use App\Support\Pacientes\Edad;
@@ -138,11 +139,17 @@ class FormularioPaciente extends Component
             : $this->authorize('create', Paciente::class);
 
         $nuevo = $this->form->paciente === null;
+        $estabaCompleto = $this->form->paciente?->registro_completo === true;
 
         $paciente = $this->form->guardar($this->foto, $this->certificado);
 
         session()->flash('estado', $nuevo ? "Paciente {$paciente->nombre_completo} registrado." : 'Cambios guardados.');
-        $this->redirectRoute('pacientes.editar', $paciente, navigate: true);
+
+        // Al quedar completo el registro, el paciente firma una sola vez (decisión del 16 de diciembre de 2026).
+        $firmar = ! $estabaCompleto && $paciente->puedeFirmar() && auth()->user()?->can('create', Consentimiento::class) === true
+            && $paciente->firmaVigente()->isEmpty();
+
+        $this->redirectRoute($firmar ? 'pacientes.firma' : 'pacientes.editar', $paciente, navigate: true);
     }
 
     #[Computed]
@@ -201,6 +208,7 @@ class FormularioPaciente extends Component
 
         return view('livewire.registro.pacientes.formulario-paciente', [
             'editando' => $editando,
+            'firmadoEn' => $editando ? $this->form->paciente?->firmaVigente()->first()?->firmado_en : null,
             'tiposDocumento' => TipoDocumento::paraPacientes()
                 ->when($this->form->paciente, fn ($q) => $q->orWhere('id', $this->form->paciente?->tipo_documento_id))
                 ->orderBy('nombre')

@@ -27,7 +27,7 @@ it('deja ver y registrar consentimientos según el permiso', function (Rol $rol,
         ->and($usuario->can('create', Consentimiento::class))->toBe($registra);
 })->with([
     'registrador: ve y registra' => [Rol::Registrador, true, true],
-    'doctora: ve, no registra' => [Rol::Profesional, true, false],
+    'doctora: ve y registra' => [Rol::Profesional, true, true],
     'super admin: no los ve' => [Rol::SuperAdmin, false, false],
     'empresa: no los ve' => [Rol::Empresa, false, false],
 ]);

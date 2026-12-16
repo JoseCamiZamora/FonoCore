@@ -149,17 +149,6 @@ describe('firmar', function () {
             ->set('textosMostrados', ['consentimiento_examen' => 999]);
     })->throws(CannotUpdateLockedPropertyException::class);
 
-    it('la doctora ve el consentimiento pendiente pero no lo registra', function () {
-        $orden = Orden::factory()->create();
-
-        Livewire::actingAs(usuarioDeConsentimientoEnPantalla(Rol::Profesional))
-            ->test(ConsentimientoOrden::class, ['paciente' => $orden->paciente, 'orden' => $orden])
-            ->assertSee('Lo registra el Registrador')
-            ->assertDontSee('Registrar firma')
-            ->call('registrar', firmaPngEnPantalla())
-            ->assertForbidden();
-    });
-
     it('firma el acompañante cuando la orden lo requiere', function () {
         $orden = Orden::factory()->create([
             'requiere_acompanante' => true,
@@ -211,13 +200,13 @@ describe('ficha del paciente', function () {
             ->assertDontSee('Pendiente');
     });
 
-    it('a la doctora no le ofrece «Firmar»', function () {
+    it('a la doctora también le ofrece «Firmar»', function () {
         $orden = Orden::factory()->create();
 
         Livewire::actingAs(usuarioDeConsentimientoEnPantalla(Rol::Profesional))
             ->test(OrdenesPaciente::class, ['paciente' => $orden->paciente])
             ->assertSee('Pendiente')
-            ->assertDontSee('Firmar');
+            ->assertSee('Firmar');
     });
 });
 

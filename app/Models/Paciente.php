@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TipoTextoLegal;
 use App\Enums\Zona;
 use App\Models\Catalogos\Afp;
 use App\Models\Catalogos\Arl;
@@ -248,5 +249,35 @@ class Paciente extends Model implements Auditable
     public function ordenes(): HasMany
     {
         return $this->hasMany(Orden::class);
+    }
+
+    /**
+     * Lo que el paciente firmó por su cuenta (no lo de cada orden).
+     *
+     * @return HasMany<Consentimiento, $this>
+     */
+    public function consentimientos(): HasMany
+    {
+        return $this->hasMany(Consentimiento::class);
+    }
+
+    /**
+     * Su firma única, si cubre la versión vigente de todos los textos (la más reciente primero); si no, vacía.
+     *
+     * @return Collection<int, Consentimiento>
+     */
+    public function firmaVigente(): Collection
+    {
+        $vigentes = array_map(fn (TipoTextoLegal $tipo) => TextoLegal::vigente($tipo)?->id, TipoTextoLegal::cases());
+        $firmados = $this->consentimientos()->whereIn('texto_legal_id', array_filter($vigentes))
+            ->orderByDesc('firmado_en')->orderBy('id')->get();
+
+        return $firmados->count() === count($vigentes) ? $firmados : new Collection;
+    }
+
+    /** Firma por sí mismo con el registro completo y siendo mayor de edad. Por un menor firma el acompañante, en la orden. */
+    public function puedeFirmar(): bool
+    {
+        return $this->registro_completo && ($this->edad() ?? 0) >= (int) config('ordenes.mayoria_de_edad');
     }
 }

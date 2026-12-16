@@ -6,6 +6,7 @@ use App\Enums\Firmante;
 use App\Enums\TipoTextoLegal;
 use App\Models\Consentimiento;
 use App\Models\Orden;
+use App\Models\Paciente;
 use App\Models\TextoLegal;
 use App\Models\User;
 use App\Support\Consentimientos\FirmaDibujada;
@@ -18,27 +19,35 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Registra la firma del consentimiento informado y de la autorización de datos de una orden (HC-F1-06).
+ * Registra la firma del consentimiento informado y de la autorización de datos (HC-F1-06), del paciente o de una orden.
  *
  * - Se aceptan los dos documentos, cada uno en la versión vigente que se mostró en pantalla. Si mientras tanto
  *   se publicó otra versión, no se registra: hay que mostrar el texto nuevo.
  * - Una sola firma para los dos: PNG con trazo, en el disco privado, con su SHA-256.
- * - Firma el paciente o, si la orden requiere acompañante, el acompañante (sus datos salen de la orden).
+ * - El paciente firma una sola vez (decisión del 16 de diciembre de 2026) y la heredan sus órdenes, también las que
+ *   ya tenía abiertas sin firmar. Vuelve a firmar si se publica otra versión. Un menor de edad no puede.
+ * - Si la orden requiere acompañante, firma el acompañante en esa orden (sus datos salen de ella).
  * - Un texto en borrador solo se firma fuera de producción (config consentimientos.permitir_borrador).
  * - Una orden se firma una sola vez; lo firmado no cambia.
  */
 class RegistrarConsentimiento
 {
+    public function __construct(private readonly HeredarConsentimiento $heredar) {}
+
     /**
      * @param  array<string, int|string|null>  $textosAceptados  Tipo de documento => id del texto mostrado y aceptado.
      * @return Collection<int, Consentimiento>
      *
      * @throws ValidationException
      */
-    public function __invoke(Orden $orden, array $textosAceptados, mixed $firma, User $registrador): Collection
+    public function __invoke(Orden|Paciente $titular, array $textosAceptados, mixed $firma, User $registrador): Collection
     {
-        if ($orden->consentimientos()->exists()) {
-            throw ValidationException::withMessages(['orden' => 'Esta orden ya tiene el consentimiento firmado.']);
+        if ($titular instanceof Paciente && ! $titular->puedeFirmar()) {
+            throw ValidationException::withMessages(['orden' => 'Este paciente no puede firmar: es menor de edad o su registro está incompleto.']);
+        }
+
+        if ($this->yaFirmo($titular)) {
+            throw $this->repetida($titular);
         }
 
         $textos = $this->textosAceptados($textosAceptados);
@@ -48,21 +57,28 @@ class RegistrarConsentimiento
             throw ValidationException::withMessages(['firma' => 'Falta la firma: pida que firme en el recuadro.']);
         }
 
-        [$firmante, $nombre, $documento] = $this->firmante($orden);
+        [$firmante, $nombre, $documento] = $this->firmante($titular);
 
         $disco = Storage::disk((string) config('registro.disco_archivos'));
         $ruta = config('consentimientos.carpeta_firmas').'/'.Str::uuid().'.png';
         $disco->put($ruta, $bytes);
 
         try {
-            return DB::transaction(function () use ($orden, $textos, $firmante, $nombre, $documento, $ruta, $bytes, $registrador) {
-                Orden::query()->whereKey($orden->id)->lockForUpdate()->first();
+            return DB::transaction(function () use ($titular, $textos, $firmante, $nombre, $documento, $ruta, $bytes, $registrador) {
+                $titular->newQuery()->whereKey($titular->id)->lockForUpdate()->first();
 
                 $firmadoEn = now();
                 $consentimientos = new Collection;
 
+                // Si solo cambió la versión de uno, lo que el paciente ya había firmado del otro sigue valiendo.
+                $yaFirmados = $titular instanceof Paciente ? $titular->consentimientos()->pluck('texto_legal_id')->all() : [];
+
                 foreach ($textos as $texto) {
-                    $consentimientos->push($orden->consentimientos()->create([
+                    if (in_array($texto->id, $yaFirmados, true)) {
+                        continue;
+                    }
+
+                    $consentimientos->push($titular->consentimientos()->create([
                         'tipo' => $texto->tipo,
                         'texto_legal_id' => $texto->id,
                         'firmante' => $firmante,
@@ -75,17 +91,33 @@ class RegistrarConsentimiento
                     ]));
                 }
 
+                if ($titular instanceof Paciente) {
+                    $titular->ordenes()->conExamenesAbiertos()->get()->each(fn (Orden $orden) => ($this->heredar)($orden));
+                }
+
                 return $consentimientos;
             });
         } catch (Throwable $e) {
             $disco->delete($ruta);
 
             if ($e instanceof UniqueConstraintViolationException) {
-                throw ValidationException::withMessages(['orden' => 'Esta orden ya tiene el consentimiento firmado.']);
+                throw $this->repetida($titular);
             }
 
             throw $e;
         }
+    }
+
+    private function yaFirmo(Orden|Paciente $titular): bool
+    {
+        return $titular instanceof Paciente ? $titular->firmaVigente()->isNotEmpty() : $titular->consentimientos()->exists();
+    }
+
+    private function repetida(Orden|Paciente $titular): ValidationException
+    {
+        return ValidationException::withMessages([
+            'orden' => $titular instanceof Paciente ? 'Este paciente ya firmó.' : 'Esta orden ya tiene el consentimiento firmado.',
+        ]);
     }
 
     /**
@@ -128,12 +160,14 @@ class RegistrarConsentimiento
     /**
      * @return array{Firmante, string, string}
      */
-    private function firmante(Orden $orden): array
+    private function firmante(Orden|Paciente $titular): array
     {
-        if ($orden->requiere_acompanante) {
-            return [Firmante::Acompanante, (string) $orden->acompanante_nombre, (string) $orden->acompanante_documento];
+        if ($titular instanceof Orden && $titular->requiere_acompanante) {
+            return [Firmante::Acompanante, (string) $titular->acompanante_nombre, (string) $titular->acompanante_documento];
         }
 
-        return [Firmante::Paciente, $orden->paciente->nombre_completo, $orden->paciente->numero_documento];
+        $paciente = $titular instanceof Orden ? $titular->paciente : $titular;
+
+        return [Firmante::Paciente, $paciente->nombre_completo, $paciente->numero_documento];
     }
 }

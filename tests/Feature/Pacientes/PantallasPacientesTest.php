@@ -127,7 +127,7 @@ describe('búsqueda previa por documento', function () {
 });
 
 describe('formulario', function () {
-    it('registra un paciente completo con foto y abre su ficha', function () {
+    it('registra un paciente completo con foto y pasa a su firma', function () {
         $sexo = Sexo::firstOrCreate(['codigo' => 'H'], ['nombre' => 'Hombre']);
         $eps = Eps::create(['codigo' => 'EPS-1', 'nombre' => 'EPS Uno']);
         $municipio = PacienteFactory::municipio();
@@ -152,7 +152,7 @@ describe('formulario', function () {
             ->assertHasNoErrors();
 
         $paciente = Paciente::sole();
-        $prueba->assertRedirect(route('pacientes.editar', $paciente));
+        $prueba->assertRedirect(route('pacientes.firma', $paciente));
 
         expect($paciente->nombre_completo)->toBe('Carlos Rojas')
             ->and($paciente->registro_completo)->toBeTrue()
