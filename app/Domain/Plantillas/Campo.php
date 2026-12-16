@@ -110,6 +110,15 @@ final readonly class Campo
         return is_array($valor) ? in_array($this->si['valor'], $valor, true) : $valor === $this->si['valor'];
     }
 
+    /** Antecedente: se responde Negativo o Positivo, y nada más. */
+    public function esAntecedente(): bool
+    {
+        $valores = array_keys($this->opciones);
+        sort($valores);
+
+        return $this->tipo === TipoCampo::Opcion && $valores === ['negativo', 'positivo'];
+    }
+
     public function maximoDeFilas(): int
     {
         return (int) ($this->max ?? ReglasValidacion::MAX_FILAS);

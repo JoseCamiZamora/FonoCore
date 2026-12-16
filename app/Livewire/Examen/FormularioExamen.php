@@ -353,6 +353,25 @@ class FormularioExamen extends Component
         return $this->guardar();
     }
 
+    /**
+     * Marca Negativo en los antecedentes de la sección que siguen sin responder, y guarda (decisión del 16 de
+     * diciembre de 2026). Nunca cambia lo que la profesional ya respondió.
+     */
+    public function marcarNegativos(string $seccion): bool
+    {
+        if (! isset($this->plantilla()->secciones[$seccion])) {
+            return true;
+        }
+
+        foreach ($this->plantilla()->camposDe($seccion) as $campo) {
+            if ($campo->esAntecedente() && in_array($this->respuestas[$campo->clave] ?? null, [null, ''], true)) {
+                $this->respuestas[$campo->clave] = 'negativo';
+            }
+        }
+
+        return $this->guardar();
+    }
+
     public function cerrar(): bool
     {
         if (! $this->sigueAbierta()) {

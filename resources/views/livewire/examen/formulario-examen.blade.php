@@ -61,6 +61,12 @@
                 @include('livewire.examen.revisar')
             @else
                 <div wire:key="contenido-{{ $seccion }}" class="flex flex-col gap-5">
+                    @if (collect($this->plantilla->camposDe($seccion))->contains(fn ($campo) => $campo->esAntecedente()))
+                        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/5 px-6 py-4">
+                            <flux:text class="min-w-64 flex-1">Marque primero los positivos. El botón pone Negativo solo en los que siguen sin responder.</flux:text>
+                            <flux:button icon="check" x-on:click="llamar('marcarNegativos', '{{ $seccion }}')" x-bind:disabled="guardando">Marcar los demás como Negativo</flux:button>
+                        </div>
+                    @endif
                     @foreach ($this->plantilla->secciones[$seccion]['bloques'] as $indice => $bloque)
                         @include('livewire.examen.bloque')
                     @endforeach
