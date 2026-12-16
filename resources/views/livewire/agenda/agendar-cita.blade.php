@@ -51,6 +51,11 @@
 
         @if (! $profesionalId)
             <flux:text>Elija la profesional para ver sus horas libres.</flux:text>
+        @elseif ($libres === [] && $this->puedeAbrirAgenda)
+            <div class="flex flex-col items-center gap-4 rounded-lg border border-dashed border-zinc-300 px-6 py-10 text-center dark:border-zinc-600">
+                <flux:text>No tiene horas libres en esta semana.</flux:text>
+                <flux:button variant="primary" icon="calendar-days" :href="$abrirAgenda" wire:navigate>Abrir agenda</flux:button>
+            </div>
         @elseif ($libres === [])
             <flux:callout icon="information-circle" heading="No hay horas libres en esta semana. Pruebe con la siguiente o pídale a la profesional que publique más horas." />
         @else
