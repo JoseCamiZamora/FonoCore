@@ -6,4 +6,5 @@
         <span x-show="! guardando && ! fallo && ! sucio">{{ $errors->has('respuestas.*') ? 'Guardado, salvo los datos con error' : ( $examen->guardado_en ? 'Guardado a las '.$examen->guardado_en->timezone(config('app.timezone'))->format('H:i') : 'Sin cambios') }}</span>
     </p>
     <flux:button x-on:click="llamar('guardar')">Guardar ahora</flux:button>
+    <flux:button variant="primary" x-on:click="llamar('seguirDespues')" x-bind:disabled="guardando">Guardar y seguir después</flux:button>
 </div>

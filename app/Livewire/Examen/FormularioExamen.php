@@ -203,6 +203,28 @@ class FormularioExamen extends Component
         return true;
     }
 
+    /**
+     * Guarda y sale sin cerrar, para completar la historia cuando se tengan los datos (decisión del 16 de diciembre de
+     * 2026). Queda En proceso y se retoma con «Continuar». Si un dato no es válido no se guarda, así que no sale.
+     */
+    public function seguirDespues(): bool
+    {
+        if (! $this->guardar()) {
+            return false;
+        }
+
+        if ($this->getErrorBag()->isNotEmpty()) {
+            $this->addError('examen', 'Se guardó todo menos un dato que no es válido. Corríjalo para salir: '.$this->getErrorBag()->first());
+
+            return true;
+        }
+
+        session()->flash('estado', 'Historia guardada sin cerrar. Para completarla, pulse «Continuar».');
+        $this->redirectRoute('agenda.pendientes', ['pestana' => 'en_proceso'], navigate: true);
+
+        return true;
+    }
+
     public function irA(string $seccion): bool
     {
         if (! $this->guardar()) {

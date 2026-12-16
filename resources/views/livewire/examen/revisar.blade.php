@@ -12,6 +12,7 @@
                 </ul>
             </div>
         @endforeach
+        <p class="text-sm">¿No tiene algún dato a mano? Pulse «Guardar y seguir después»: la historia queda en proceso y la completa cuando lo tenga.</p>
     </section>
 @else
     <flux:callout variant="success" icon="check-circle" heading="La historia está completa." />
