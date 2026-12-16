@@ -38,7 +38,7 @@ it('la plantilla guardada en la base conserva el orden de secciones, campos y op
         ->and(array_keys($plantilla->campos['fuente_informacion']->opciones))->toBe(['trabajador', 'empresa', 'desconoce']);
 });
 
-it('los antecedentes de Tamiz se responden uno por uno', function () {
+it('exige los 22 antecedentes de Tamiz', function () {
     $this->seed(CatalogosBaseSeeder::class);
     app(PublicarPlantillas::class)();
     $pendientes = RevisionRespuestas::pendientes(PlantillaExamen::firstOrFail()->plantilla(), ['personal_otro' => 'positivo']);

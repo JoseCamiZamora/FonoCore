@@ -412,3 +412,52 @@ describe('notas aclaratorias', function () {
             ->and(User::factory()->create()->assignRole(Rol::Registrador->value)->can('anotar', $cerrado))->toBeFalse();
     });
 });
+
+describe('antecedentes en Negativo', function () {
+    beforeEach(function () {
+        $lista = [['valor' => 'negativo', 'texto' => 'Negativo'], ['valor' => 'positivo', 'texto' => 'Positivo']];
+        $campo = fn (string $clave, array $extra = []) => ['clave' => $clave, 'tipo' => 'opcion', 'etiqueta' => ucfirst($clave), 'obligatorio' => true, 'opciones' => $lista] + $extra;
+
+        PlantillaExamen::factory()->create(['version' => 2, 'definicion' => ['clave' => 'tamiz', 'version' => 2, 'borrador' => false, 'secciones' => [
+            ['clave' => 'antecedentes', 'titulo' => 'Antecedentes', 'bloques' => [
+                ['titulo' => 'Personales', 'campos' => [$campo('rinitis'), $campo('diabetes')]],
+                ['titulo' => 'Otológicos', 'campos' => [$campo('tinnitus'), ['clave' => 'notas', 'tipo' => 'texto', 'etiqueta' => 'Notas']]],
+            ]],
+            ['clave' => 'otra', 'titulo' => 'Otra', 'bloques' => [['titulo' => 'Otoscopia', 'campos' => [
+                ['clave' => 'oido', 'tipo' => 'opcion', 'etiqueta' => 'Oído', 'obligatorio' => true, 'opciones' => [['valor' => 'normal', 'texto' => 'Normal'], ['valor' => 'anormal', 'texto' => 'Anormal']]],
+            ]]]],
+        ]]]);
+        $this->examen = examenEnProceso($this->orden, $this->profesional);
+    });
+
+    it('marca solo los que faltan en la sección, sin tocar los positivos, y guarda', function () {
+        Livewire::actingAs($this->doctora)->test(FormularioExamen::class, ['examen' => $this->examen])
+            ->assertSee('Marcar los demás como Negativo')
+            ->set('respuestas.diabetes', 'positivo')
+            ->call('marcarNegativos', 'antecedentes')
+            ->assertHasNoErrors()
+            ->assertReturned(true);
+
+        expect($this->examen->fresh()->respuestas)->toEqual(['rinitis' => 'negativo', 'diabetes' => 'positivo', 'tinnitus' => 'negativo']);
+    });
+
+    it('no aparece ni hace nada donde no hay antecedentes', function () {
+        Livewire::actingAs($this->doctora)->test(FormularioExamen::class, ['examen' => $this->examen])
+            ->call('irA', 'otra')
+            ->assertDontSee('Marcar los demás como Negativo')
+            ->call('marcarNegativos', 'otra')
+            ->call('marcarNegativos', 'inventada')
+            ->assertOk();
+
+        expect($this->examen->fresh()->respuestas)->toBe([]);
+    });
+
+    it('no cambia una historia que ya no está abierta', function () {
+        $pantalla = Livewire::actingAs($this->doctora)->test(FormularioExamen::class, ['examen' => $this->examen]);
+        app(CancelarHistoria::class)($this->examen->fresh(), 'Se abrió por error');
+
+        $pantalla->call('marcarNegativos', 'antecedentes')->assertHasErrors('examen')->assertReturned(false);
+
+        expect($this->examen->fresh()->respuestas ?? [])->toBe([]);
+    });
+});
