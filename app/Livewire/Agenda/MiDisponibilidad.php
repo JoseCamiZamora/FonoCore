@@ -6,11 +6,14 @@ use App\Actions\Agenda\QuitarDisponibilidad;
 use App\Livewire\Forms\DisponibilidadForm;
 use App\Models\Cita;
 use App\Models\Disponibilidad;
+use App\Models\Examen;
+use App\Models\Orden;
 use App\Models\Profesional;
 use App\Support\Agenda\Bloque;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -30,6 +33,10 @@ class MiDisponibilidad extends Component
 
     public bool $mostrarEdicion = false;
 
+    /** Orden que se estaba agendando al venir con «Abrir agenda», para poder volver a ella. */
+    #[Url(as: 'orden')]
+    public int|string|null $ordenId = null;
+
     public function mount(): void
     {
         $this->authorize('viewAny', Disponibilidad::class);
@@ -40,6 +47,23 @@ class MiDisponibilidad extends Component
     public function profesional(): ?Profesional
     {
         return auth()->user()?->profesional;
+    }
+
+    /** Null si no se vino de agendar, o si esa orden ya no tiene nada por agendar. */
+    #[Computed]
+    public function volverAAgendar(): ?string
+    {
+        if (! ctype_digit((string) $this->ordenId) || strlen((string) $this->ordenId) > 18 || ! auth()->user()?->can('create', Cita::class)) {
+            return null;
+        }
+
+        $orden = Orden::with('examenes')->find((int) $this->ordenId);
+
+        if ($orden === null || ! $orden->examenes->contains(fn (Examen $examen) => $examen->sePuedeAgendar())) {
+            return null;
+        }
+
+        return route('pacientes.ordenes.agendar', ['paciente' => $orden->paciente_id, 'orden' => $orden, 'semana' => $this->lunes()->format('Y-m-d')]);
     }
 
     public function publicar(): void

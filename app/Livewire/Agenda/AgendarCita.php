@@ -5,6 +5,7 @@ namespace App\Livewire\Agenda;
 use App\Actions\Agenda\AgendarExamenes;
 use App\Actions\Agenda\ReprogramarCita;
 use App\Models\Cita;
+use App\Models\Disponibilidad;
 use App\Models\Examen;
 use App\Models\Orden;
 use App\Models\Paciente;
@@ -97,6 +98,17 @@ class AgendarCita extends Component
     {
         $this->resetErrorBag();
         $this->inicio = $inicio;
+    }
+
+    /** Solo en la agenda propia: cada profesional publica sus horas (DisponibilidadPolicy). */
+    #[Computed]
+    public function puedeAbrirAgenda(): bool
+    {
+        $usuario = auth()->user();
+
+        return $usuario !== null
+            && $usuario->can('create', Disponibilidad::class)
+            && $usuario->profesional?->id === (int) $this->profesionalId;
     }
 
     public function guardar(): void
@@ -192,6 +204,8 @@ class AgendarCita extends Component
             'dias' => $this->dias(),
             'tituloSemana' => $this->tituloSemana(),
             'libres' => $this->libresPorDia(),
+            // Con la orden, «Mi disponibilidad» ofrece volver a agendar esta cita.
+            'abrirAgenda' => route('agenda.disponibilidad', ['semana' => $this->lunes()->format('Y-m-d')] + ($this->cita ? [] : ['orden' => $this->orden->id])),
             'nombresExamenes' => $examenes->map(fn (Examen $e) => $e->tipoExamen->nombre)->join(', ', ' y '),
             'elegida' => $elegida?->translatedFormat('l j \d\e F, H:i'),
         ])->title($this->cita ? 'Cambiar la hora de la cita' : 'Agendar cita');

@@ -8,6 +8,13 @@
         <flux:callout variant="success" icon="check-circle" :heading="session('estado')" />
     @endif
 
+    @if ($this->volverAAgendar)
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/5 px-5 py-4">
+            <flux:text>Publique sus horas y vuelva para terminar de agendar la cita.</flux:text>
+            <flux:button size="sm" :href="$this->volverAAgendar" wire:navigate>Volver a agendar la cita</flux:button>
+        </div>
+    @endif
+
     @if (! $puedePublicar)
         <flux:callout variant="warning" icon="exclamation-triangle">
             <flux:callout.heading>No puede publicar horas todavía</flux:callout.heading>

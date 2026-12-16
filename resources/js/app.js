@@ -57,6 +57,164 @@ document.addEventListener('alpine:init', () => {
     }));
 
     /*
+    | Foto del paciente con la cámara (HC-F1-04). Si la cámara que da el navegador no abre (por ejemplo, una virtual
+    | como la de OBS), prueba con las demás; si hay varias, deja elegir y recuerda la elección en este equipo.
+    */
+    window.Alpine.data('camaraFoto', () => ({
+        stream: null,
+        activa: false,
+        abriendo: false,
+        subiendo: false,
+        error: '',
+        camaras: [],
+        camaraId: '',
+
+        async encender(elegida = localStorage.getItem('fonocore.camara')) {
+            if (this.abriendo) return;
+
+            this.error = '';
+
+            if (!navigator.mediaDevices?.getUserMedia) {
+                this.error = 'La cámara solo funciona en localhost o en una dirección https. Suba un archivo.';
+                return;
+            }
+
+            this.abriendo = true;
+            this.apagar();
+
+            try {
+                const stream = await this.abrir(elegida);
+
+                // Se salió de la pantalla mientras abría: no se deja la cámara encendida.
+                if (!this.$refs.video?.isConnected) {
+                    stream.getTracks().forEach((pista) => pista.stop());
+                    return;
+                }
+
+                const pista = stream.getVideoTracks()[0];
+                pista.addEventListener('ended', () => {
+                    if (this.stream !== stream) return;
+                    this.apagar();
+                    this.error = 'La cámara se desconectó. Conéctela y pulse «Cámara» otra vez.';
+                });
+
+                this.stream = stream;
+                this.$refs.video.srcObject = stream;
+                this.activa = true;
+                this.camaras = await this.listar();
+                this.camaraId = pista.getSettings().deviceId ?? '';
+            } catch (e) {
+                this.error = this.explicar(e);
+            } finally {
+                this.abriendo = false;
+            }
+        },
+
+        async abrir(elegida) {
+            const pedir = (deviceId) =>
+                navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 1280 }, height: { ideal: 960 }, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) },
+                    audio: false,
+                });
+
+            let fallo = null;
+
+            for (const id of elegida ? [elegida, null] : [null]) {
+                try {
+                    return await pedir(id);
+                } catch (e) {
+                    // Sin permiso no sirve insistir con otra cámara.
+                    if (e.name === 'NotAllowedError') throw e;
+                    fallo = e;
+                }
+            }
+
+            for (const camara of await this.listar()) {
+                try {
+                    return await pedir(camara.deviceId);
+                } catch (e) {
+                    fallo = e;
+                }
+            }
+
+            throw fallo;
+        },
+
+        async listar() {
+            const equipos = await navigator.mediaDevices.enumerateDevices();
+
+            return equipos
+                .filter((equipo) => equipo.kind === 'videoinput' && equipo.deviceId !== '')
+                .map(({ deviceId, label }, i) => ({ deviceId, nombre: label || `Cámara ${i + 1}` }));
+        },
+
+        async cambiar(deviceId) {
+            localStorage.setItem('fonocore.camara', deviceId);
+            await this.encender(deviceId);
+        },
+
+        explicar(e) {
+            return (
+                {
+                    NotAllowedError: 'El navegador no tiene permiso para usar la cámara. Permítala en el icono junto a la dirección y vuelva a intentar.',
+                    NotFoundError: 'No se encontró ninguna cámara. Revise que esté conectada y vuelva a intentar.',
+                    NotReadableError: 'La cámara está conectada, pero no se pudo abrir. Cierre otros programas que la usen (Zoom, Teams, OBS) y vuelva a intentar.',
+                }[e?.name] ?? 'No se pudo abrir la cámara. Vuelva a intentar o suba un archivo.'
+            );
+        },
+
+        apagar() {
+            const stream = this.stream;
+            this.stream = null;
+            this.activa = false;
+            stream?.getTracks().forEach((pista) => pista.stop());
+        },
+
+        tomar() {
+            const video = this.$refs.video;
+
+            if (!video.videoWidth) {
+                this.error = 'La cámara aún no muestra imagen. Espere un momento y vuelva a intentar.';
+                return;
+            }
+
+            this.error = '';
+            this.subiendo = true;
+
+            const lienzo = document.createElement('canvas');
+            lienzo.width = video.videoWidth;
+            lienzo.height = video.videoHeight;
+            lienzo.getContext('2d').drawImage(video, 0, 0);
+            lienzo.toBlob(
+                (imagen) => {
+                    const fallar = () => {
+                        this.subiendo = false;
+                        this.error = 'No se pudo subir la foto. Intente de nuevo.';
+                    };
+
+                    if (!imagen) return fallar();
+
+                    this.$wire.upload(
+                        'foto',
+                        new File([imagen], 'foto-camara.jpg', { type: 'image/jpeg' }),
+                        () => {
+                            this.subiendo = false;
+                            this.apagar();
+                        },
+                        fallar,
+                    );
+                },
+                'image/jpeg',
+                0.92,
+            );
+        },
+
+        destroy() {
+            this.apagar();
+        },
+    }));
+
+    /*
     | Historia clínica abierta (HC-F3-01): guarda sola cada tantos segundos si hay cambios, y avisa si se va a
     | perder algo. Los métodos del componente Livewire que guardan devuelven true si se pudo.
     */

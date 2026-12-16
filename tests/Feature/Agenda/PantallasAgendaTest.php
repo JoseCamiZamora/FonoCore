@@ -209,6 +209,37 @@ describe('agendar', function () {
         Livewire::actingAs($this->doctora)->test(AgendarCita::class, $this->parametros)->assertSet('profesionalId', $this->profesional->id);
     });
 
+    it('sin horas libres, la Doctora abre su agenda, publica y vuelve a la misma orden', function () {
+        Livewire::actingAs($this->doctora)->test(AgendarCita::class, $this->parametros)
+            ->assertSee('Abrir agenda')
+            ->assertDontSee('pídale a la profesional')
+            ->assertSeeHtml(e(route('agenda.disponibilidad', ['semana' => '2026-12-14', 'orden' => $this->orden->id])));
+
+        Livewire::actingAs($this->doctora)->withQueryParams(['orden' => $this->orden->id])->test(MiDisponibilidad::class)
+            ->assertSee('Volver a agendar la cita')
+            ->set('form.fecha', '2026-12-22')
+            ->call('publicar')
+            ->assertHasNoErrors()
+            ->assertSeeHtml(e(route('pacientes.ordenes.agendar', $this->parametros + ['semana' => '2026-12-21'])));
+    });
+
+    it('no ofrece volver sin una orden por agendar', function (string $orden) {
+        Livewire::actingAs($this->doctora)->withQueryParams(['orden' => $orden])->test(MiDisponibilidad::class)
+            ->assertOk()->assertDontSee('Volver a agendar la cita');
+    })->with(['vacía' => '', 'inexistente' => '999999', 'inválida' => 'abc', 'enorme' => str_repeat('9', 30)]);
+
+    it('no ofrece abrir la agenda de otra persona', function () {
+        $otra = Profesional::factory()->create();
+
+        Livewire::actingAs($this->doctora)->test(AgendarCita::class, $this->parametros)
+            ->set('profesionalId', $otra->id)
+            ->assertDontSee('Abrir agenda')->assertSee('pídale a la profesional');
+
+        Livewire::actingAs($this->registrador)->test(AgendarCita::class, $this->parametros)
+            ->set('profesionalId', $this->profesional->id)
+            ->assertDontSee('Abrir agenda')->assertSee('pídale a la profesional');
+    });
+
     it('cambia la hora de una cita', function () {
         publicarMartes($this->profesional);
         $cita = citaDeLaOrden($this->orden, $this->profesional);
