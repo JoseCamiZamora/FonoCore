@@ -106,48 +106,7 @@
                     {{-- Foto: cámara web (getUserMedia) o archivo. Se comprime al guardar. --}}
                     <div
                         class="flex flex-col gap-3"
-                        x-data="{
-                            stream: null,
-                            activa: false,
-                            subiendo: false,
-                            error: '',
-                            async encender() {
-                                this.error = '';
-                                if (! navigator.mediaDevices?.getUserMedia) {
-                                    this.error = 'Este navegador no permite usar la cámara aquí. Suba un archivo.';
-                                    return;
-                                }
-                                try {
-                                    this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
-                                    this.$refs.video.srcObject = this.stream;
-                                    this.activa = true;
-                                } catch (e) {
-                                    this.error = 'No se pudo abrir la cámara. Revise el permiso del navegador o suba un archivo.';
-                                }
-                            },
-                            apagar() {
-                                this.stream?.getTracks().forEach((pista) => pista.stop());
-                                this.stream = null;
-                                this.activa = false;
-                            },
-                            tomar() {
-                                const video = this.$refs.video;
-                                const lienzo = document.createElement('canvas');
-                                lienzo.width = video.videoWidth;
-                                lienzo.height = video.videoHeight;
-                                lienzo.getContext('2d').drawImage(video, 0, 0);
-                                lienzo.toBlob((imagen) => {
-                                    this.subiendo = true;
-                                    $wire.upload(
-                                        'foto',
-                                        new File([imagen], 'foto-camara.jpg', { type: 'image/jpeg' }),
-                                        () => { this.subiendo = false; this.apagar(); },
-                                        () => { this.subiendo = false; this.error = 'No se pudo subir la foto. Intente de nuevo.'; },
-                                    );
-                                }, 'image/jpeg', 0.92);
-                            },
-                            destroy() { this.apagar(); },
-                        }"
+                        x-data="camaraFoto"
                     >
                         <flux:label>Foto <span aria-hidden="true">*</span></flux:label>
 
@@ -171,9 +130,21 @@
                         </div>
 
                         <div class="flex flex-wrap gap-2">
-                            <flux:button size="sm" icon="camera" x-show="! activa" x-on:click="encender()">Cámara</flux:button>
+                            <flux:button size="sm" icon="camera" x-show="! activa" x-on:click="encender()" x-bind:disabled="abriendo"><span x-text="abriendo ? 'Abriendo…' : 'Cámara'">Cámara</span></flux:button>
                             <flux:button size="sm" variant="primary" icon="camera" x-show="activa" x-cloak x-on:click="tomar()" x-bind:disabled="subiendo">Tomar foto</flux:button>
                             <flux:button size="sm" x-show="activa" x-cloak x-on:click="apagar()">Cancelar</flux:button>
+                        </div>
+
+                        <div wire:ignore x-show="activa && camaras.length > 1" x-cloak>
+                            <select
+                                aria-label="Cámara que se usa"
+                                class="w-full rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                                x-on:change="cambiar($event.target.value)"
+                            >
+                                <template x-for="camara in camaras" :key="camara.deviceId">
+                                    <option :value="camara.deviceId" :selected="camara.deviceId === camaraId" x-text="camara.nombre"></option>
+                                </template>
+                            </select>
                         </div>
 
                         <label class="text-sm">
@@ -181,7 +152,7 @@
                             <input type="file" wire:model="foto" accept="image/jpeg,image/png" class="w-full text-sm" />
                         </label>
                         <div wire:loading wire:target="foto" class="text-sm text-zinc-600">Subiendo foto…</div>
-                        <p x-show="error" x-text="error" x-cloak class="text-sm text-red-600" role="alert"></p>
+                        <p x-show="error" x-text="error" x-cloak class="text-sm text-red-600 dark:text-red-400" role="alert"></p>
                         <flux:error name="foto" />
                     </div>
 
