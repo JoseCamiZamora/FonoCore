@@ -326,6 +326,41 @@ describe('pantalla de la historia', function () {
         expect($examen->fresh()->respuestas)->toBe(['ultima' => '2025-01-31']);
     });
 
+    it('guarda sin cerrar y se retoma otro día con lo que ya tenía', function () {
+        $examen = examenEnProceso($this->orden, $this->profesional);
+
+        Livewire::actingAs($this->doctora)->test(FormularioExamen::class, ['examen' => $examen])
+            ->set('respuestas.oido', 'normal')
+            ->call('seguirDespues')
+            ->assertReturned(true)
+            ->assertRedirect(route('agenda.pendientes', ['pestana' => 'en_proceso']));
+
+        expect($examen->fresh())->estado->toBe(EstadoExamen::EnProceso)->respuestas->toBe(['oido' => 'normal']);
+
+        $this->travel(10)->days();
+        $this->actingAs($this->doctora)->get(route('agenda.pendientes', ['pestana' => 'en_proceso']))
+            ->assertOk()->assertSee('Continuar')->assertSee(route('hc.diligenciar', $examen));
+
+        Livewire::actingAs($this->doctora)->test(FormularioExamen::class, ['examen' => $examen->fresh()])
+            ->assertSet('respuestas.oido', 'normal')
+            ->set('respuestas.horas', '8')
+            ->call('cerrar')
+            ->assertReturned(true);
+
+        expect($examen->fresh()->estado)->toBe(EstadoExamen::Cerrado);
+    });
+
+    it('no sale si un dato no es válido, para no perderlo', function () {
+        $examen = examenEnProceso($this->orden, $this->profesional);
+
+        Livewire::actingAs($this->doctora)->test(FormularioExamen::class, ['examen' => $examen])
+            ->set('respuestas.horas', '99')
+            ->call('seguirDespues')
+            ->assertNoRedirect()
+            ->assertHasErrors(['examen', 'respuestas.horas'])
+            ->assertSee('Corríjalo para salir');
+    });
+
     it('agrega y quita filas hasta el máximo', function () {
         $examen = examenEnProceso($this->orden, $this->profesional);
 
