@@ -4,7 +4,7 @@
             <flux:text class="text-sm">{{ $this->empresa->razon_social }} · NIT {{ $this->empresa->nit }}</flux:text>
         @endif
         <flux:heading size="xl" level="1">Certificados de sus trabajadores</flux:heading>
-        <flux:subheading>Escriba el número de documento completo. Aparecen los certificados de los exámenes que contrató su empresa.</flux:subheading>
+        <flux:subheading>Busque a un trabajador por su documento completo, o descargue juntos los certificados de un periodo. Aparecen los de los exámenes que contrató su empresa.</flux:subheading>
     </div>
 
     @if (! $this->empresa)
@@ -23,7 +23,7 @@
             <flux:error name="documento" />
         </form>
 
-        <div role="status" class="flex flex-col gap-6">
+        <div role="status" class="contents">
             @foreach ($this->trabajadores as $certificados)
                 @php($paciente = $certificados->first()->examen->orden->paciente)
                 <section wire:key="trabajador-{{ $paciente->id }}" class="flex flex-col rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
@@ -58,6 +58,8 @@
                 </section>
             @endif
         </div>
+
+        <livewire:portal.descargar-varios />
 
         <flux:text class="text-sm">El certificado muestra el resultado, las restricciones, las recomendaciones y las remisiones. La historia clínica es reservada y solo se entrega al trabajador. Cada descarga queda registrada.</flux:text>
     @endif

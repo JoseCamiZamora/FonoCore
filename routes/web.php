@@ -4,6 +4,7 @@ use App\Enums\Area;
 use App\Enums\Permiso;
 use App\Http\Controllers\ArchivoPacienteController;
 use App\Http\Controllers\CertificadoPortalController;
+use App\Http\Controllers\CertificadosZipController;
 use App\Http\Controllers\DescargaImportacionController;
 use App\Http\Controllers\DocumentoExamenController;
 use App\Http\Controllers\ExportarExamenesCerradosController;
@@ -190,6 +191,7 @@ Route::middleware(['auth', Area::Portal->middleware()])
     ->group(function () {
         Route::livewire('/', Certificados::class)->name('inicio');
         Route::get('/certificados/{documento}', CertificadoPortalController::class)->whereNumber('documento')->name('certificado');
+        Route::get('/certificados.zip', CertificadosZipController::class)->name('certificados-zip');
     });
 
 // Archivos en disco privado: cada uno lo autoriza su Policy (plan §3.3).
