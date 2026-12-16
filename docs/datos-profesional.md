@@ -20,7 +20,7 @@ Los casos y los documentos de ejemplo se reciben **sin nombres, documentos ni ot
 | 11 | Resultado que ve la empresa con cada interpretación | `"resultados"` del campo, en la plantilla nueva | |
 | 12 | Recomendaciones y remisiones, y cuáles salen en el certificado | `/admin/catalogos` | |
 | 13 | Aprobación del PDF de la historia y del certificado | Vistas de `resources/views/pdf` | |
-| 14 | Textos del consentimiento y de la autorización de datos | `resources/textos-legales` (ver su `LEEME.md`) | |
+| 14 | Textos del consentimiento y de la autorización de datos, y si una sola firma del paciente cubre todas sus evaluaciones (con el asesor) | `resources/textos-legales` (ver su `LEEME.md`) | |
 | 15 | Fecha de fin de la CIE-10 y plazo de conservación (con el asesor) | `.env`, `CLINICO_CIE10_HASTA` | |
 | 16 | Turnos, rangos salariales y fuentes de exposición | `/admin/catalogos` | Guion en `prompts/HC-F1-08.md` |
 

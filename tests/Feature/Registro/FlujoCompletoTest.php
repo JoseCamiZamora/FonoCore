@@ -126,7 +126,7 @@ it('registra empresa, paciente, orden con Tamiz y Voz y consentimiento, de princ
         ->set('form.empresa_id', $empresaId)
         ->call('guardar')
         ->assertHasNoErrors()
-        ->assertRedirect(route('pacientes.editar', $paciente = Paciente::sole()));
+        ->assertRedirect(route('pacientes.firma', $paciente = Paciente::sole()));
 
     $this->get(route('pacientes.editar', $paciente))->assertOk()->assertSee(route('pacientes.ordenes.crear', $paciente));
     $this->get(route('archivos.paciente.foto', $paciente))->assertOk();

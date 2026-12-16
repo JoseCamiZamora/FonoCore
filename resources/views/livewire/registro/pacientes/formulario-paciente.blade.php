@@ -52,6 +52,13 @@
                 @if ($editando && ! $form->paciente->registro_completo)
                     <flux:badge color="amber" icon="exclamation-triangle">Registro incompleto</flux:badge>
                 @endif
+                @if ($editando && $form->paciente->puedeFirmar())
+                    @if ($firmadoEn)
+                        <flux:link :href="route('pacientes.firma', $form->paciente)" wire:navigate class="text-sm">Firmó el {{ $firmadoEn->timezone(config('app.timezone'))->format('d/m/Y') }}</flux:link>
+                    @elsecan('create', \App\Models\Consentimiento::class)
+                        <flux:button icon="pencil" :href="route('pacientes.firma', $form->paciente)" wire:navigate>Firma del paciente</flux:button>
+                    @endif
+                @endif
                 @if ($editando)
                     @can('create', \App\Models\Orden::class)
                         @if ($form->paciente->registro_completo)

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Ordenes;
 
+use App\Actions\Consentimientos\HeredarConsentimiento;
 use App\Models\Examen;
 use App\Models\Orden;
 use App\Models\Paciente;
@@ -17,10 +18,13 @@ use Illuminate\Validation\ValidationException;
  * - No crea órdenes a un paciente con el registro incompleto (importado por Excel sin foto, HC-F1-07).
  * - El consecutivo sale de la secuencia ordenes_consecutivo_seq: dos órdenes a la vez nunca lo repiten.
  * - Los exámenes nacen Asignados y sin cita (la cita se pone en F2), cada uno con su énfasis.
+ * - Si el paciente ya firmó, la orden hereda esa firma (HeredarConsentimiento).
  * - Si algo falla, no queda nada: ni la orden ni ningún examen.
  */
 class CrearOrden
 {
+    public function __construct(private readonly HeredarConsentimiento $heredar) {}
+
     /**
      * @param  array<string, mixed>  $datos
      *
@@ -63,6 +67,8 @@ class CrearOrden
                     'enfasis_id' => $enfasisId,
                 ]));
             }
+
+            ($this->heredar)($orden);
 
             return $orden->load('examenes');
         });

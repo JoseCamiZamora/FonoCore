@@ -81,8 +81,17 @@ class FormularioOrden extends Component
         $orden = $this->form->guardar($this->paciente);
         $examenes = $orden->examenes->count();
 
-        // Después de crear la orden se firma el consentimiento (HC-F1-06); «Firmar después» vuelve a la ficha.
-        session()->flash('estado', "Orden {$orden->numero} creada con {$examenes} ".($examenes === 1 ? 'examen' : 'exámenes').'. Falta el consentimiento.');
+        $creada = "Orden {$orden->numero} creada con {$examenes} ".($examenes === 1 ? 'examen' : 'exámenes').'.';
+
+        if ($orden->tieneConsentimiento()) {
+            session()->flash('estado', "{$creada} El paciente ya firmó.");
+            $this->redirectRoute('pacientes.editar', ['paciente' => $this->paciente, 'seccion' => 'ordenes'], navigate: true);
+
+            return;
+        }
+
+        // Si el paciente no ha firmado, o firma un acompañante, se firma ahora (HC-F1-06); «Firmar después» vuelve a la ficha.
+        session()->flash('estado', "{$creada} Falta el consentimiento.");
         $this->redirectRoute('pacientes.ordenes.consentimiento', ['paciente' => $this->paciente, 'orden' => $orden], navigate: true);
     }
 

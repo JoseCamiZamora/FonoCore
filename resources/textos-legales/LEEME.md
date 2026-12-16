@@ -1,6 +1,7 @@
 # Textos legales
 
-Textos que firma el trabajador con cada orden (HC-F1-06), uno por carpeta:
+Textos que firma el trabajador una sola vez, al registrarse, y que cubren todas sus órdenes; si la orden requiere
+acompañante, los firma él en cada una (HC-F1-06; decisión del 16 de diciembre de 2026). Uno por carpeta:
 
 - `consentimiento_examen/`: consentimiento informado del examen.
 - `autorizacion_datos/`: autorización de tratamiento de datos personales (Ley 1581 de 2012).

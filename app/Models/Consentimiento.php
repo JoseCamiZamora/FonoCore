@@ -12,11 +12,13 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * Documento firmado de una orden (HC-F1-06): consentimiento informado o autorización de datos, con la versión
- * exacta del texto. Lo crea la Acción RegistrarConsentimiento; lo firmado no se edita ni se borra.
+ * Documento firmado (HC-F1-06): consentimiento informado o autorización de datos, con la versión exacta del texto. Es
+ * del paciente (su firma única) o de una orden; "origen" es la del paciente de la que se heredó. Lo crea la Acción RegistrarConsentimiento; lo firmado no se edita ni se borra.
  *
  * @property int $id
- * @property int $orden_id
+ * @property int|null $orden_id
+ * @property int|null $paciente_id
+ * @property int|null $origen_id
  * @property TipoTextoLegal $tipo
  * @property int $texto_legal_id
  * @property Firmante $firmante
@@ -26,7 +28,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $firma_sha256
  * @property CarbonImmutable $firmado_en
  * @property int $registrado_por
- * @property-read Orden $orden
+ * @property-read Orden|null $orden
+ * @property-read Paciente|null $paciente
+ * @property-read Consentimiento|null $origen
  * @property-read TextoLegal $textoLegal
  * @property-read User $registrador
  */
@@ -60,6 +64,18 @@ class Consentimiento extends Model implements Auditable
     public function orden(): BelongsTo
     {
         return $this->belongsTo(Orden::class);
+    }
+
+    /** @return BelongsTo<Paciente, $this> */
+    public function paciente(): BelongsTo
+    {
+        return $this->belongsTo(Paciente::class);
+    }
+
+    /** @return BelongsTo<self, $this> */
+    public function origen(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'origen_id');
     }
 
     /** @return BelongsTo<TextoLegal, $this> */
