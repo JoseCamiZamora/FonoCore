@@ -35,11 +35,11 @@ new #[Layout('components.layouts.auth')] class extends Component {
 <div class="flex flex-col gap-6">
     <x-auth-header
         title="Confirmar contraseña"
-        description="Esta es una zona protegida. Confirma tu contraseña para continuar."
+        description="Esta es una zona protegida. Confirme su contraseña para continuar."
     />
 
     <!-- Session Status -->
-    <x-auth-session-status class="text-center" :status="session('status')" />
+    <x-auth-session-status :status="session('status')" />
 
     <form wire:submit="confirmPassword" class="flex flex-col gap-6">
         <!-- Password -->
@@ -52,7 +52,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 name="password"
                 required
                 autocomplete="current-password"
-                placeholder="Contraseña"
+                viewable
             />
         </div>
 

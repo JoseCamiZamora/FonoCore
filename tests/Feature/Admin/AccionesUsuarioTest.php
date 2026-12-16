@@ -95,7 +95,7 @@ describe('enlace de bienvenida', function () {
             return true;
         });
 
-        $this->get(route('bienvenida', ['token' => $enlace, 'email' => $usuario->email]))->assertOk()->assertSee('Crea tu contraseña');
+        $this->get(route('bienvenida', ['token' => $enlace, 'email' => $usuario->email]))->assertOk()->assertSee('Cree su contraseña');
 
         Volt::test('auth.crear-contrasena', ['token' => $enlace])
             ->set('email', $usuario->email)

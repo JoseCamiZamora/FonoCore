@@ -25,7 +25,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 class User extends Authenticatable implements Auditable // , MustVerifyEmail
 {
-    public const MENSAJE_INACTIVO = 'Tu usuario está inactivo. Comunícate con el administrador.';
+    public const MENSAJE_INACTIVO = 'Su usuario está inactivo. Comuníquese con el administrador.';
 
     use AuditableTrait;
 

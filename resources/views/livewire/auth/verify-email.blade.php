@@ -35,13 +35,13 @@ new #[Layout('components.layouts.auth')] class extends Component {
 }; ?>
 
 <div class="mt-4 flex flex-col gap-6">
-    <div class="text-center text-sm text-gray-600">
-        Verifica tu correo electrónico con el enlace que te acabamos de enviar.
+    <div class="text-sm text-zinc-600 dark:text-zinc-300">
+        Verifique su correo electrónico con el enlace que le acabamos de enviar.
     </div>
 
     @if (session('status') == 'verification-link-sent')
-        <div class="font-medium text-center text-sm text-green-600">
-            Te enviamos un nuevo enlace de verificación a tu correo electrónico.
+        <div class="text-sm font-medium text-green-700 dark:text-green-400">
+            Le enviamos un nuevo enlace de verificación a su correo electrónico.
         </div>
     @endif
 
@@ -53,7 +53,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
         <button
             wire:click="logout"
             type="submit"
-            class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+            class="rounded-md text-sm text-accent-content underline focus:outline-hidden focus:ring-2 focus:ring-accent focus:ring-offset-2"
         >
             Cerrar sesión
         </button>
