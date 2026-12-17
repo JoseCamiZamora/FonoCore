@@ -14,7 +14,7 @@
         <flux:text class="text-sm">
             Vía aérea, en dB.
             @if ($editable)
-                Escriba el valor y pase a la siguiente frecuencia con la tecla Tab. Se aceptan valores de {{ $parametros->dbMinimo }} a {{ $parametros->dbMaximo }}, de {{ $parametros->pasoDb }} en {{ $parametros->pasoDb }}.
+                Escriba el valor y pase al siguiente con la tecla Tab; del último del oído derecho pasa al izquierdo. Se aceptan valores de {{ $parametros->dbMinimo }} a {{ $parametros->dbMaximo }}, de {{ $parametros->pasoDb }} en {{ $parametros->pasoDb }}.
             @endif
         </flux:text>
         @if ($calculos['base'] ?? null)
@@ -34,7 +34,7 @@
                 </tr>
             </thead>
             @foreach ($oidos as $oido => $o)
-                <tbody wire:key="umbrales-{{ $oido }}" class="border-t border-zinc-200 dark:border-zinc-700">
+                <tbody wire:key="umbrales-{{ $oido }}" @if ($editable) x-on:keydown.tab="saltarDeOido($event)" @endif class="border-t border-zinc-200 dark:border-zinc-700">
                     <tr>
                         <th scope="row" class="px-2 py-2 text-start font-semibold {{ $o['texto'] }}"><span aria-hidden="true">{{ $o['simbolo'] }}</span> {{ $o['nombre'] }}</th>
                         @foreach ($parametros->frecuencias as $frecuencia)

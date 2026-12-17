@@ -35,7 +35,8 @@ abstract class Catalogo extends Model implements Auditable
     }
 
     /**
-     * Busca por inicio de código ("H83") o por fragmento del nombre ignorando mayúsculas y tildes.
+     * Busca por inicio de código ("H83") o por nombres que tengan todas las palabras, en cualquier orden, ignorando
+     * mayúsculas y tildes ("profesor secundaria" encuentra "Profesor de educación básica secundaria").
      *
      * @param  Builder<static>  $query
      */
@@ -47,11 +48,16 @@ abstract class Catalogo extends Model implements Auditable
             return;
         }
 
-        $escapado = addcslashes($texto, '\\%_');
+        $escapar = fn (string $t) => addcslashes($t, '\\%_');
+        $palabras = preg_split('/\s+/u', $texto) ?: [$texto];
 
-        $query->where(function (Builder $q) use ($escapado) {
-            $q->where('codigo', 'like', mb_strtoupper($escapado).'%')
-                ->orWhereRaw('f_unaccent(lower(nombre)) like f_unaccent(lower(?))', ['%'.$escapado.'%']);
+        $query->where(function (Builder $q) use ($texto, $palabras, $escapar) {
+            $q->where('codigo', 'like', mb_strtoupper($escapar($texto)).'%')
+                ->orWhere(function (Builder $q) use ($palabras, $escapar) {
+                    foreach ($palabras as $palabra) {
+                        $q->whereRaw('f_unaccent(lower(nombre)) like f_unaccent(lower(?))', ['%'.$escapar($palabra).'%']);
+                    }
+                });
         });
     }
 }

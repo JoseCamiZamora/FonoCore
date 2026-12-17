@@ -267,6 +267,30 @@ document.addEventListener('alpine:init', () => {
             return pudo;
         },
 
+        // Cambia de sección y muestra su inicio: sin esto la pantalla queda abajo, donde estaba «Siguiente».
+        async irA(seccion) {
+            if (!(await this.llamar('irA', seccion))) return;
+
+            await this.$nextTick();
+            requestAnimationFrame(() => {
+                this.$refs.titulo?.focus({ preventScroll: true });
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            });
+        },
+
+        // Tab en el último umbral de un oído pasa al primero del otro, sin recorrer los «Modo» (se llega con Mayús+Tab).
+        saltarDeOido(evento) {
+            const umbrales = (oido) => [...(oido?.querySelectorAll('input') ?? [])];
+            const oido = evento.currentTarget;
+            const primero = umbrales(oido.nextElementSibling)[0];
+
+            if (evento.shiftKey || !primero || umbrales(oido).at(-1) !== evento.target) return;
+
+            evento.preventDefault();
+            primero.focus();
+            primero.select();
+        },
+
         async salir(direccion) {
             if (!this.sucio || (await this.llamar('guardar'))) window.location.assign(direccion);
         },

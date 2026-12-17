@@ -14,9 +14,9 @@ Los casos y los documentos de ejemplo se reciben **sin nombres, documentos ni ot
 | 5 | Cortes de SAL, ELI, presbiacusia, Larsen y GATISST; límite normal; valor de una «no respuesta»; comparación con la base | `config/clinico.php`, `audiometria` | `'simulados' => false` |
 | 6 | 10 casos reales de audiometría | `tests/Fixtures/audiometria/casos-reales.json` | Pasos en su `LEEME.md` |
 | 7 | Punto de corte del VHI-10 | `config/clinico.php`, `vhi10` | `'simulados' => false` |
-| 8 | Visto bueno a las 10 preguntas, ya con la redacción de SIMEON (`voz/v3.json`), y nombres de la interpretación | `plantillas/voz/v4.json`, si cambia algo | `php artisan plantillas:publicar` |
+| 8 | Visto bueno a las 10 preguntas, ya con la redacción de SIMEON (`voz/v4.json`), y nombres de la interpretación | `plantillas/voz/v5.json`, si cambia algo | `php artisan plantillas:publicar` |
 | 9 | 5 casos reales de voz | `tests/Fixtures/voz/casos-reales.json` | Pasos en su `LEEME.md` |
-| 10 | Campos que sobran, faltan o dejan de ser obligatorios | `plantillas/tamiz/v5.json` y `plantillas/voz/v4.json` | `"borrador": false` al aprobarlas |
+| 10 | Campos que sobran, faltan o dejan de ser obligatorios | `plantillas/tamiz/v6.json` y `plantillas/voz/v5.json` | `"borrador": false` al aprobarlas |
 | 11 | Resultado que ve la empresa con cada interpretación | `"resultados"` del campo, en la plantilla nueva | |
 | 12 | Recomendaciones y remisiones, y cuáles salen en el certificado | `/admin/catalogos` | |
 | 13 | Aprobación del PDF de la historia y del certificado | Vistas de `resources/views/pdf` | |

@@ -13,6 +13,13 @@ it('busca por nombre sin importar tildes ni mayúsculas', function () {
         ->and(Cie10::buscar('oído')->pluck('codigo')->all())->toBe(['H833']);
 });
 
+it('busca por palabras sueltas, en cualquier orden', function () {
+    $this->seed(CatalogosEjemploSeeder::class);
+
+    expect(Cie10::buscar('oido  ruido')->pluck('codigo')->all())->toBe(['H833'])
+        ->and(Cie10::buscar('ruido disfonia')->count())->toBe(0);
+});
+
 it('busca por inicio de código', function () {
     $this->seed(CatalogosEjemploSeeder::class);
 

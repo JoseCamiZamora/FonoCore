@@ -13,7 +13,7 @@
                 <button
                     type="button"
                     wire:key="seccion-{{ $clave }}"
-                    x-on:click="llamar('irA', '{{ $clave }}')"
+                    x-on:click="irA('{{ $clave }}')"
                     @if ($seccion === $clave) aria-current="step" @endif
                     @class([
                         'flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-start text-sm',
@@ -42,7 +42,7 @@
         <main class="flex min-w-0 flex-col gap-5">
             <div>
                 <flux:text class="text-sm">Sección {{ $numero }} de {{ count($titulos) }}</flux:text>
-                <flux:heading size="xl" level="1">{{ $titulos[$seccion] }}</flux:heading>
+                <flux:heading size="xl" level="1" x-ref="titulo" tabindex="-1" class="outline-hidden">{{ $titulos[$seccion] }}</flux:heading>
             </div>
 
             @error('examen')
@@ -76,11 +76,11 @@
             <div class="flex flex-wrap justify-between gap-3">
                 <div>
                     @if ($anterior)
-                        <flux:button x-on:click="llamar('irA', '{{ $anterior }}')">Anterior</flux:button>
+                        <flux:button x-on:click="irA('{{ $anterior }}')">Anterior</flux:button>
                     @endif
                 </div>
                 @if ($siguiente)
-                    <flux:button variant="primary" x-on:click="llamar('irA', '{{ $siguiente }}')">Siguiente: {{ $titulos[$siguiente] }}</flux:button>
+                    <flux:button variant="primary" x-on:click="irA('{{ $siguiente }}')">Siguiente: {{ $titulos[$siguiente] }}</flux:button>
                 @endif
             </div>
         </main>

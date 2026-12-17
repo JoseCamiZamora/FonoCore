@@ -26,6 +26,7 @@ Plantilla → `secciones` → `bloques` → `campos`. Las claves de campo no se 
 | `sugerencia` | Solo en `opcion`: regla que propone la respuesta (`clasificacion_derecho`, `clasificacion_izquierdo`, `interpretacion`, `comparacion_base`, `nueva_base`, `interpretacion_vhi10`). Las opciones deben ser exactamente los valores de la regla; cada regla va en un solo campo |
 | `certificado` | Lo que el campo lleva al certificado de la empresa: `resultado` (una opción obligatoria y sin condición, con `resultados`) o `restricciones` (un `texto_largo`). **Un campo que no lo dice, no sale** |
 | `resultados` | Con `"certificado": "resultado"`: qué lee la empresa con cada opción (`normal`, `anormal`, `no_concluyente`) |
+| `impreso` | `false` en un campo que solo dice cómo armar el PDF de la historia: no se imprime. Sin la propiedad, sale |
 
 Tipos: `opcion`, `casillas`, `texto`, `texto_largo`, `numero`, `fecha` y `filas`.
 
@@ -60,5 +61,6 @@ las preguntas del VHI-10 y el punto de corte.
 
 `tamiz/v4.json` y `voz/v2.json` (HC-F5-01), también borradores, agregan las restricciones y lo que lee la empresa en el
 certificado. `voz/v3.json` (HC-F4-02), borrador, toma de un informe de SIMEON la redacción y el orden de las preguntas del
-VHI-10. La profesional revisa `tamiz/v4.json` y `voz/v3.json`; sus cambios van en la versión siguiente
+VHI-10. `tamiz/v5.json` y `voz/v4.json` (HC-F5-05), borradores: Tamiz deja de pedir la fuente de la exposición, que ya está
+en la orden, y cambian tres etiquetas. La profesional revisa estas dos; sus cambios van en la versión siguiente
 (`docs/datos-profesional.md`).

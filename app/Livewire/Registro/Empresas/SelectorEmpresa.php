@@ -27,6 +27,10 @@ class SelectorEmpresa extends Component
     #[Locked]
     public string $etiqueta = 'Empresa';
 
+    /** Solo marca el campo con asterisco: lo exige quien guarda. */
+    #[Locked]
+    public bool $obligatorio = false;
+
     public string $buscar = '';
 
     public bool $mostrarCrear = false;

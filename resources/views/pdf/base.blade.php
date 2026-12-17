@@ -5,15 +5,15 @@
     <meta charset="utf-8">
     <title>{{ $tipo->etiqueta() }}</title>
     <style>
-        @page { margin: 38pt 45pt 60pt; }
-        body { margin: 0; font-family: 'DejaVu Sans', sans-serif; font-size: 8.5pt; line-height: 1.15; color: #1b2430; }
-        h1 { margin: 12pt 0 2pt; font-size: 14pt; line-height: 1.2; }
-        h2 { margin: 10pt 0 5pt; padding-bottom: 2pt; border-bottom: 1.2pt solid #0b5f5f; font-size: 10pt; color: #0b5f5f; page-break-after: avoid; }
-        h3 { margin: 7pt 0 3pt; font-size: 8.5pt; page-break-after: avoid; }
-        p { margin: 0 0 4pt; }
+        @page { margin: 34pt 45pt 56pt; }
+        body { margin: 0; font-family: 'DejaVu Sans', sans-serif; font-size: 8pt; line-height: 1.1; color: #1b2430; }
+        h1 { margin: 8pt 0 2pt; font-size: 13pt; line-height: 1.2; }
+        h2 { margin: 7pt 0 4pt; padding-bottom: 2pt; border-bottom: 1.2pt solid #0b5f5f; font-size: 10pt; color: #0b5f5f; page-break-after: avoid; }
+        h3 { margin: 5pt 0 2pt; font-size: 8pt; page-break-after: avoid; }
+        p { margin: 0 0 2.5pt; }
         ul { margin: 0; padding-left: 14pt; }
         table { width: 100%; border-collapse: collapse; }
-        .datos td, .datos th { padding: 2.5pt 4pt; border: 0.7pt solid #c9d1da; text-align: left; vertical-align: top; }
+        .datos td, .datos th { padding: 1.5pt 4pt; border: 0.7pt solid #c9d1da; text-align: left; vertical-align: top; }
         .datos th { background: #eef3f3; font-weight: bold; }
         .datos tr { page-break-inside: avoid; }
         .derecha { text-align: right !important; }

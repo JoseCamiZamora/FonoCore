@@ -12,5 +12,5 @@
     @endforeach
 </table>
 <p class="gris" style="margin-top: 3pt">Vía aérea. M: con enmascaramiento. NR: no respuesta.</p>
-<div class="junto" style="height: 236pt"><img src="{{ \App\Support\Documentos\ImagenPdf::svg($svg) }}" alt="Audiograma" style="display: block; width: 300pt; height: 231pt"></div>
+<div class="junto" style="height: 189pt"><img src="{{ \App\Support\Documentos\ImagenPdf::svg($svg) }}" alt="Audiograma" style="display: block; width: 240pt; height: 185pt"></div>
 <p><span style="color: #b91c1c">O: oído derecho</span> &nbsp; <span style="color: #1d4ed8">X: oído izquierdo</span></p>

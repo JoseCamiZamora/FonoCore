@@ -57,7 +57,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             return;
         }
 
-        Session::flash('status', 'Tu contraseña quedó creada. Ya puedes iniciar sesión.');
+        Session::flash('status', 'Su contraseña quedó creada. Ya puede iniciar sesión.');
         $this->redirectRoute('login', navigate: true);
     }
 }; ?>

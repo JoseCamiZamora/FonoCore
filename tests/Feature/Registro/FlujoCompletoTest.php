@@ -13,6 +13,7 @@ use App\Models\Catalogos\FuenteExposicion;
 use App\Models\Catalogos\Pais;
 use App\Models\Catalogos\RangoSalarial;
 use App\Models\Catalogos\Sexo;
+use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\Turno;
 use App\Models\Empresa;
 use App\Models\Orden;
@@ -67,6 +68,7 @@ function llenarOrdenDelFlujo(Testable $pantalla): Testable
 {
     return $pantalla
         ->set('form.examenes', [(string) OrdenFactory::tipoExamen('tamiz')->id, (string) OrdenFactory::tipoExamen('voz')->id])
+        ->set('form.tipo_evaluacion_id', TipoEvaluacion::where('codigo', 'periodico')->value('id'))
         ->set('form.cargo', 'Operaria de telares')
         ->set('form.turno_id', Turno::activos()->value('id'))
         ->set('form.rango_salarial_id', RangoSalarial::activos()->value('id'))

@@ -1,0 +1,188 @@
+{
+  "clave": "tamiz",
+  "version": 5,
+  "borrador": true,
+  "listas": {
+    "negativo_positivo": [{"valor": "negativo", "texto": "Negativo"}, {"valor": "positivo", "texto": "Positivo"}],
+    "si_no": [{"valor": "si", "texto": "Sí"}, {"valor": "no", "texto": "No"}],
+    "normal_anormal": [{"valor": "normal", "texto": "Normal"}, {"valor": "anormal", "texto": "Anormal"}],
+    "clasificacion_oido": [{"valor": "normal", "texto": "Audición normal"}, {"valor": "normal_zona_lenguaje_con_descensos", "texto": "Normal para zona de lenguaje, con descensos"}, {"valor": "funcional_zona_lenguaje_con_descensos", "texto": "Funcional en zona de lenguaje, con descensos"}, {"valor": "hipoacusia", "texto": "Hipoacusia no especificada"}]
+  },
+  "secciones": [
+    {
+      "clave": "exposicion",
+      "titulo": "Exposición y protección",
+      "bloques": [
+        {
+          "titulo": "Exposición en el cargo",
+          "campos": [
+            {"clave": "proteccion_auditiva", "tipo": "opcion", "etiqueta": "Protección auditiva que usa", "opciones": [{"valor": "insercion", "texto": "Inserción"}, {"valor": "espuma", "texto": "Espuma"}, {"valor": "anatomicos", "texto": "Anatómicos"}, {"valor": "copa", "texto": "Copa"}, {"valor": "combinada", "texto": "Combinada"}, {"valor": "otra", "texto": "Otra"}, {"valor": "no_usa", "texto": "No usa"}]},
+            {"clave": "proteccion_auditiva_cual", "tipo": "texto", "etiqueta": "¿Cuál protección?", "max": 120, "obligatorio": true, "si": {"campo": "proteccion_auditiva", "valor": "otra"}},
+            {"clave": "factores_riesgo", "tipo": "casillas", "etiqueta": "Factores de riesgo auditivo", "opciones": [{"valor": "ruido", "texto": "Ruido"}, {"valor": "vibracion", "texto": "Vibración"}, {"valor": "sustancias_quimicas", "texto": "Sustancias químicas"}]}
+          ]
+        },
+        {
+          "titulo": "Trabajos anteriores con riesgo auditivo",
+          "campos": [
+            {
+              "clave": "trabajos_anteriores",
+              "tipo": "filas",
+              "etiqueta": "Trabajo anterior",
+              "columnas": [
+                {"clave": "empresa", "tipo": "texto", "etiqueta": "Empresa", "max": 150, "obligatorio": true},
+                {"clave": "cargo", "tipo": "texto", "etiqueta": "Cargo", "max": 120, "obligatorio": true},
+                {"clave": "tiempo", "tipo": "texto", "etiqueta": "Tiempo", "max": 40},
+                {"clave": "expuesto", "tipo": "opcion", "etiqueta": "Expuesto", "opciones": "si_no"},
+                {"clave": "uso_proteccion", "tipo": "opcion", "etiqueta": "Usó protección", "opciones": "si_no"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "antecedentes",
+      "titulo": "Antecedentes",
+      "bloques": [
+        {
+          "titulo": "Antecedentes personales",
+          "campos": [
+            {"clave": "personal_hipertension", "tipo": "opcion", "etiqueta": "Hipertensión arterial", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "personal_diabetes", "tipo": "opcion", "etiqueta": "Diabetes", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "personal_paralisis_facial", "tipo": "opcion", "etiqueta": "Parálisis facial", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "personal_rinitis", "tipo": "opcion", "etiqueta": "Rinitis", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "personal_rubeola", "tipo": "opcion", "etiqueta": "Rubéola", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "personal_sarampion", "tipo": "opcion", "etiqueta": "Sarampión", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "personal_paperas", "tipo": "opcion", "etiqueta": "Paperas", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "personal_trauma_craneoencefalico", "tipo": "opcion", "etiqueta": "Trauma craneoencefálico", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "personal_otro", "tipo": "opcion", "etiqueta": "Otro", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "personal_otro_cual", "tipo": "texto", "etiqueta": "¿Cuál otro antecedente?", "obligatorio": true, "si": {"campo": "personal_otro", "valor": "positivo"}}
+          ]
+        },
+        {
+          "titulo": "Antecedentes otológicos",
+          "campos": [
+            {"clave": "otologico_otitis", "tipo": "opcion", "etiqueta": "Otitis repetitiva", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "otologico_hipoacusia", "tipo": "opcion", "etiqueta": "Hipoacusia", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "otologico_tinnitus", "tipo": "opcion", "etiqueta": "Tinnitus", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "otologico_cirugia", "tipo": "opcion", "etiqueta": "Cirugía de oído", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "otologico_equilibrio", "tipo": "opcion", "etiqueta": "Problemas de equilibrio", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "otologico_prurito", "tipo": "opcion", "etiqueta": "Prurito", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "otologico_ototoxicos", "tipo": "opcion", "etiqueta": "Ototóxicos", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "otologico_otalgia", "tipo": "opcion", "etiqueta": "Otalgia", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true}
+          ]
+        },
+        {
+          "titulo": "Ruido fuera del trabajo",
+          "campos": [
+            {"clave": "extralaboral_servicio_militar", "tipo": "opcion", "etiqueta": "Servicio militar", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "extralaboral_armas", "tipo": "opcion", "etiqueta": "Armas de fuego", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "extralaboral_motociclismo", "tipo": "opcion", "etiqueta": "Motociclismo", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "extralaboral_auriculares", "tipo": "opcion", "etiqueta": "Auriculares", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "extralaboral_tejo", "tipo": "opcion", "etiqueta": "Tejo", "opciones": "negativo_positivo", "estilo": "botones", "obligatorio": true},
+            {"clave": "extralaboral_observaciones", "tipo": "texto_largo", "etiqueta": "Observaciones", "max": 1000}
+          ]
+        },
+        {
+          "titulo": "Antecedentes auditivos familiares",
+          "campos": [
+            {"clave": "antecedentes_familiares", "tipo": "texto_largo", "etiqueta": "Antecedentes familiares", "max": 1000, "ayuda": "Escriba los que haya, o «Niega»."}
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "examen",
+      "titulo": "Examen, equipo y otoscopia",
+      "bloques": [
+        {
+          "titulo": "Última audiometría y reposo",
+          "campos": [
+            {"clave": "ultima_audiometria_fecha", "tipo": "fecha", "etiqueta": "Fecha de la última audiometría", "ayuda": "Déjela vacía si no recuerda."},
+            {"clave": "ultima_audiometria_resultado", "tipo": "texto", "etiqueta": "Resultado"},
+            {"clave": "reposo_horas", "tipo": "numero", "etiqueta": "Reposo auditivo, en horas", "obligatorio": true, "min": 0, "max": 168},
+            {"clave": "exposicion_horas", "tipo": "numero", "etiqueta": "Exposición a ruido por día, en horas", "min": 0, "max": 24}
+          ]
+        },
+        {
+          "titulo": "Equipo",
+          "widget": "equipo",
+          "campos": [
+            {"clave": "uso_cabina", "tipo": "opcion", "etiqueta": "¿Usó cabina?", "opciones": "si_no"}
+          ]
+        },
+        {
+          "titulo": "Otoscopia",
+          "campos": [
+            {"clave": "otoscopia_derecho", "tipo": "opcion", "etiqueta": "Oído derecho", "opciones": "normal_anormal", "obligatorio": true},
+            {"clave": "otoscopia_derecho_comentario", "tipo": "texto", "etiqueta": "Comentario del oído derecho"},
+            {"clave": "otoscopia_izquierdo", "tipo": "opcion", "etiqueta": "Oído izquierdo", "opciones": "normal_anormal", "obligatorio": true},
+            {"clave": "otoscopia_izquierdo_comentario", "tipo": "texto", "etiqueta": "Comentario del oído izquierdo"}
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "umbrales",
+      "titulo": "Umbrales y audiograma",
+      "bloques": [
+        {
+          "titulo": "Umbrales auditivos",
+          "widget": "umbrales"
+        },
+        {
+          "titulo": "Resultados",
+          "widget": "resultados_audiometria",
+          "campos": [
+            {"clave": "incluir_escalas_informe", "tipo": "opcion", "etiqueta": "Incluir SAL, ELI y Larsen en el informe", "opciones": "si_no", "impreso": false}
+          ]
+        },
+        {
+          "titulo": "Comparación con la base",
+          "widget": "comparacion_base",
+          "campos": [
+            {"clave": "nueva_base", "tipo": "opcion", "etiqueta": "Usar este examen como audiometría base", "opciones": "si_no", "sugerencia": "nueva_base", "obligatorio": true}
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "diagnostico",
+      "titulo": "Diagnóstico",
+      "bloques": [
+        {
+          "titulo": "Clasificación audiológica",
+          "campos": [
+            {"clave": "clasificacion_derecho", "tipo": "opcion", "etiqueta": "Oído derecho", "opciones": "clasificacion_oido", "sugerencia": "clasificacion_derecho", "obligatorio": true},
+            {"clave": "clasificacion_izquierdo", "tipo": "opcion", "etiqueta": "Oído izquierdo", "opciones": "clasificacion_oido", "sugerencia": "clasificacion_izquierdo", "obligatorio": true},
+            {"clave": "interpretacion", "tipo": "opcion", "etiqueta": "Interpretación", "opciones": [{"valor": "normal_bilateral", "texto": "Normal bilateral"}, {"valor": "descenso_unilateral", "texto": "Descenso unilateral"}, {"valor": "descenso_bilateral", "texto": "Descenso bilateral"}], "sugerencia": "interpretacion", "obligatorio": true, "certificado": "resultado", "resultados": {"normal_bilateral": "normal", "descenso_unilateral": "anormal", "descenso_bilateral": "anormal"}},
+            {"clave": "comparacion_base", "tipo": "opcion", "etiqueta": "Comparación con la base", "opciones": [{"valor": "sin_cambios", "texto": "Sin cambios"}, {"valor": "cuat", "texto": "CUAT: cambio temporal del umbral"}, {"valor": "cuap", "texto": "CUAP: cambio permanente del umbral"}, {"valor": "no_se_compara", "texto": "No se compara"}], "sugerencia": "comparacion_base", "obligatorio": true}
+          ]
+        },
+        {
+          "titulo": "Diagnóstico",
+          "widget": "diagnostico"
+        }
+      ]
+    },
+    {
+      "clave": "recomendaciones",
+      "titulo": "Recomendaciones",
+      "bloques": [
+        {
+          "titulo": "Restricciones",
+          "campos": [
+            {"clave": "restricciones", "tipo": "texto_largo", "etiqueta": "Restricciones para el trabajo", "max": 600, "certificado": "restricciones", "ayuda": "Sale en el certificado de la empresa. No escriba diagnósticos ni hallazgos. Si no hay restricciones, déjelo vacío."}
+          ]
+        },
+        {
+          "titulo": "Recomendaciones",
+          "widget": "recomendaciones",
+          "campos": [
+            {"clave": "otras_recomendaciones", "tipo": "texto_largo", "etiqueta": "Otras recomendaciones u observaciones", "max": 2000, "ayuda": "Queda en la historia. No sale en el certificado de la empresa."}
+          ]
+        }
+      ]
+    }
+  ]
+}

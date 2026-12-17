@@ -40,7 +40,7 @@ new class extends Component {
 <section class="w-full">
     @include('partials.settings-heading')
 
-    <x-settings.layout heading="Cambiar contraseña" subheading="Usa una contraseña larga y difícil de adivinar">
+    <x-settings.layout heading="Cambiar contraseña" subheading="Use una contraseña larga y difícil de adivinar">
         <form wire:submit="updatePassword" class="mt-6 space-y-6">
             <flux:input
                 wire:model="current_password"

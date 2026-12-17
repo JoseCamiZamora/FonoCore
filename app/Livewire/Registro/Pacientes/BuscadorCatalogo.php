@@ -34,6 +34,10 @@ class BuscadorCatalogo extends Component
     #[Locked]
     public string $etiqueta = '';
 
+    /** Solo marca el campo con asterisco: lo exige quien guarda. */
+    #[Locked]
+    public bool $obligatorio = false;
+
     #[Locked]
     public string $marcador = '';
 

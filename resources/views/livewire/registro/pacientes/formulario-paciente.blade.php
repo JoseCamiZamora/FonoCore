@@ -104,7 +104,9 @@
             </flux:callout>
         @endif
 
-        <form wire:submit="guardar" class="flex flex-col gap-8">
+        <form wire:submit="guardar" class="con-obligatorios flex flex-col gap-8">
+            <flux:text class="text-sm">Los campos con * son obligatorios.</flux:text>
+
             {{-- Identificación --}}
             <flux:fieldset>
                 <flux:legend>Identificación</flux:legend>
@@ -215,6 +217,7 @@
                         <livewire:registro.pacientes.buscador-catalogo
                             catalogo="municipios"
                             etiqueta="Ciudad (municipio)"
+                            :obligatorio="true"
                             marcador="Escriba el municipio"
                             wire:model="form.municipio_id"
                             :key="'buscador-municipio'"
@@ -223,7 +226,7 @@
                     </div>
                     <flux:input wire:model="form.direccion" label="Dirección" required maxlength="200" />
 
-                    <flux:radio.group wire:model="form.zona" label="Zona" variant="segmented">
+                    <flux:radio.group wire:model="form.zona" label="Zona *" variant="segmented">
                         @foreach ($zonas as $zona)
                             <flux:radio :value="$zona->value" :label="$zona->etiqueta()" />
                         @endforeach
@@ -267,7 +270,7 @@
                     <flux:checkbox wire:model.live="form.es_independiente" label="Independiente (no trabaja para una empresa)" />
 
                     @unless ($form->es_independiente)
-                        <livewire:registro.empresas.selector-empresa wire:model="form.empresa_id" etiqueta="Empresa donde trabaja" :key="'empresa-paciente'" />
+                        <livewire:registro.empresas.selector-empresa wire:model="form.empresa_id" etiqueta="Empresa donde trabaja" :obligatorio="true" :key="'empresa-paciente'" />
                     @endunless
                     <flux:error name="form.empresa_id" />
                 </div>
