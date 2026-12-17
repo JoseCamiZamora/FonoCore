@@ -1,0 +1,220 @@
+{
+  "clave": "voz",
+  "version": 3,
+  "borrador": true,
+  "listas": {
+    "negativo_positivo": [{"valor": "negativo", "texto": "Negativo"}, {"valor": "positivo", "texto": "Positivo"}],
+    "si_no": [{"valor": "si", "texto": "Sí"}, {"valor": "no", "texto": "No"}],
+    "estado_organo": [{"valor": "normal", "texto": "Normal"}, {"valor": "anormal", "texto": "Anormal"}, {"valor": "no_se_evalua", "texto": "No se evalúa"}],
+    "modo_respiracion": [{"valor": "nasal", "texto": "Nasal"}, {"valor": "oral", "texto": "Oral"}, {"valor": "mixto", "texto": "Mixto"}],
+    "tipo_respiracion": [{"valor": "abdominal", "texto": "Abdominal"}, {"valor": "costal_superior", "texto": "Costal superior"}, {"valor": "costal_medio_toracico", "texto": "Costal medio torácico"}, {"valor": "mixto", "texto": "Mixto"}]
+  },
+  "secciones": [
+    {
+      "clave": "exposicion",
+      "titulo": "Exposición y protección",
+      "bloques": [
+        {
+          "titulo": "Exposición en el cargo",
+          "campos": [
+            {"clave": "factores_riesgo", "tipo": "casillas", "etiqueta": "Factores de riesgo vocal", "opciones": [{"valor": "uso_excesivo_de_la_voz", "texto": "Uso excesivo de la voz"}, {"valor": "material_particulado", "texto": "Material particulado"}, {"valor": "cambios_de_temperatura", "texto": "Cambios de temperatura"}, {"valor": "sustancias_quimicas", "texto": "Sustancias químicas"}, {"valor": "ruido", "texto": "Ruido"}, {"valor": "estres", "texto": "Estrés"}, {"valor": "vibracion", "texto": "Vibración"}, {"valor": "otro", "texto": "Otro"}]},
+            {"clave": "factores_riesgo_cual", "tipo": "texto", "etiqueta": "¿Cuál otro factor?", "obligatorio": true, "max": 120, "si": {"campo": "factores_riesgo", "valor": "otro"}},
+            {"clave": "proteccion", "tipo": "casillas", "etiqueta": "Protección que usa", "opciones": [{"valor": "tapaoidos", "texto": "Tapaoídos"}, {"valor": "respiratoria", "texto": "Respiratoria"}, {"valor": "otra", "texto": "Otra"}, {"valor": "no_requiere", "texto": "No requiere"}]},
+            {"clave": "proteccion_cual", "tipo": "texto", "etiqueta": "¿Cuál otra protección?", "obligatorio": true, "max": 120, "si": {"campo": "proteccion", "valor": "otra"}},
+            {"clave": "proteccion_frecuencia", "tipo": "opcion", "etiqueta": "Frecuencia de uso de la protección", "opciones": [{"valor": "permanente", "texto": "Permanente"}, {"valor": "ocasional", "texto": "Ocasional"}, {"valor": "nunca", "texto": "Nunca"}, {"valor": "no_aplica", "texto": "No aplica"}]}
+          ]
+        },
+        {
+          "titulo": "Trabajos anteriores con riesgo vocal",
+          "campos": [
+            {
+              "clave": "trabajos_anteriores",
+              "tipo": "filas",
+              "etiqueta": "Trabajo anterior",
+              "columnas": [
+                {"clave": "empresa", "tipo": "texto", "etiqueta": "Empresa", "max": 150, "obligatorio": true},
+                {"clave": "cargo", "tipo": "texto", "etiqueta": "Cargo", "max": 120, "obligatorio": true},
+                {"clave": "anios", "tipo": "numero", "etiqueta": "Años", "min": 0, "max": 70, "paso": 1},
+                {"clave": "meses", "tipo": "numero", "etiqueta": "Meses", "min": 0, "max": 11, "paso": 1},
+                {"clave": "expuesto", "tipo": "opcion", "etiqueta": "Expuesto", "opciones": "si_no"},
+                {"clave": "factor_riesgo", "tipo": "texto", "etiqueta": "Factor de riesgo", "max": 150}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "antecedentes",
+      "titulo": "Antecedentes",
+      "bloques": [
+        {
+          "titulo": "Antecedentes personales",
+          "campos": [
+            {"clave": "personal_gripa_a_repeticion", "tipo": "opcion", "etiqueta": "Gripa a repetición", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_tos_frecuente", "tipo": "opcion", "etiqueta": "Tos con frecuencia", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_bronquitis", "tipo": "opcion", "etiqueta": "Bronquitis a repetición", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_rinitis_alergica", "tipo": "opcion", "etiqueta": "Rinitis alérgica", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_cancer", "tipo": "opcion", "etiqueta": "Cáncer", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_paralisis_facial", "tipo": "opcion", "etiqueta": "Parálisis facial", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_hipoacusia", "tipo": "opcion", "etiqueta": "Hipoacusia", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_cirugia_de_tiroides", "tipo": "opcion", "etiqueta": "Cirugía de tiroides", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_disfonia", "tipo": "opcion", "etiqueta": "Disfonía", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_afonia", "tipo": "opcion", "etiqueta": "Afonía", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_fonastenia", "tipo": "opcion", "etiqueta": "Fonastenia", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_disfemia", "tipo": "opcion", "etiqueta": "Disfemia", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_disfagia", "tipo": "opcion", "etiqueta": "Disfagia", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_amigdalitis", "tipo": "opcion", "etiqueta": "Amigdalitis", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_laringitis", "tipo": "opcion", "etiqueta": "Laringitis", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_reflujo_gastroesofagico", "tipo": "opcion", "etiqueta": "Reflujo gastroesofágico", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_amigdalectomia", "tipo": "opcion", "etiqueta": "Amigdalectomía", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_adenoidectomia", "tipo": "opcion", "etiqueta": "Adenoidectomía", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_intubaciones_recientes", "tipo": "opcion", "etiqueta": "Intubaciones recientes", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_otro", "tipo": "opcion", "etiqueta": "Otro", "opciones": "negativo_positivo", "obligatorio": true, "estilo": "botones"},
+            {"clave": "personal_otro_cual", "tipo": "texto", "etiqueta": "¿Cuál otro antecedente?", "obligatorio": true, "max": 120, "si": {"campo": "personal_otro", "valor": "positivo"}},
+            {"clave": "personal_observaciones", "tipo": "texto_largo", "etiqueta": "Observaciones", "max": 1000}
+          ]
+        },
+        {
+          "titulo": "Antecedentes vocales familiares",
+          "campos": [
+            {"clave": "antecedentes_familiares", "tipo": "texto_largo", "etiqueta": "Describa los antecedentes, si los hay", "max": 1000}
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "sintomas",
+      "titulo": "Síntomas y hábitos",
+      "bloques": [
+        {
+          "titulo": "Síntomas actuales",
+          "campos": [
+            {"clave": "sintomas", "tipo": "casillas", "etiqueta": "Marque los que presenta", "opciones": [{"valor": "dolor_de_garganta", "texto": "Dolor de garganta"}, {"valor": "sequedad", "texto": "Sequedad"}, {"valor": "sensacion_de_cuerpo_extrano", "texto": "Sensación de cuerpo extraño"}, {"valor": "ronquera", "texto": "Ronquera"}, {"valor": "carraspera", "texto": "Carraspera"}, {"valor": "voz_temblorosa", "texto": "Voz temblorosa"}, {"valor": "cansancio_al_hablar", "texto": "Cansancio al hablar"}, {"valor": "esfuerzo_al_hablar", "texto": "Esfuerzo al hablar"}, {"valor": "secreciones_constantes", "texto": "Secreciones constantes"}]},
+            {"clave": "sintomas_descripcion", "tipo": "texto_largo", "etiqueta": "Descripción", "max": 2000}
+          ]
+        },
+        {
+          "titulo": "Hábitos fuera del trabajo",
+          "campos": [
+            {"clave": "tabaco", "tipo": "opcion", "etiqueta": "Tabaco", "opciones": [{"valor": "no_fumador", "texto": "No fumador"}, {"valor": "exfumador", "texto": "Exfumador"}, {"valor": "fumador_actual", "texto": "Fumador actual"}], "obligatorio": true},
+            {"clave": "liquido_diario", "tipo": "numero", "etiqueta": "Líquido al día, en litros", "min": 0, "max": 10},
+            {"clave": "habitos", "tipo": "casillas", "etiqueta": "Otros hábitos", "opciones": [{"valor": "licor", "texto": "Licor"}, {"valor": "cafeina", "texto": "Cafeína"}, {"valor": "trasnocho", "texto": "Trasnocho"}, {"valor": "canto", "texto": "Canto"}, {"valor": "ejercicio", "texto": "Ejercicio"}, {"valor": "otro", "texto": "Otro"}]},
+            {"clave": "habitos_cual", "tipo": "texto", "etiqueta": "¿Cuál otro hábito?", "obligatorio": true, "max": 120, "si": {"campo": "habitos", "valor": "otro"}},
+            {"clave": "habitos_detalle", "tipo": "texto_largo", "etiqueta": "Tiempo y frecuencia de los hábitos", "max": 1000}
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "valoracion",
+      "titulo": "Valoración de la voz",
+      "bloques": [
+        {
+          "titulo": "Órganos fonoarticulatorios",
+          "campos": [
+            {"clave": "organo_labios", "tipo": "opcion", "etiqueta": "Labios", "opciones": "estado_organo", "obligatorio": true},
+            {"clave": "organo_lengua", "tipo": "opcion", "etiqueta": "Lengua", "opciones": "estado_organo", "obligatorio": true},
+            {"clave": "organo_dientes", "tipo": "opcion", "etiqueta": "Dientes", "opciones": "estado_organo", "obligatorio": true},
+            {"clave": "organo_paladar_duro", "tipo": "opcion", "etiqueta": "Paladar duro", "opciones": "estado_organo", "obligatorio": true},
+            {"clave": "organo_paladar_blando", "tipo": "opcion", "etiqueta": "Paladar blando", "opciones": "estado_organo", "obligatorio": true},
+            {"clave": "organo_maxilar", "tipo": "opcion", "etiqueta": "Maxilar", "opciones": "estado_organo", "obligatorio": true},
+            {"clave": "organo_musculos_de_la_cara", "tipo": "opcion", "etiqueta": "Músculos de la cara", "opciones": "estado_organo", "obligatorio": true},
+            {"clave": "organo_musculos_del_cuello", "tipo": "opcion", "etiqueta": "Músculos del cuello", "opciones": "estado_organo", "obligatorio": true},
+            {"clave": "organos_observaciones", "tipo": "texto_largo", "etiqueta": "Observaciones", "max": 1000}
+          ]
+        },
+        {
+          "titulo": "Respiración",
+          "campos": [
+            {"clave": "respiracion_modo_reposo", "tipo": "opcion", "etiqueta": "Modo en reposo", "opciones": "modo_respiracion", "obligatorio": true},
+            {"clave": "respiracion_modo_fonacion", "tipo": "opcion", "etiqueta": "Modo en fonación", "opciones": "modo_respiracion", "obligatorio": true},
+            {"clave": "respiracion_tipo_reposo", "tipo": "opcion", "etiqueta": "Tipo en reposo", "opciones": "tipo_respiracion", "obligatorio": true},
+            {"clave": "respiracion_tipo_fonacion", "tipo": "opcion", "etiqueta": "Tipo en fonación", "opciones": "tipo_respiracion", "obligatorio": true},
+            {"clave": "frecuencia_respiratoria", "tipo": "numero", "etiqueta": "Frecuencia respiratoria, por minuto", "min": 1, "max": 80, "obligatorio": true},
+            {"clave": "soplo_abierto", "tipo": "numero", "etiqueta": "Soplo abierto, en segundos", "min": 0, "max": 120, "obligatorio": true},
+            {"clave": "soplo_cerrado", "tipo": "numero", "etiqueta": "Soplo cerrado, en segundos", "min": 0, "max": 120, "obligatorio": true},
+            {"clave": "retencion", "tipo": "numero", "etiqueta": "Retención, en segundos", "min": 0, "max": 300, "obligatorio": true}
+          ]
+        },
+        {
+          "titulo": "Cualidades de la voz",
+          "campos": [
+            {"clave": "tono", "tipo": "opcion", "etiqueta": "Tono", "opciones": [{"valor": "normal", "texto": "Normal"}, {"valor": "agudo", "texto": "Agudo"}, {"valor": "grave", "texto": "Grave"}], "obligatorio": true},
+            {"clave": "timbre", "tipo": "opcion", "etiqueta": "Timbre", "opciones": [{"valor": "normal", "texto": "Normal"}, {"valor": "ronco", "texto": "Ronco"}, {"valor": "chillon", "texto": "Chillón"}, {"valor": "nasalizado", "texto": "Nasalizado"}], "obligatorio": true},
+            {"clave": "intensidad", "tipo": "opcion", "etiqueta": "Intensidad", "opciones": [{"valor": "normal", "texto": "Normal"}, {"valor": "aumentada", "texto": "Aumentada"}, {"valor": "disminuida", "texto": "Disminuida"}], "obligatorio": true},
+            {"clave": "cualidades_descripcion", "tipo": "texto_largo", "etiqueta": "Descripción", "max": 1000}
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "cuestionario",
+      "titulo": "VHI-10",
+      "bloques": [
+        {
+          "titulo": "Cuestionario VHI-10",
+          "widget": "vhi10",
+          "preguntas": [
+            {"dominio": "funcional", "texto": "La gente le oye con dificultad debido a su voz"},
+            {"dominio": "funcional", "texto": "La gente no le entiende en sitios ruidosos"},
+            {"dominio": "fisico", "texto": "La gente le pregunta: «¿Qué le pasa en la voz?»"},
+            {"dominio": "emocional", "texto": "Su voz le molesta"},
+            {"dominio": "fisico", "texto": "Siente que necesita tensionar la garganta para producir la voz"},
+            {"dominio": "fisico", "texto": "La calidad de su voz es impredecible"},
+            {"dominio": "emocional", "texto": "Su voz le hace sentir incomodidad"},
+            {"dominio": "funcional", "texto": "Los problemas con la voz alteran su vida personal y social"},
+            {"dominio": "funcional", "texto": "Se siente desplazado de las conversaciones o reuniones por su voz"},
+            {"dominio": "funcional", "texto": "El problema de voz afecta su rendimiento laboral"}
+          ]
+        },
+        {
+          "titulo": "Resultado",
+          "widget": "resultado_vhi10",
+          "campos": [
+            {"clave": "interpretacion_vhi10", "tipo": "opcion", "etiqueta": "Interpretación del VHI-10", "opciones": [{"valor": "dentro_de_lo_esperado", "texto": "Dentro de lo esperado"}, {"valor": "por_encima_del_corte", "texto": "Por encima del punto de corte"}], "obligatorio": true, "sugerencia": "interpretacion_vhi10"}
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "diagnostico",
+      "titulo": "Diagnóstico",
+      "bloques": [
+        {
+          "titulo": "Interpretación de la evaluación",
+          "campos": [
+            {"clave": "resultado_evaluacion", "certificado": "resultado", "resultados": {"normal": "normal", "anormal": "anormal", "no_concluyente": "no_concluyente"}, "tipo": "opcion", "etiqueta": "Resultado", "opciones": [{"valor": "normal", "texto": "Normal"}, {"valor": "anormal", "texto": "Anormal"}, {"valor": "no_concluyente", "texto": "No concluyente"}], "obligatorio": true, "ayuda": "Lo decide usted. El VHI-10 es solo una parte de la evaluación."}
+          ]
+        },
+        {
+          "titulo": "Diagnóstico",
+          "widget": "diagnostico"
+        }
+      ]
+    },
+    {
+      "clave": "remisiones",
+      "titulo": "Remisiones y recomendaciones",
+      "bloques": [
+        {
+          "titulo": "Remisiones",
+          "widget": "remisiones"
+        },
+        {
+          "titulo": "Restricciones",
+          "campos": [
+            {"clave": "restricciones", "tipo": "texto_largo", "etiqueta": "Restricciones para el trabajo", "max": 600, "certificado": "restricciones", "ayuda": "Sale en el certificado de la empresa. No escriba diagnósticos ni hallazgos. Si no hay restricciones, déjelo vacío."}
+          ]
+        },
+        {
+          "titulo": "Recomendaciones",
+          "widget": "recomendaciones",
+          "campos": [
+            {"clave": "otras_recomendaciones", "tipo": "texto_largo", "etiqueta": "Otras recomendaciones u observaciones", "max": 2000, "ayuda": "Queda en la historia. No sale en el certificado de la empresa."}
+          ]
+        }
+      ]
+    }
+  ]
+}

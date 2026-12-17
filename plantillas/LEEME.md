@@ -59,4 +59,6 @@ es la que revisa la profesional. `voz/v1.json` (HC-F4-01), borrador: faltan su a
 las preguntas del VHI-10 y el punto de corte.
 
 `tamiz/v4.json` y `voz/v2.json` (HC-F5-01), también borradores, agregan las restricciones y lo que lee la empresa en el
-certificado. Son las que revisa la profesional; sus cambios van en la versión siguiente (`docs/datos-profesional.md`).
+certificado. `voz/v3.json` (HC-F4-02), borrador, toma de un informe de SIMEON la redacción y el orden de las preguntas del
+VHI-10. La profesional revisa `tamiz/v4.json` y `voz/v3.json`; sus cambios van en la versión siguiente
+(`docs/datos-profesional.md`).

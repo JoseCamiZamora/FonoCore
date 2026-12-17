@@ -146,6 +146,16 @@ describe('componentes propios y sugerencias (HC-F3-03)', function () {
 describe('VHI-10 (HC-F4-01)', function () {
     $voz = fn () => json_decode((string) file_get_contents(dirname(__DIR__, 4).'/plantillas/voz/v1.json'), true);
 
+    it('la v3 de Voz lleva las preguntas en la numeración de SIMEON (HC-F4-02)', function () {
+        $v3 = Plantilla::desde(json_decode((string) file_get_contents(dirname(__DIR__, 4).'/plantillas/voz/v3.json'), true));
+
+        expect(array_map(fn ($p) => $p['dominio']->value, $v3->preguntasVhi10()))->toBe([
+            1 => 'funcional', 2 => 'funcional', 3 => 'fisico', 4 => 'emocional', 5 => 'fisico',
+            6 => 'fisico', 7 => 'emocional', 8 => 'funcional', 9 => 'funcional', 10 => 'funcional',
+        ])->and($v3->preguntasVhi10()[3]['texto'])->toBe('La gente le pregunta: «¿Qué le pasa en la voz?»')
+            ->and($v3->campos['proteccion_frecuencia']->obligatorio)->toBeFalse();
+    });
+
     it('lee las preguntas con su número y su dominio', function () use ($voz) {
         $preguntas = Plantilla::desde($voz())->preguntasVhi10();
 
@@ -185,7 +195,7 @@ describe('certificado de la empresa (HC-F5-01)', function () {
         $resultados = fn (string $archivo) => array_map(fn ($r) => $r->value, Plantilla::desde($leer($archivo))->campoDelCertificado(DatoCertificado::Resultado)->resultados);
 
         expect($resultados('tamiz/v4.json'))->toBe(['normal_bilateral' => 'normal', 'descenso_unilateral' => 'anormal', 'descenso_bilateral' => 'anormal'])
-            ->and($resultados('voz/v2.json'))->toBe(['normal' => 'normal', 'anormal' => 'anormal', 'no_concluyente' => 'no_concluyente'])
+            ->and($resultados('voz/v3.json'))->toBe(['normal' => 'normal', 'anormal' => 'anormal', 'no_concluyente' => 'no_concluyente'])
             ->and(Plantilla::desde($leer('tamiz/v4.json'))->campoDelCertificado(DatoCertificado::Restricciones)?->clave)->toBe('restricciones')
             ->and(Plantilla::desde($leer('tamiz/v3.json'))->campoDelCertificado(DatoCertificado::Resultado))->toBeNull();
     });

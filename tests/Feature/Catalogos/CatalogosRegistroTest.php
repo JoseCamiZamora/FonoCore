@@ -1,6 +1,9 @@
 <?php
 
+use App\Enums\Rol;
 use App\Enums\Zona;
+use App\Models\Catalogos\Afp;
+use App\Models\Catalogos\Arl;
 use App\Models\Catalogos\Departamento;
 use App\Models\Catalogos\Eps;
 use App\Models\Catalogos\EstadoCivil;
@@ -9,9 +12,11 @@ use App\Models\Catalogos\Municipio;
 use App\Models\Catalogos\NivelEducativo;
 use App\Models\Catalogos\TipoDocumento;
 use App\Models\Catalogos\TipoExamen;
+use App\Models\User;
 use App\Support\Catalogos\ManifiestoCatalogos;
 use Database\Seeders\CatalogosBaseSeeder;
 use Database\Seeders\CatalogosOficialesSeeder;
+use Database\Seeders\RolesYPermisosSeeder;
 use Illuminate\Support\Facades\File;
 
 /*
@@ -67,6 +72,32 @@ describe('listas internas del registro', function () {
     });
 });
 
+describe('opciones para el régimen de excepción (HC-F4-02)', function () {
+    it('existen, no se duplican y nadie las desactiva', function (string $modelo, string $codigo, string $nombre) {
+        $this->seed([RolesYPermisosSeeder::class, CatalogosBaseSeeder::class]);
+        $this->seed(CatalogosBaseSeeder::class);
+        $opcion = $modelo::where('codigo', $codigo)->sole();
+        $admin = User::factory()->create()->assignRole(Rol::SuperAdmin->value);
+
+        expect($opcion)->nombre->toBe($nombre)->es_del_sistema->toBeTrue()->activo->toBeTrue()
+            ->and($admin->can('cambiarEstado', $opcion))->toBeFalse();
+    })->with([
+        'EPS' => [Eps::class, Eps::CODIGO_MAGISTERIO, 'Magisterio'],
+        'ARL' => [Arl::class, Arl::CODIGO_REGIMEN_EXCEPCION, 'Régimen de excepción'],
+        'AFP' => [Afp::class, Afp::CODIGO_REGIMEN_EXCEPCION, 'Régimen de excepción'],
+    ]);
+
+    it('siguen activas después de importar el listado oficial con --desactivar-ausentes', function (string $catalogo, string $modelo) {
+        $this->seed(CatalogosBaseSeeder::class);
+        $modelo::create(['codigo' => 'VIEJA', 'nombre' => 'Entidad liquidada']);
+
+        importarRegistro($catalogo, csvRegistro("codigo,nombre\n99-01,Entidad de prueba\n"), ['--desactivar-ausentes' => true])->assertSuccessful();
+
+        expect($modelo::where('codigo', $modelo::CODIGO_REGIMEN_EXCEPCION)->sole()->activo)->toBeTrue()
+            ->and($modelo::where('codigo', 'VIEJA')->sole()->activo)->toBeFalse();
+    })->with([['arl', Arl::class], ['afp', Afp::class]]);
+});
+
 describe('EPS "No recuerda"', function () {
     it('existe como opción del sistema y es idempotente', function () {
         $this->seed(CatalogosBaseSeeder::class);
@@ -108,7 +139,7 @@ describe('EPS "No recuerda"', function () {
             ->assertFailed();
 
         expect(Eps::where('codigo', Eps::CODIGO_NO_RECUERDA)->sole()->nombre)->toBe('No recuerda')
-            ->and(Eps::count())->toBe(1);
+            ->and(Eps::count())->toBe(count(Eps::opcionesDelSistema()));
     });
 
     it('no hace que el seeder recargue las EPS en cada db:seed', function () {
@@ -134,7 +165,7 @@ describe('EPS "No recuerda"', function () {
         $this->seed(CatalogosOficialesSeeder::class);
 
         expect(Eps::where('codigo', 'EPS037')->sole()->importado_en->equalTo($primeraCarga))->toBeTrue()
-            ->and(Eps::activos()->count())->toBe(3);
+            ->and(Eps::activos()->count())->toBe(2 + count(Eps::opcionesDelSistema()));
     });
 });
 

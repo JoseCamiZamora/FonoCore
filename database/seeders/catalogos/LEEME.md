@@ -16,8 +16,9 @@ el SHA-256 de cada CSV contra `manifiesto.json`. **No edite los CSV a mano:** se
 | `grupos-etnicos.csv` | MinSalud, tabla de referencia GrupoEtnico de SISPRO | Grupo étnico (opcional) |
 | `departamentos.csv`, `municipios.csv` | DANE, DIVIPOLA "Códigos municipios" en datos.gov.co (CSV) | Ciudad del paciente |
 
-La EPS **"No recuerda"** no está en el listado del Ministerio: es una opción del sistema (`es_del_sistema`) que crea
-`CatalogosBaseSeeder`. La importación oficial no la cuenta, no la sobrescribe y no la desactiva.
+Las EPS **"No recuerda"** y **"Magisterio"**, y **"Régimen de excepción"** en ARL y AFP, no están en los listados del
+Ministerio: son opciones del sistema (`es_del_sistema`) que crea `CatalogosBaseSeeder`. La importación oficial no las
+cuenta, no las sobrescribe y no las desactiva.
 
 Qué tipos de documento son colombianos (no se pregunta la nacionalidad) y cuáles no se ofrecen para pacientes (NIT)
 se configura en `config/registro.php`, no en el CSV.

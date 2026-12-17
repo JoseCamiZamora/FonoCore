@@ -1,0 +1,53 @@
+{
+  "nota": "Umbrales y resultados de un informe impreso de SIMEON, sin datos que identifiquen a alguien. proponer_como_base es la sugerencia de FonoCore sin base previa, no un dato del informe.",
+  "casos": [
+    {
+      "caso": "01 Normal bilateral, sin audiometría base",
+      "edad": 33,
+      "sexo": "H",
+      "es_confirmacion": false,
+      "actual": {
+        "derecho": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 10,
+          "3000": 15,
+          "4000": 10,
+          "6000": 15,
+          "8000": 20
+        },
+        "izquierdo": {
+          "250": 10,
+          "500": 10,
+          "1000": 10,
+          "2000": 10,
+          "3000": 15,
+          "4000": 10,
+          "6000": 15,
+          "8000": 20
+        }
+      },
+      "base": null,
+      "esperado": {
+        "derecho": {
+          "pta": 11.3,
+          "sal": "A",
+          "eli": "A",
+          "larsen": "Normal",
+          "clasificacion": "normal"
+        },
+        "izquierdo": {
+          "pta": 11.3,
+          "sal": "A",
+          "eli": "A",
+          "larsen": "Normal",
+          "clasificacion": "normal"
+        },
+        "interpretacion": "normal_bilateral",
+        "comparacion": "no_se_compara",
+        "proponer_como_base": true
+      }
+    }
+  ]
+}

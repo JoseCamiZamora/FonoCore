@@ -30,7 +30,7 @@ final class ColumnasImportacion
         ['encabezado' => 'Teléfono', 'campo' => 'telefono', 'obligatoria' => false, 'lista' => null, 'ayuda' => 'Al menos 7 dígitos.'],
         ['encabezado' => 'Teléfono secundario', 'campo' => 'telefono_secundario', 'obligatoria' => false, 'lista' => null, 'ayuda' => ''],
         ['encabezado' => 'Correo', 'campo' => 'correo', 'obligatoria' => false, 'lista' => null, 'ayuda' => ''],
-        ['encabezado' => 'EPS', 'campo' => 'eps_id', 'obligatoria' => false, 'lista' => 'eps', 'ayuda' => 'Elija de la lista. Si no sabe, «No recuerda».'],
+        ['encabezado' => 'EPS', 'campo' => 'eps_id', 'obligatoria' => false, 'lista' => 'eps', 'ayuda' => 'Elija de la lista. Si no sabe, «No recuerda»; si es docente del Estado, «Magisterio».'],
         ['encabezado' => 'ARL', 'campo' => 'arl_id', 'obligatoria' => false, 'lista' => 'arl', 'ayuda' => 'Elija de la lista o déjela vacía.'],
         ['encabezado' => 'AFP', 'campo' => 'afp_id', 'obligatoria' => false, 'lista' => 'afp', 'ayuda' => 'Elija de la lista o déjela vacía.'],
     ];

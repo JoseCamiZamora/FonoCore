@@ -6,7 +6,6 @@ use App\Enums\Area;
 use App\Enums\Permiso;
 use App\Models\Catalogos\Catalogo;
 use App\Models\Catalogos\CatalogoOficial;
-use App\Models\Catalogos\Eps;
 use App\Models\User;
 
 /**
@@ -18,7 +17,7 @@ use App\Models\User;
  * - Crear y editar: solo "catalogos.gestionar" (Super admin), y solo los internos: los oficiales
  *   vienen de su fuente (catalogos:importar).
  * - Activar y desactivar: "catalogos.gestionar" + "inactivos.gestionar", en internos y oficiales,
- *   salvo las opciones del sistema (EPS "No recuerda").
+ *   salvo las opciones del sistema (por ejemplo, la EPS "No recuerda").
  * - Borrar: nunca. Un código usado en una orden o un diagnóstico se inactiva, no se elimina.
  */
 class CatalogoPolicy
@@ -46,7 +45,7 @@ class CatalogoPolicy
 
     public function cambiarEstado(User $usuario, Catalogo $catalogo): bool
     {
-        if ($catalogo instanceof Eps && $catalogo->es_del_sistema) {
+        if ($catalogo instanceof CatalogoOficial && $catalogo::opcionesDelSistema() !== [] && $catalogo->getAttribute('es_del_sistema')) {
             return false;
         }
 
