@@ -19,6 +19,12 @@ beforeEach(function () {
 
 afterEach(fn () => File::deleteDirectory($this->carpeta));
 
+/** Se pide por tipo y versión: sin un orden explícito, PostgreSQL puede devolver cualquier plantilla. */
+function tamizV1(): PlantillaExamen
+{
+    return PlantillaExamen::where('tipo_examen_id', OrdenFactory::tipoExamen('tamiz')->id)->where('version', 1)->sole();
+}
+
 it('publica las plantillas del repositorio una sola vez', function () {
     $this->seed(CatalogosBaseSeeder::class);
 
@@ -32,7 +38,7 @@ it('la plantilla guardada en la base conserva el orden de secciones, campos y op
     $this->seed(CatalogosBaseSeeder::class);
     app(PublicarPlantillas::class)();
 
-    $plantilla = PlantillaExamen::firstOrFail()->plantilla();
+    $plantilla = tamizV1()->plantilla();
 
     expect(array_keys($plantilla->secciones))->toBe(['exposicion', 'antecedentes', 'examen'])
         ->and(array_keys($plantilla->campos['fuente_informacion']->opciones))->toBe(['trabajador', 'empresa', 'desconoce']);
@@ -41,7 +47,7 @@ it('la plantilla guardada en la base conserva el orden de secciones, campos y op
 it('exige los 22 antecedentes de Tamiz', function () {
     $this->seed(CatalogosBaseSeeder::class);
     app(PublicarPlantillas::class)();
-    $pendientes = RevisionRespuestas::pendientes(PlantillaExamen::firstOrFail()->plantilla(), ['personal_otro' => 'positivo']);
+    $pendientes = RevisionRespuestas::pendientes(tamizV1()->plantilla(), ['personal_otro' => 'positivo']);
 
     // 22 antecedentes menos el respondido, más «¿Cuál otro?», que ahora aplica.
     expect($pendientes['antecedentes'])->toHaveCount(22)->toHaveKey('personal_otro_cual');
