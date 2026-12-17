@@ -11,5 +11,5 @@ del VHI-10 dé lo mismo que dice cada caso. `respuestas` va en el orden de las p
 1. Cambie `corte` en `config/clinico.php` (`vhi10`) y ponga `'simulados' => false`.
 2. Agregue `casos-reales.json` y borre `casos-simulados.json`.
 3. Actualice la última prueba de `CasosVozTest.php`.
-4. Si cambia la redacción de las preguntas, va en `plantillas/voz/v2.json`.
+4. Si cambia la redacción de las preguntas, va en la versión siguiente de `plantillas/voz`.
 5. Si un caso real no da lo mismo, se revisa la regla con la profesional; no se ajusta el caso.

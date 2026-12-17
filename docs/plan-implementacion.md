@@ -255,7 +255,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 | **Condicionales** | Acompañante y responsable: se guardan en la **orden**, porque cambian en cada atención. Obligatorios si el paciente es menor de edad (se calcula con la fecha de nacimiento) o si el Registrador marca que lo requiere (adulto mayor dependiente, por ejemplo) |
 | **Eliminados** | Hora de nacimiento, estrato, localidad y comuna |
 
-- **EPS:** lista oficial más una fila propia **"No recuerda"**, marcada como opción del sistema para que `catalogos:importar --desactivar-ausentes` no la desactive. **ARL y AFP** no llevan opciones extra: son opcionales y pueden quedar vacías.
+- **EPS:** lista oficial más dos filas propias, **"No recuerda"** y **"Magisterio"**, marcadas como opción del sistema para que `catalogos:importar --desactivar-ausentes` no las desactive. **ARL y AFP** llevan una, **"Régimen de excepción"** (decisión del 17 dic 2026); son opcionales y pueden quedar vacías.
 - **Vinculación laboral:** todo paciente tiene una empresa actual o queda marcado como **Independiente** (`CHECK` en la base: una de las dos cosas).
 - **Registro incompleto:** los pacientes que entran por la importación de Excel pueden llegar sin foto ni todos los obligatorios; quedan con `registro_completo = false` y se completan en la sede antes de abrirles una orden.
 - **Archivos:** la foto se comprime al subirla; la foto y el certificado de discapacidad van al disco privado y se sirven por ruta protegida.
@@ -335,6 +335,7 @@ Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entreg
 | `HC-F3-03` | Plantilla Tamiz v2: audiómetro con calibración, tabla de umbrales, audiograma, cálculos y sugerencias, audiometría base (CUAT/CUAP) |
 | `HC-F3-04` | Diagnóstico CIE-11 y CIE-10 con equivalencias propias, recomendaciones y datos laborales editables desde la historia (remisiones: F4) |
 | `HC-F4-01` | Plantilla Voz, VHI-10 y remisiones con motivo |
+| `HC-F4-02` | Ajustes con los informes impresos de SIMEON: preguntas del VHI-10 y un caso de audiometría |
 | `HC-F5-01` | PDF de HC y certificado |
 | `HC-F5-02` | Portal de empresa, corrección del certificado y listado exportable |
 | `HC-F5-03` | Ingreso, logo y modo claro por defecto |
@@ -366,7 +367,7 @@ Lo marcado **antes de F3** bloquea el motor de plantillas o los cálculos.
 | Soporte de Laravel | Laravel 12 deja de recibir parches de seguridad en febrero de 2027, justo en la salida a producción | **Resuelto (10 dic 2026):** migrado a Laravel 13.46.0 antes de F1; `composer audit` sin avisos | Arquitecto | Cerrado |
 | Datos del sistema externo | Doble digitación | Formulario + importación CSV; confirmar si el sistema externo exporta | Usuario | F1 |
 | Usuarios | ¿Una o varias profesionales? ¿recepción separada? | **Decidido (9 dic 2026):** Super admin, Registrador (registra y agenda), Doctora (única con acceso clínico), Empresa (certificados por cédula) | Usuario | Cerrado |
-| Campos del paciente, empresa y agenda | Exigir de más bloquea la admisión; exigir de menos deja la HC incompleta | **Decidido (10 dic 2026):** campos de §4.2; empresa con 5 campos (sin CIIU ni dígito de verificación); EPS con "No recuerda", ARL y AFP sin opciones extra; se mantienen convenio y usuaria (usuaria = convenio por defecto) y el portal muestra el certificado a la convenio; citas sin asignación automática, dentro de la disponibilidad que publica la Doctora (agendan el Registrador y la Doctora); una Doctora puede tener también el rol Super admin | Usuario | Cerrado |
+| Campos del paciente, empresa y agenda | Exigir de más bloquea la admisión; exigir de menos deja la HC incompleta | **Decidido (10 dic 2026):** campos de §4.2; empresa con 5 campos (sin CIIU ni dígito de verificación); EPS con "No recuerda" (desde el 17 dic 2026, también "Magisterio", y "Régimen de excepción" en ARL y AFP); se mantienen convenio y usuaria (usuaria = convenio por defecto) y el portal muestra el certificado a la convenio; citas sin asignación automática, dentro de la disponibilidad que publica la Doctora (agendan el Registrador y la Doctora); una Doctora puede tener también el rol Super admin | Usuario | Cerrado |
 | Pacientes importados sin foto | La foto es obligatoria, pero el Excel no la trae | **Decidido (10 dic 2026):** `registro_completo = false` hasta completar foto y obligatorios en la sede; no se abre orden a un registro incompleto. Si el paciente ya existe, la importación solo llena los campos vacíos | Usuario | Cerrado (`HC-F1-07`) |
 | Conservación de la HC | Desactivar o borrar para ahorrar espacio iría contra la conservación obligatoria | **Decidido (10 dic 2026):** las órdenes no se desactivan, salen solas de las pantallas de trabajo; fotos comprimidas. Confirmar el plazo de 15 años (Res. 839 de 2017) con el asesor | Usuario + asesor | Antes de F5.5 |
 | Calendario | Fiestas reducen horas | Holgura en F1; salida en febrero de 2027 | Usuario | — |

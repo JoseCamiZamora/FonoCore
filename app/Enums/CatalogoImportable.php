@@ -91,7 +91,7 @@ enum CatalogoImportable: string
      */
     public function tieneOpcionesDelSistema(): bool
     {
-        return $this === self::Eps;
+        return $this->modelo()::opcionesDelSistema() !== [];
     }
 
     /** @return list<string> */

@@ -97,7 +97,7 @@ it('se diligencia y se cierra con sus cálculos, su sugerencia y sus remisiones'
     config(['clinico.vhi10.corte' => 30]);
     Livewire::test(VerHistoria::class, ['examen' => $cerrado])
         ->assertSee('Puntaje total')
-        ->assertSee('Mi voz hace difícil que la gente me oiga')
+        ->assertSee('La gente le oye con dificultad debido a su voz')
         ->assertSee('El sistema sugirió: Por encima del punto de corte')
         ->assertSee('Disfonía de tres meses')
         ->assertSee('Higiene vocal');

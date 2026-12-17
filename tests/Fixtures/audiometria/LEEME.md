@@ -6,6 +6,8 @@ comprueba que los cálculos den lo mismo que dice cada caso.
 - `casos-simulados.json`: **inventados** (decisión del 15 de diciembre de 2026), para probar el motor mientras
   llegan los reales. No son referencia clínica. Se generan con `python tests/Fixtures/audiometria/generar-casos-simulados.py`,
   que calcula los resultados aparte, con las reglas simuladas de `config/clinico.php`.
+- `casos-simeon.json`: los umbrales y resultados de un informe impreso de SIMEON (HC-F4-02). Un solo caso, normal: confirma
+  las fórmulas, no los cortes, que siguen simulados. Se conserva cuando lleguen los reales.
 - `casos-reales.json` (pendiente): los 10 casos de la profesional, **sin nombres, documentos ni otro dato que
   identifique a alguien**, con los resultados que ella obtuvo. Mismo formato que los simulados.
 

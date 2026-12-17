@@ -7,6 +7,7 @@ use App\Livewire\Forms\PacienteForm;
 use App\Models\Catalogos\Afp;
 use App\Models\Catalogos\Arl;
 use App\Models\Catalogos\Catalogo;
+use App\Models\Catalogos\CatalogoOficial;
 use App\Models\Catalogos\Eps;
 use App\Models\Catalogos\EstadoCivil;
 use App\Models\Catalogos\GrupoEtnico;
@@ -191,7 +192,7 @@ class FormularioPaciente extends Component
         return $modelo::query()
             ->where(fn ($q) => $q->where('activo', true)->when($actual, fn ($q) => $q->orWhere('id', $actual)))
             ->when($porOrden, fn ($q) => $q->orderBy('orden'))
-            ->when($modelo === Eps::class, fn ($q) => $q->orderBy('es_del_sistema'))
+            ->when(is_subclass_of($modelo, CatalogoOficial::class) && $modelo::opcionesDelSistema() !== [], fn ($q) => $q->orderBy('es_del_sistema'))
             ->orderBy('nombre')
             ->get();
     }

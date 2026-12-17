@@ -85,7 +85,7 @@ return [
         // ELI: 4000 Hz menos la corrección por presbiacusia según sexo (código del catálogo de sexos) y edad (simulado).
         'frecuencia_eli' => 4000,
         'grados_eli' => [
-            ['grado' => 'A', 'hasta' => 7, 'descripcion' => 'Excelente'],
+            ['grado' => 'A', 'hasta' => 7, 'descripcion' => 'Normal excelente'],
             ['grado' => 'B', 'hasta' => 14, 'descripcion' => 'Bueno'],
             ['grado' => 'C', 'hasta' => 22, 'descripcion' => 'Normal'],
             ['grado' => 'D', 'hasta' => 29, 'descripcion' => 'Sospecha de hipoacusia por ruido'],

@@ -2,7 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Models\Catalogos\Afp;
+use App\Models\Catalogos\Arl;
 use App\Models\Catalogos\Catalogo;
+use App\Models\Catalogos\CatalogoOficial;
 use App\Models\Catalogos\Enfasis;
 use App\Models\Catalogos\Eps;
 use App\Models\Catalogos\EstadoCivil;
@@ -168,7 +171,10 @@ class CatalogosBaseSeeder extends Seeder
         $this->sembrar(Turno::class, self::TURNOS);
         $this->sembrar(RangoSalarial::class, self::RANGOS_SALARIALES);
         $this->sembrar(FuenteExposicion::class, self::FUENTES_EXPOSICION);
-        $this->sembrarEpsNoRecuerda();
+
+        foreach ([Eps::class, Arl::class, Afp::class] as $modelo) {
+            $this->sembrarOpcionesDelSistema($modelo);
+        }
 
         if (($tamiz = TipoExamen::where('codigo', 'tamiz')->first()) !== null) {
             $this->sembrar(Recomendacion::class, self::RECOMENDACIONES_TAMIZ, ['tipo_examen_id' => $tamiz->id], array_fill_keys(self::FUERA_DEL_CERTIFICADO, ['en_certificado' => false]));
@@ -195,28 +201,33 @@ class CatalogosBaseSeeder extends Seeder
     }
 
     /**
-     * Opción "No recuerda" de la EPS (decisión del 10 de diciembre de 2026): no bloquea la admisión si el
-     * paciente no sabe su afiliación. Es una opción del sistema, no del listado del Ministerio de Salud.
+     * Opciones del sistema de EPS, ARL y AFP, que no vienen en la fuente oficial: "No recuerda" (10 de diciembre de
+     * 2026), para no bloquear la admisión, y "Magisterio" y "Régimen de excepción" (17 de diciembre de 2026), para los
+     * trabajadores que no se afilian al sistema general, como los docentes.
+     *
+     * @param  class-string<CatalogoOficial>  $modelo
      */
-    private function sembrarEpsNoRecuerda(): void
+    private function sembrarOpcionesDelSistema(string $modelo): void
     {
-        $eps = Eps::firstOrNew(['codigo' => Eps::CODIGO_NO_RECUERDA]);
+        foreach ($modelo::opcionesDelSistema() as $codigo => $nombre) {
+            $opcion = $modelo::firstOrNew(['codigo' => $codigo]);
 
-        if (! $eps->exists) {
-            $eps->forceFill([
-                'nombre' => 'No recuerda',
-                'es_del_sistema' => true,
-                'fuente' => 'FonoCore (opción del sistema)',
-                'version_fuente' => 'n/a',
-            ])->save();
+            if (! $opcion->exists) {
+                $opcion->forceFill([
+                    'nombre' => $nombre,
+                    'es_del_sistema' => true,
+                    'fuente' => 'FonoCore (opción del sistema)',
+                    'version_fuente' => 'n/a',
+                ])->save();
 
-            return;
-        }
+                continue;
+            }
 
-        // La fila existe pero perdió la marca (p. ej. tras revertir y repetir la migración) y una importación
-        // pudo desactivarla: se restaura. Si ya tiene la marca, se respeta lo que haya editado el Super admin.
-        if (! $eps->es_del_sistema) {
-            $eps->forceFill(['es_del_sistema' => true, 'activo' => true])->save();
+            // La fila existe pero perdió la marca (p. ej. tras revertir y repetir la migración) y una importación
+            // pudo desactivarla: se restaura. Si ya tiene la marca, se respeta lo que haya editado el Super admin.
+            if (! $opcion->getAttribute('es_del_sistema')) {
+                $opcion->forceFill(['es_del_sistema' => true, 'activo' => true])->save();
+            }
         }
     }
 }
