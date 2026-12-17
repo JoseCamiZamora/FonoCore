@@ -318,6 +318,21 @@ describe('pantalla', function () {
         expect(UmbralAudiometria::count())->toBe(0); // Recalcular no guarda: guarda el guardado automático.
     });
 
+    it('al corregir un umbral se quita su error y quedan los demás', function () {
+        $examen = historiaAudiometria($this->paciente, $this->profesional, $this->plantilla);
+        $this->actingAs($this->doctora);
+
+        Livewire::test(FormularioExamen::class, ['examen' => $examen])
+            ->set('seccion', 'umbrales')
+            ->set('umbrales.derecho.8000.db', '17')
+            ->set('umbrales.izquierdo.500.db', '18')
+            ->call('guardar')
+            ->assertHasErrors(['umbrales.derecho.8000', 'umbrales.izquierdo.500'])
+            ->set('umbrales.derecho.8000.db', '20')
+            ->assertHasNoErrors('umbrales.derecho.8000')
+            ->assertHasErrors('umbrales.izquierdo.500');
+    });
+
     it('con base, muestra el cambio de cada frecuencia y dice "sin respuesta" donde no la hubo', function () {
         cerrarAudiometria(historiaAudiometria($this->paciente, $this->profesional, $this->plantilla), celdas([10, 10, 10, 10, 10, 10, 10, 10]));
         $examen = historiaAudiometria($this->paciente, $this->profesional, $this->plantilla);

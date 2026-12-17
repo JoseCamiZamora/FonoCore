@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-2">
-    <flux:label>{{ $etiqueta }}</flux:label>
+    <flux:label>{{ $etiqueta }}@if ($obligatorio) <span aria-hidden="true">&nbsp;*</span>@endif</flux:label>
 
     @if ($this->seleccionada)
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/40 bg-accent/5 px-4 py-2">

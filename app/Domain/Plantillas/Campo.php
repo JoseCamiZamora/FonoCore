@@ -10,7 +10,7 @@ final readonly class Campo
     /** Claves de los datos de los componentes propios (App\Support\Examenes\WidgetsHistoria). */
     private const RESERVADAS = ['equipo_id', 'umbrales', 'diagnosticos', 'recomendaciones', 'vhi10', 'remisiones', 'examen'];
 
-    private const CLAVES = ['clave', 'tipo', 'etiqueta', 'obligatorio', 'opciones', 'estilo', 'min', 'max', 'paso', 'ayuda', 'si', 'columnas', 'sugerencia', 'certificado', 'resultados'];
+    private const CLAVES = ['clave', 'tipo', 'etiqueta', 'obligatorio', 'opciones', 'estilo', 'min', 'max', 'paso', 'ayuda', 'si', 'columnas', 'sugerencia', 'certificado', 'resultados', 'impreso'];
 
     /**
      * @param  array<string, string>  $opciones  valor => texto, en el orden de la plantilla
@@ -19,6 +19,7 @@ final readonly class Campo
      * @param  Sugerencia|null  $sugerencia  Regla que propone la respuesta (solo campos de opción)
      * @param  DatoCertificado|null  $certificado  Lo que lleva al certificado de la empresa; null = no sale
      * @param  array<string, ResultadoCertificado>  $resultados  opción => resultado que ve la empresa
+     * @param  bool  $impreso  Sale en el PDF de la historia; false en los que solo dicen cómo armarlo
      */
     private function __construct(
         public string $clave,
@@ -36,6 +37,7 @@ final readonly class Campo
         public ?Sugerencia $sugerencia = null,
         public ?DatoCertificado $certificado = null,
         public array $resultados = [],
+        public bool $impreso = true,
     ) {}
 
     /**
@@ -91,6 +93,7 @@ final readonly class Campo
             sugerencia: $sugerencia,
             certificado: $certificado,
             resultados: $certificado === DatoCertificado::Resultado ? self::resultados($clave, $opciones, $datos['resultados']) : [],
+            impreso: ($datos['impreso'] ?? true) !== false,
         );
     }
 

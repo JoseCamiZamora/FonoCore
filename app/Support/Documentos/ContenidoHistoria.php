@@ -3,6 +3,7 @@
 namespace App\Support\Documentos;
 
 use App\Domain\Plantillas\Campo;
+use App\Domain\Plantillas\DatoCertificado;
 use App\Domain\Plantillas\TipoCampo;
 use App\Domain\Plantillas\Widget;
 use App\Domain\Voz\DominioVhi10;
@@ -11,16 +12,17 @@ use App\Models\SugerenciaClinica;
 
 /**
  * Las respuestas de una historia cerrada, agrupadas como se imprimen (HC-F5-01): los antecedentes en dos renglones
- * (positivos y negativos), los datos cortos en tabla, los textos largos aparte y las filas en su propia tabla.
+ * (positivos y negativos), los datos cortos en tabla, los textos largos aparte y las filas en su propia tabla. Lo que
+ * no se respondió va junto en un renglón, para que conste sin llenar la hoja de casillas vacías.
  *
  * @phpstan-type Par array{etiqueta: string, valor: string}
  * @phpstan-type Grupos array{
- *     positivos: list<string>, negativos: list<string>, cortos: list<Par>, largos: list<Par>,
+ *     positivos: list<string>, negativos: list<string>, cortos: list<Par>, largos: list<Par>, vacios: list<string>,
  *     tablas: list<array{etiqueta: string, columnas: list<string>, filas: list<list<string>>}>,
  * }
  * @phpstan-type Bloque array{
  *     titulo: string|null, widget: Widget|null, preguntas: array<int, array{texto: string, dominio: DominioVhi10}>,
- *     positivos: list<string>, negativos: list<string>, cortos: list<Par>, largos: list<Par>,
+ *     positivos: list<string>, negativos: list<string>, cortos: list<Par>, largos: list<Par>, vacios: list<string>,
  *     tablas: list<array{etiqueta: string, columnas: list<string>, filas: list<list<string>>}>,
  * }
  */
@@ -42,7 +44,7 @@ final class ContenidoHistoria
             $bloques = [];
 
             foreach ($seccion['bloques'] as $bloque) {
-                $campos = array_filter($bloque['campos'], fn (Campo $c) => $c->aplica($respuestas));
+                $campos = array_filter($bloque['campos'], fn (Campo $c) => $c->impreso && $c->aplica($respuestas));
                 $bloques[] = ['titulo' => $bloque['titulo'], 'widget' => $bloque['widget'], 'preguntas' => $bloque['preguntas']]
                     + self::agrupar($campos, $respuestas, $sugeridas);
             }
@@ -61,7 +63,7 @@ final class ContenidoHistoria
      */
     private static function agrupar(array $campos, array $respuestas, array $sugeridas): array
     {
-        $positivos = $negativos = $cortos = $largos = $tablas = [];
+        $positivos = $negativos = $cortos = $largos = $vacios = $tablas = [];
 
         foreach ($campos as $campo) {
             $valor = $respuestas[$campo->clave] ?? null;
@@ -72,6 +74,8 @@ final class ContenidoHistoria
                 $positivos[] = $campo->etiqueta;
             } elseif ($campo->enBotones && $valor === 'negativo') {
                 $negativos[] = $campo->etiqueta;
+            } elseif ($campo->texto($valor) === null && $campo->certificado !== DatoCertificado::Restricciones) {
+                $vacios[] = $campo->etiqueta;
             } else {
                 $texto = self::texto($campo, $valor, $sugeridas);
                 $par = ['etiqueta' => $campo->etiqueta, 'valor' => $texto];
@@ -79,13 +83,13 @@ final class ContenidoHistoria
             }
         }
 
-        return compact('positivos', 'negativos', 'cortos', 'largos', 'tablas');
+        return compact('positivos', 'negativos', 'cortos', 'largos', 'vacios', 'tablas');
     }
 
     /** @param  array<string, string|null>  $sugeridas */
     private static function texto(Campo $campo, mixed $valor, array $sugeridas): string
     {
-        $texto = $campo->texto($valor) ?? self::VACIO;
+        $texto = $campo->texto($valor) ?? 'Ninguna.'; // Solo las restricciones llegan vacías.
         $sugerida = $campo->sugerencia === null ? null : ($sugeridas[$campo->sugerencia->value] ?? null);
 
         // CLAUDE.md, regla 7: queda escrito si la profesional cambió lo que sugirió el sistema.

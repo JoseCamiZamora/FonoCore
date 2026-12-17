@@ -29,9 +29,9 @@
                                     </ul>
                                 </dd>
                             @else
-                                <dd @class(['min-w-0 whitespace-pre-line break-words font-medium', 'text-amber-800 dark:text-amber-300' => ($respuestas[$campo->clave] ?? null) === 'positivo'])>
-                                    {{ $texto ?? '—' }}
-                                    @php($sugerida = $campo->sugerencia ? ($sugeridas[$campo->sugerencia->value] ?? null) : null)
+                                @php($sugerida = $campo->sugerencia ? ($sugeridas[$campo->sugerencia->value] ?? null) : null)
+                                <dd @class(['min-w-0 break-words font-medium', 'text-amber-800 dark:text-amber-300' => ($respuestas[$campo->clave] ?? null) === 'positivo'])>
+                                    <span class="whitespace-pre-line">{{ $texto ?? '—' }}</span>
                                     @if ($sugerida !== null && $sugerida !== ($respuestas[$campo->clave] ?? null))
                                         <span class="block text-xs font-normal text-zinc-600 dark:text-zinc-300">El sistema sugirió: {{ $campo->texto($sugerida) }}</span>
                                     @endif

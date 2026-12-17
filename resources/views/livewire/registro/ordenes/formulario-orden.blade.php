@@ -29,7 +29,9 @@
         <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
     @enderror
 
-    <form wire:submit="guardar" class="flex flex-col gap-8 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8 dark:border-zinc-700 dark:bg-zinc-900">
+    <form wire:submit="guardar" class="con-obligatorios flex flex-col gap-8 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8 dark:border-zinc-700 dark:bg-zinc-900">
+        <flux:text class="text-sm">Los campos con * son obligatorios.</flux:text>
+
         {{-- Exámenes --}}
         <flux:fieldset>
             <flux:legend>Exámenes solicitados <span aria-hidden="true">*</span></flux:legend>
@@ -57,6 +59,7 @@
             <div class="grid gap-5 sm:grid-cols-2">
                 <flux:input wire:model.live.blur="form.fecha" type="date" label="Fecha de la orden" required :max="now()->format('Y-m-d')" />
                 <flux:select wire:model="form.tipo_evaluacion_id" label="Tipo de evaluación" required>
+                    <flux:select.option value="">Elija…</flux:select.option>
                     @foreach ($tiposEvaluacion as $tipo)
                         <flux:select.option :value="$tipo->id">{{ $tipo->nombre }}</flux:select.option>
                     @endforeach
@@ -74,7 +77,7 @@
             @else
                 <div class="flex flex-col gap-4">
                     <div class="flex flex-col gap-1">
-                        <livewire:registro.empresas.selector-empresa wire:model="form.empresa_convenio_id" etiqueta="Empresa convenio (pide y paga el examen)" :key="'empresa-convenio'" />
+                        <livewire:registro.empresas.selector-empresa wire:model="form.empresa_convenio_id" etiqueta="Empresa convenio (pide y paga el examen)" :obligatorio="true" :key="'empresa-convenio'" />
                         <flux:text class="text-sm">Propuesta desde la empresa actual del paciente. Es la que ve el certificado en el portal.</flux:text>
                         <flux:error name="form.empresa_convenio_id" />
                     </div>
@@ -83,7 +86,7 @@
 
                     @if ($form->otra_empresa_usuaria)
                         <div class="flex flex-col gap-1">
-                            <livewire:registro.empresas.selector-empresa wire:model="form.empresa_usuaria_id" etiqueta="Empresa usuaria (donde trabaja)" :key="'empresa-usuaria'" />
+                            <livewire:registro.empresas.selector-empresa wire:model="form.empresa_usuaria_id" etiqueta="Empresa usuaria (donde trabaja)" :obligatorio="true" :key="'empresa-usuaria'" />
                             <flux:text class="text-sm">Por ejemplo, cuando una temporal (convenio) envía al trabajador a otra empresa.</flux:text>
                             <flux:error name="form.empresa_usuaria_id" />
                         </div>
@@ -116,7 +119,7 @@
                     @endforeach
                 </flux:select>
                 <div class="sm:col-span-2">
-                    <flux:radio.group wire:model="form.fuente_exposicion_id" label="Fuente de la exposición a riesgo" variant="segmented" required>
+                    <flux:radio.group wire:model="form.fuente_exposicion_id" label="Fuente de la exposición a riesgo *" variant="segmented" required>
                         @foreach ($fuentesExposicion as $opcion)
                             <flux:radio :value="$opcion->id" :label="$opcion->nombre" />
                         @endforeach

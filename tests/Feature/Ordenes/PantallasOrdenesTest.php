@@ -6,6 +6,7 @@ use App\Livewire\Registro\Ordenes\OrdenesPaciente;
 use App\Livewire\Registro\Pacientes\FormularioPaciente;
 use App\Models\Catalogos\FuenteExposicion;
 use App\Models\Catalogos\RangoSalarial;
+use App\Models\Catalogos\TipoEvaluacion;
 use App\Models\Catalogos\Turno;
 use App\Models\Empresa;
 use App\Models\Orden;
@@ -36,6 +37,7 @@ function llenarOrden(Testable $prueba): Testable
 {
     return $prueba
         ->set('form.examenes', [(string) OrdenFactory::tipoExamen('tamiz')->id, (string) OrdenFactory::tipoExamen('voz')->id])
+        ->set('form.tipo_evaluacion_id', TipoEvaluacion::where('codigo', 'periodico')->value('id'))
         ->set('form.cargo', 'Operario de montacargas')
         ->set('form.turno_id', Turno::where('codigo', 'rotativo')->value('id'))
         ->set('form.rango_salarial_id', RangoSalarial::where('codigo', '1_a_2')->value('id'))
@@ -75,6 +77,7 @@ describe('formulario', function () {
             ->test(FormularioOrden::class, ['paciente' => $paciente])
             ->assertSet('form.empresa_convenio_id', $empresa->id)
             ->assertSet('form.fecha', '2026-12-11')
+            ->assertSet('form.tipo_evaluacion_id', null)
             ->assertSee('Audiometría Ocupacional Tamiz')
             ->assertSee('Énfasis: Sistema Auditivo');
 

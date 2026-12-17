@@ -29,11 +29,11 @@ class BienvenidaUsuario extends Notification
         return (new MailMessage)
             ->subject('Bienvenido a '.config('app.name'))
             ->greeting("Hola, {$usuario->name}")
-            ->line('El administrador creó tu usuario en '.config('app.name').'.')
-            ->line('Para entrar, primero crea tu contraseña con este enlace:')
+            ->line('El administrador creó su usuario en '.config('app.name').'.')
+            ->line('Para entrar, primero cree su contraseña con este enlace:')
             ->action('Crear mi contraseña', $this->url($usuario))
-            ->line("El enlace vence en {$horas} horas. Si vence, pídele al administrador que te envíe uno nuevo.")
-            ->salutation('Si no esperabas este correo, no tienes que hacer nada.');
+            ->line("El enlace vence en {$horas} horas. Si vence, pídale al administrador que le envíe uno nuevo.")
+            ->salutation('Si no esperaba este correo, no tiene que hacer nada.');
     }
 
     public function url(User $usuario): string

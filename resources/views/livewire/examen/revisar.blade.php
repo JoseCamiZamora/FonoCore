@@ -4,7 +4,7 @@
         <h2 class="text-lg font-semibold">{{ $porResponder === 1 ? 'Falta 1 dato para poder cerrar' : "Faltan {$porResponder} datos para poder cerrar" }}</h2>
         @foreach (array_filter($pendientes) as $clave => $mensajes)
             <div wire:key="faltan-{{ $clave }}" class="flex flex-col gap-1">
-                <button type="button" x-on:click="llamar('irA', '{{ $clave }}')" class="min-h-11 self-start text-start text-sm font-semibold underline">{{ $titulos[$clave] }}</button>
+                <button type="button" x-on:click="irA('{{ $clave }}')" class="min-h-11 self-start text-start text-sm font-semibold underline">{{ $titulos[$clave] }}</button>
                 <ul class="list-disc ps-5 text-sm">
                     @foreach (array_unique($mensajes) as $mensaje)
                         <li>{{ $mensaje }}</li>

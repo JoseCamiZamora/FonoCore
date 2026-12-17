@@ -1,5 +1,5 @@
 {{-- Datos cortos, dos por renglón: [['etiqueta' => ..., 'valor' => ...], ...] --}}
-<table class="datos">
+<table class="datos junto">
     @foreach (array_chunk($pares, 2) as $fila)
         <tr>
             @foreach ($fila as $par)

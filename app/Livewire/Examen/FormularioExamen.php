@@ -181,6 +181,12 @@ class FormularioExamen extends Component
             ->get();
     }
 
+    /** Al corregir un dato se quita su error, sin esperar a que se guarde. Si sigue mal, vuelve al guardar. */
+    public function updated(string $propiedad): void
+    {
+        $this->resetErrorBag($propiedad === 'equipoId' ? 'equipo_id' : (string) preg_replace('/\A(umbrales\.\w+\.\d+|remisiones\.\d+)\..+\z/', '$1', $propiedad));
+    }
+
     /** Guarda lo escrito. Lo llama el guardado automático y el botón «Guardar ahora». */
     public function guardar(): bool
     {

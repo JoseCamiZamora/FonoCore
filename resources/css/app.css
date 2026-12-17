@@ -52,8 +52,14 @@
     }
 }
 
+/* content-start: si el campo de al lado crece, la etiqueta no se separa de su campo. */
 [data-flux-field] {
-    @apply grid gap-2;
+    @apply grid content-start gap-2;
+}
+
+/* Asterisco en los campos obligatorios de los formularios que lo piden. El lector de pantalla ya dice «obligatorio». */
+.con-obligatorios [data-flux-field]:has(> * [required], > [required]) > [data-flux-label]::after {
+    content: '\00a0*' / '';
 }
 
 [data-flux-label] {

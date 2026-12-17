@@ -24,6 +24,7 @@ use App\Models\Profesional;
 use App\Models\User;
 use App\Support\Auditoria\DatoReservado;
 use App\Support\Examenes\BuscadorCie;
+use App\Support\Examenes\RecomendacionesHistoria;
 use Database\Factories\OrdenFactory;
 use Database\Seeders\RolesYPermisosSeeder;
 use Illuminate\Database\QueryException;
@@ -94,6 +95,22 @@ describe('buscador', function () {
 });
 
 describe('borrador y cierre', function () {
+    it('volver a guardar conserva las recomendaciones marcadas, y solo quita la que se desmarca', function () {
+        $examen = historiaDiagnostico($this->paciente, $this->profesional, $this->plantilla);
+        Recomendacion::create(['codigo' => 'tamiz_lavado', 'nombre' => 'Lavado de oído', 'tipo_examen_id' => $examen->tipo_examen_id, 'orden' => 30]);
+        // La última primero, para que el id de la fila no coincida con el de la recomendación.
+        $ids = Recomendacion::where('tipo_examen_id', $examen->tipo_examen_id)->orderByDesc('id')->limit(3)->pluck('id')->all();
+        $guardar = fn (array $marcadas) => RecomendacionesHistoria::guardar($examen, $marcadas);
+        $guardadas = fn () => $examen->recomendaciones()->orderByDesc('recomendacion_id')->pluck('recomendacion_id')->all();
+
+        expect($ids)->toHaveCount(3)
+            ->and($guardar($ids))->toBeTrue()
+            ->and($guardar($ids))->toBeFalse()
+            ->and($guardadas())->toBe($ids)
+            ->and($guardar([$ids[0], $ids[2]]))->toBeTrue()
+            ->and($guardadas())->toBe([$ids[0], $ids[2]]);
+    });
+
     it('guarda los diagnósticos y las recomendaciones; lo que no vale no se guarda y se dice', function () {
         $examen = historiaDiagnostico($this->paciente, $this->profesional, $this->plantilla);
 

@@ -125,12 +125,21 @@ describe('generación', function () {
             'encabezado' => EncabezadoHistoria::de($examen), 'secciones' => ContenidoHistoria::secciones($examen), 'calculos' => $examen->calculos, 'notas' => $examen->notas()->get(),
         ])->render();
 
-        foreach (array_filter($examen->plantilla->plantilla()->campos, fn ($c) => $c->aplica($examen->respuestas)) as $campo) {
+        foreach (array_filter($examen->plantilla->plantilla()->campos, fn ($c) => $c->impreso && $c->aplica($examen->respuestas)) as $campo) {
             expect($html)->toContain(e($campo->etiqueta === 'Trabajo anterior' ? 'SECRETO empresa anterior' : $campo->etiqueta));
         }
 
         expect($html)->toContain('SECRETO diagnóstico once')->toContain('SECRETO observación')->toContain('data:image/svg+xml')
-            ->toContain('52-1234')->toContain('El reposo fue ≥ 16 horas')->toContain('SIN VALIDEZ');
+            ->toContain('52-1234')->toContain('El reposo fue ≥ 16 horas')->toContain('SIN VALIDEZ')
+            ->not->toContain('Incluir SAL');
+    });
+
+    it('lo que no se respondió consta en un renglón, y sin restricciones dice «Ninguna»', function () {
+        $examen = historiaCerrada('voz', $this->profesional, ['sintomas' => [], 'liquido_diario' => null, 'restricciones' => '']);
+        $secciones = collect(ContenidoHistoria::secciones($examen))->flatMap(fn ($s) => $s['bloques']);
+
+        expect($secciones->flatMap(fn ($b) => $b['vacios'])->all())->toBe(['Síntomas que presenta', 'Líquido al día, en litros'])
+            ->and($secciones->flatMap(fn ($b) => $b['largos'])->firstWhere('etiqueta', 'Restricciones para el trabajo')['valor'])->toBe('Ninguna.');
     });
 
     it('SAL, ELI y Larsen van en la historia impresa solo si la profesional los incluye', function (string $incluir, bool $salen) {

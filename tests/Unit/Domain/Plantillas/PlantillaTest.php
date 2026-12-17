@@ -156,6 +156,14 @@ describe('VHI-10 (HC-F4-01)', function () {
             ->and($v3->campos['proteccion_frecuencia']->obligatorio)->toBeFalse();
     });
 
+    it('Tamiz v5 no repite la fuente de la exposición, que ya está en la orden', function () {
+        $campos = Plantilla::desde(json_decode((string) file_get_contents(dirname(__DIR__, 4).'/plantillas/tamiz/v5.json'), true))->campos;
+
+        expect($campos)->not->toHaveKey('fuente_informacion')
+            ->and($campos['incluir_escalas_informe']->impreso)->toBeFalse()
+            ->and($campos['nueva_base']->impreso)->toBeTrue();
+    });
+
     it('lee las preguntas con su número y su dominio', function () use ($voz) {
         $preguntas = Plantilla::desde($voz())->preguntasVhi10();
 
@@ -194,9 +202,9 @@ describe('certificado de la empresa (HC-F5-01)', function () {
     it('las últimas plantillas dicen qué resultado ve la empresa con cada opción', function () use ($leer) {
         $resultados = fn (string $archivo) => array_map(fn ($r) => $r->value, Plantilla::desde($leer($archivo))->campoDelCertificado(DatoCertificado::Resultado)->resultados);
 
-        expect($resultados('tamiz/v4.json'))->toBe(['normal_bilateral' => 'normal', 'descenso_unilateral' => 'anormal', 'descenso_bilateral' => 'anormal'])
-            ->and($resultados('voz/v3.json'))->toBe(['normal' => 'normal', 'anormal' => 'anormal', 'no_concluyente' => 'no_concluyente'])
-            ->and(Plantilla::desde($leer('tamiz/v4.json'))->campoDelCertificado(DatoCertificado::Restricciones)?->clave)->toBe('restricciones')
+        expect($resultados('tamiz/v5.json'))->toBe(['normal_bilateral' => 'normal', 'descenso_unilateral' => 'anormal', 'descenso_bilateral' => 'anormal'])
+            ->and($resultados('voz/v4.json'))->toBe(['normal' => 'normal', 'anormal' => 'anormal', 'no_concluyente' => 'no_concluyente'])
+            ->and(Plantilla::desde($leer('tamiz/v5.json'))->campoDelCertificado(DatoCertificado::Restricciones)?->clave)->toBe('restricciones')
             ->and(Plantilla::desde($leer('tamiz/v3.json'))->campoDelCertificado(DatoCertificado::Resultado))->toBeNull();
     });
 

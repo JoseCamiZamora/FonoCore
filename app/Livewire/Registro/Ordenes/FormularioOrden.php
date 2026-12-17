@@ -23,7 +23,7 @@ use Livewire\Component;
 /**
  * Nueva orden de un paciente (HC-F1-05; maqueta aprobada el 11 de diciembre de 2026).
  *
- * Se abre desde la ficha del paciente. La empresa convenio se propone desde la empresa actual del paciente;
+ * Se abre desde la ficha del paciente. El tipo de evaluación no viene elegido, para que no quede uno por descuido. La empresa convenio se propone desde la empresa actual del paciente;
  * la usuaria solo se pide si se marca que es otra. El acompañante es obligatorio si el paciente es menor
  * de edad a la fecha de la orden (calculado en el servidor) o si se marca. Al crearla se abre la firma del
  * consentimiento (HC-F1-06).
@@ -49,7 +49,6 @@ class FormularioOrden extends Component
         }
 
         $this->form->fecha = CarbonImmutable::today()->format('Y-m-d');
-        $this->form->tipo_evaluacion_id = $this->tiposEvaluacion()->first()?->id;
 
         if (! $paciente->es_independiente && $paciente->empresa?->activo) {
             $this->form->empresa_convenio_id = $paciente->empresa_id;

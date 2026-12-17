@@ -33,7 +33,7 @@ it('muestra en español las pantallas de ajustes de la cuenta', function (string
         ->assertSee($texto)
         ->assertDontSee('Manage your profile and account settings');
 })->with([
-    'perfil' => ['settings.profile', 'Actualiza tu nombre y tu correo electrónico'],
+    'perfil' => ['settings.profile', 'Actualice su nombre y su correo electrónico'],
     'contraseña' => ['settings.password', 'Cambiar contraseña'],
     'apariencia' => ['settings.appearance', 'Apariencia'],
 ]);
@@ -79,7 +79,7 @@ it('muestra en español la página de acceso denegado', function () {
 
     $this->actingAs($empresa)->get(route('admin.inicio'))
         ->assertForbidden()
-        ->assertSee('No tienes permiso para entrar a esta sección.')
+        ->assertSee('No tiene permiso para entrar a esta sección.')
         ->assertDontSee('User does not have the right permissions.');
 });
 
@@ -90,15 +90,15 @@ it('envía en español el correo para restablecer la contraseña', function () {
 
     expect($correo->subject)->toBe('Restablecer la contraseña')
         ->and($correo->actionText)->toBe('Restablecer contraseña')
-        ->and($correo->introLines[0])->toBe('Recibes este correo porque se pidió restablecer la contraseña de tu cuenta.');
+        ->and($correo->introLines[0])->toBe('Recibe este correo porque se pidió restablecer la contraseña de su cuenta.');
 });
 
 it('envía en español el correo para verificar el correo electrónico', function () {
     $correo = (new VerifyEmail)->toMail(User::factory()->unverified()->create());
 
-    expect($correo->subject)->toBe('Verifica tu correo electrónico')
+    expect($correo->subject)->toBe('Verifique su correo electrónico')
         ->and($correo->actionText)->toBe('Verificar correo electrónico')
-        ->and($correo->introLines[0])->toBe('Haz clic en el botón para verificar tu correo electrónico.');
+        ->and($correo->introLines[0])->toBe('Haga clic en el botón para verificar su correo electrónico.');
 });
 
 it('traduce todos los mensajes del framework (detecta claves nuevas al actualizar Laravel)', function (string $archivo) {

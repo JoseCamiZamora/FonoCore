@@ -24,8 +24,10 @@
                 @includeIf('pdf.widgets.'.$bloque['widget']->value)
             @endif
             @if ($bloque['positivos'] !== [] || $bloque['negativos'] !== [])
+                <div class="junto">
                 <p><strong>Positivos:</strong> {{ $bloque['positivos'] === [] ? 'ninguno' : implode(', ', $bloque['positivos']) }}.</p>
                 <p><strong>Negativos:</strong> {{ $bloque['negativos'] === [] ? 'ninguno' : implode(', ', $bloque['negativos']) }}.</p>
+                </div>
             @endif
             @if ($bloque['cortos'] !== [])
                 @include('pdf.pares', ['pares' => $bloque['cortos']])
@@ -45,6 +47,9 @@
             @foreach ($bloque['largos'] as $largo)
                 <p style="margin-top: 4pt"><strong>{{ $largo['etiqueta'] }}:</strong> <span class="texto">{{ $largo['valor'] }}</span></p>
             @endforeach
+            @if ($bloque['vacios'] !== [])
+                <p class="gris" style="margin-top: 3pt">Sin dato: {{ implode(', ', $bloque['vacios']) }}.</p>
+            @endif
         @endforeach
     @endforeach
 

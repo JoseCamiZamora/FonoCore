@@ -67,7 +67,8 @@ final class RecomendacionesHistoria
             }
         }
 
-        $actuales->except($ids)->each(function (RecomendacionExamen $fila) use (&$cambio) {
+        // No usar except(): en una colección de modelos compara el id de la fila, no el de la recomendación.
+        $actuales->whereNotIn('recomendacion_id', $ids)->each(function (RecomendacionExamen $fila) use (&$cambio) {
             $fila->delete();
             $cambio = true;
         });
