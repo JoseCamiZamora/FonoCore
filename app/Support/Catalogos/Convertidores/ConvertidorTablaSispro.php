@@ -15,6 +15,9 @@ use RuntimeException;
  *   SISPRO no publica el NIT en estas tablas.
  * - TipoIdPISIS, Pais, Sexo y GrupoEtnico: el nombre es la columna "Nombre" (en Sexo, "Descripcion" dice
  *   "Masculino/Femenino" y "Nombre" dice "Hombre/Mujer", que es el sexo biológico que pide el registro).
+ * - TipoIdPISIS trae dos veces el certificado de nacido vivo: "CN Certificado de nacido vivo" y
+ *   "NV Certificado nacido vivo". Se conserva CN y NV no se convierte (decisión del 18 dic 2026), así que
+ *   al importar queda inactivo y no vuelve a activarse con cada db:seed.
  */
 final class ConvertidorTablaSispro implements Convertidor
 {
@@ -22,6 +25,8 @@ final class ConvertidorTablaSispro implements Convertidor
         private readonly string $tabla,
         private readonly string $archivoCsv,
         private readonly string $columnaNombre,
+        /** @var array<string, string> Código repetido que no se convierte => código que se conserva en su lugar. */
+        private readonly array $repetidos = [],
     ) {}
 
     public static function cie10(): self
@@ -41,7 +46,7 @@ final class ConvertidorTablaSispro implements Convertidor
 
     public static function tiposDocumento(): self
     {
-        return new self('TipoIdPISIS', 'tipos-documento.csv', 'Nombre');
+        return new self('TipoIdPISIS', 'tipos-documento.csv', 'Nombre', ['NV' => 'CN']);
     }
 
     public static function paises(): self
@@ -89,7 +94,7 @@ final class ConvertidorTablaSispro implements Convertidor
             if ($valor('Tabla') !== $this->tabla) {
                 throw new RuntimeException('Fila '.($numero + 2)." del Excel: el archivo no es la tabla de referencia {$this->tabla} de SISPRO.");
             }
-            if (strcasecmp($valor('Habilitado'), 'SI') !== 0) {
+            if (strcasecmp($valor('Habilitado'), 'SI') !== 0 || isset($this->repetidos[$valor('Codigo')])) {
                 continue;
             }
 

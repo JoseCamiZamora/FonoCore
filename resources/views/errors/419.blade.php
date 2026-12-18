@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('codigo', '419')
+@section('titulo', 'La página venció')
+@section('mensaje', 'Pasó mucho tiempo sin actividad o la sesión se cerró. Vuelva a ingresar; si estaba llenando un formulario, revise que se haya guardado.')
+@section('destino', '/login')
+@section('boton', 'Ingresar de nuevo')

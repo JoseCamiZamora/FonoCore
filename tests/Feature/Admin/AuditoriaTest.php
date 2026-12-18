@@ -6,11 +6,13 @@ use App\Exports\AuditoriaExport;
 use App\Livewire\Admin\Auditoria;
 use App\Models\Catalogos\Recomendacion;
 use App\Models\Empresa;
+use App\Models\Examen;
 use App\Models\Paciente;
 use App\Models\RecomendacionExamen;
 use App\Models\User;
 use App\Support\Auditoria\FilasAuditoria;
 use App\Support\Auditoria\FiltroAuditoria;
+use App\Support\Auditoria\PresentacionAuditoria;
 use Database\Seeders\CatalogosBaseSeeder;
 use Database\Seeders\RolesYPermisosSeeder;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +58,8 @@ it('no muestra datos clínicos ni personales del paciente, aunque estén en la t
     $lavado = Recomendacion::where('codigo', 'tamiz_lavado_oido')->sole();
     $examen = historiaCerrada('tamiz', $this->profesional, [], ['recomendaciones' => [(string) $lavado->id]]);
     $paciente = $examen->orden->paciente;
-    $paciente->update(['telefono' => '300 555 0101', 'direccion' => 'Calle Secreta 9']);
+    // Nombre y documento fijos: uno al azar como «Eva» aparece dentro de «Evaluación» y la prueba fallaría sin razón.
+    $paciente->update(['primer_nombre' => 'Nombresecreto', 'numero_documento' => '1098765432', 'telefono' => '300 555 0101', 'direccion' => 'Calle Secreta 9']);
 
     // Un registro viejo, de antes de ocultar las recomendaciones (la tabla no se puede corregir: es de solo inserción).
     DB::table('auditoria')->insert([
@@ -110,17 +113,21 @@ it('incluye las descargas de certificados, y filtra por acción, tipo y orden', 
     expect(FiltroAuditoria::desde(['grupo' => 'pacientes'])->consulta()->get()->pluck('tipo')->unique()->all())->toEqualCanonicalizing([Paciente::class]);
 });
 
+it('los cambios del examen salen como «Examen»: agendarlo no es tocar la historia clínica', function () {
+    expect(PresentacionAuditoria::tipo(Examen::class))->toBe(['Examen', 'historias']);
+});
+
 it('la pantalla filtra, abre el detalle y valida las fechas', function () {
     historiaCerrada('tamiz', $this->profesional);
 
     $pantalla = Livewire::actingAs($this->admin)->test(Auditoria::class)
         ->assertSee('Auditoría')
-        ->assertSee('Historia clínica')
+        ->assertSeeHtml('>Examen<')
         ->assertSee('Exportar a Excel');
 
     $pantalla->set('accion', 'creo')->set('grupo', 'configuracion')->call('buscar')
         ->assertSee('Usuario')
-        ->assertDontSee('Historia clínica');
+        ->assertDontSeeHtml('>Examen<');
 
     $pantalla->set('desde', '2026-12-20')->set('hasta', '2026-12-01')->call('buscar')->assertHasErrors('hasta');
 });

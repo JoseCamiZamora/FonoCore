@@ -9,7 +9,7 @@
             @can('viewAny', \App\Models\User::class)
                 <a href="{{ route('admin.usuarios.index') }}" wire:navigate class="rounded-xl border border-zinc-200 p-5 hover:border-accent dark:border-zinc-700">
                     <flux:heading>Usuarios</flux:heading>
-                    <flux:text>Quién entra y con qué roles. Primer ingreso por enlace al correo.</flux:text>
+                    <flux:text>Quién entra, con qué roles y con qué contraseña.</flux:text>
                 </a>
             @endcan
             @can('viewAny', \App\Models\Profesional::class)

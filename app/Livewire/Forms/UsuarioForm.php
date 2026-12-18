@@ -10,7 +10,8 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Form;
 
 /**
- * Formulario de usuario (HC-F1-03): nombre, correo, roles y empresa del portal.
+ * Formulario de usuario (HC-F1-03): nombre, correo, roles, empresa del portal y contraseña
+ * (obligatoria al crear; al editar, vacía no la cambia).
  * Las reglas vienen de DatosUsuario; guardar lo hacen las Acciones.
  */
 class UsuarioForm extends Form
@@ -25,6 +26,10 @@ class UsuarioForm extends Form
     public array $roles = [];
 
     public ?int $empresa_id = null;
+
+    public string $password = '';
+
+    public string $password_confirmation = '';
 
     public function cargar(User $usuario): void
     {
@@ -65,7 +70,7 @@ class UsuarioForm extends Form
      */
     public function guardar(): User
     {
-        $datos = $this->only(['name', 'email', 'roles', 'empresa_id']);
+        $datos = $this->only(['name', 'email', 'roles', 'empresa_id', 'password', 'password_confirmation']);
 
         try {
             return $this->usuario

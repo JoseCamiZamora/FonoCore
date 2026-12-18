@@ -38,7 +38,7 @@ final class DatosUsuario
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($ignorar)],
+            'email' => ['required', 'string', 'email:rfc,filter', 'max:255', Rule::unique('users', 'email')->ignore($ignorar)],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => ['string', Rule::enum(Rol::class)],
             'empresa_id' => in_array(Rol::Empresa->value, $roles, true)

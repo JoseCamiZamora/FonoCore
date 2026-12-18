@@ -12,9 +12,10 @@ return [
     | el país (decisión del 10 de diciembre de 2026). Con cualquier otro tipo (cédula de extranjería,
     | pasaporte, permisos de permanencia, documento extranjero, salvoconducto o "sin identificación")
     | se pide la nacionalidad.
-    | CC cédula de ciudadanía, TI tarjeta de identidad, RC registro civil, CN y NV certificado de nacido vivo.
+    | CC cédula de ciudadanía, TI tarjeta de identidad, RC registro civil, CN certificado de nacido vivo
+    | (NV, el mismo certificado repetido en la tabla de SISPRO, quedó inactivo el 18 dic 2026).
     */
-    'documentos_colombianos' => ['CC', 'TI', 'RC', 'CN', 'NV'],
+    'documentos_colombianos' => ['CC', 'TI', 'RC', 'CN'],
 
     /*
     | Tipos de la tabla oficial que no identifican a una persona y no se ofrecen al registrar pacientes.

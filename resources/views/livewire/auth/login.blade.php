@@ -26,6 +26,9 @@ new #[Layout('components.layouts.auth')] class extends Component {
      */
     public function login(ResolverDestinoInicial $resolverDestino): void
     {
+        // Los correos se guardan en minúscula: el celular suele poner la primera letra en mayúscula.
+        $this->email = mb_strtolower(trim($this->email));
+
         $this->validate();
 
         $this->ensureIsNotRateLimited();

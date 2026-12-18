@@ -48,6 +48,10 @@ class FormularioPaciente extends Component
     #[Locked]
     public string $paso = 'documento';
 
+    /** Paciente con el mismo número y otro tipo de documento (posible error al elegir el tipo). */
+    #[Locked]
+    public ?int $mismoNumeroId = null;
+
     /** Pestaña de la ficha: "datos" o "ordenes" (HC-F1-05). Va en la URL para volver a ella. */
     #[Url]
     public string $seccion = 'datos';
@@ -102,6 +106,12 @@ class FormularioPaciente extends Component
             return;
         }
 
+        // Mismo número con otro tipo: suele ser la misma persona (TI que pasó a CC) o un tipo mal elegido.
+        $this->mismoNumeroId = Paciente::query()
+            ->where('numero_documento', $limpios['numero_documento'])
+            ->where('tipo_documento_id', '!=', $limpios['tipo_documento_id'])
+            ->value('id');
+
         $this->form->numero_documento = (string) $limpios['numero_documento'];
         $this->paso = 'datos';
     }
@@ -109,6 +119,7 @@ class FormularioPaciente extends Component
     public function cambiarDocumento(): void
     {
         if ($this->form->paciente === null) {
+            $this->mismoNumeroId = null;
             $this->paso = 'documento';
         }
     }
@@ -200,6 +211,12 @@ class FormularioPaciente extends Component
     public function updatedSeccion(): void
     {
         $this->seccion = in_array($this->seccion, ['datos', 'ordenes'], true) ? $this->seccion : 'datos';
+    }
+
+    #[Computed]
+    public function mismoNumero(): ?Paciente
+    {
+        return $this->mismoNumeroId ? Paciente::with('tipoDocumento')->find($this->mismoNumeroId) : null;
     }
 
     public function render(): View

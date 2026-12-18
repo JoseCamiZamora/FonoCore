@@ -306,3 +306,122 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 });
+
+/*
+| Sesión vencida durante una acción de Livewire (error 419): el aviso de Livewire sale en inglés. Se muestra en
+| español y, si la persona acepta, se recarga la página, que la lleva a ingresar de nuevo.
+*/
+document.addEventListener('livewire:init', () => {
+    let avisado = false;
+
+    window.Livewire.hook('request', ({ fail }) => {
+        fail(({ status, preventDefault }) => {
+            if (status !== 419) {
+                return;
+            }
+
+            preventDefault();
+
+            if (avisado) {
+                return;
+            }
+
+            avisado = true;
+
+            if (window.confirm('Su sesión venció.\n¿Recargar la página para volver a ingresar? Lo que no alcanzó a guardar se pierde.')) {
+                window.location.reload();
+            }
+        });
+    });
+});
+
+/*
+| Al guardar con errores, la pantalla sube al primero: en formularios largos el botón queda abajo y los
+| mensajes arriba, y la persona creía que «no pasó nada». Solo tras una acción (guardar, cerrar...), no
+| mientras escribe.
+*/
+document.addEventListener('livewire:init', () => {
+    window.Livewire.hook('commit', ({ component, commit, succeed }) => {
+        if (! commit.calls || commit.calls.length === 0) {
+            return;
+        }
+
+        succeed(() => {
+            requestAnimationFrame(() => {
+                const error = component.el.querySelector('[data-flux-error]:not(.hidden)');
+
+                if (! error) {
+                    return;
+                }
+
+                const caja = error.getBoundingClientRect();
+
+                if (caja.top < 0 || caja.bottom > window.innerHeight) {
+                    error.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        });
+    });
+});
+
+/*
+| Aviso al salir de un formulario largo con cambios sin guardar (paciente y orden). Uso: x-data="avisoSinGuardar"
+| en la raíz del componente. Cubre cerrar o recargar la pestaña y los enlaces wire:navigate. Al guardar con éxito
+| (Livewire redirige) no avisa; si el guardado falla, los cambios siguen pendientes.
+*/
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('avisoSinGuardar', () => ({
+        sucio: false,
+        guardando: false,
+
+        init() {
+            const marcar = () => {
+                this.sucio = true;
+            };
+
+            this.$el.addEventListener('input', marcar);
+            this.$el.addEventListener('change', marcar);
+            this.$el.addEventListener('submit', () => {
+                this.guardando = true;
+            });
+
+            this.alCerrar = (evento) => {
+                if (this.sucio && !this.guardando) evento.preventDefault();
+            };
+            this.alNavegar = (evento) => {
+                if (!this.sucio || this.guardando) return;
+
+                if (!window.confirm('Hay cambios sin guardar en este formulario. ¿Salir de todas formas y perderlos?')) {
+                    evento.preventDefault();
+                }
+            };
+
+            window.addEventListener('beforeunload', this.alCerrar);
+            document.addEventListener('livewire:navigate', this.alNavegar);
+
+            const id = this.$wire.$id;
+            this.quitarGancho = window.Livewire.hook('commit', ({ component, succeed, fail }) => {
+                if (component.id !== id) return;
+
+                succeed(({ snapshot, effects }) => {
+                    if (!this.guardando || effects?.redirect) return;
+
+                    // Guardó sin salir de la pantalla: si no volvieron errores, ya no hay cambios pendientes.
+                    const errores = JSON.parse(snapshot)?.memo?.errors ?? {};
+
+                    if (Object.keys(errores).length === 0) this.sucio = false;
+                    this.guardando = false;
+                });
+                fail(() => {
+                    this.guardando = false;
+                });
+            });
+        },
+
+        destroy() {
+            window.removeEventListener('beforeunload', this.alCerrar);
+            document.removeEventListener('livewire:navigate', this.alNavegar);
+            if (typeof this.quitarGancho === 'function') this.quitarGancho();
+        },
+    }));
+});

@@ -51,9 +51,6 @@
                 <flux:table.row :key="$usuario->id">
                     <flux:table.cell variant="strong">
                         {{ $usuario->name }}
-                        @if ($usuario->email_verified_at === null)
-                            <flux:badge size="sm" color="amber" class="ms-2">Sin contraseña</flux:badge>
-                        @endif
                     </flux:table.cell>
                     <flux:table.cell>{{ $usuario->email }}</flux:table.cell>
                     <flux:table.cell>
@@ -69,9 +66,6 @@
                     <flux:table.cell align="end">
                         <div class="flex justify-end gap-2">
                             @can('update', $usuario)
-                                @if ($usuario->activo && $usuario->email_verified_at === null)
-                                    <flux:button size="sm" wire:click="reenviarEnlace({{ $usuario->id }})">Reenviar enlace</flux:button>
-                                @endif
                                 <flux:button size="sm" :href="route('admin.usuarios.editar', $usuario)" wire:navigate>Editar</flux:button>
                             @endcan
                             @can('cambiarEstado', $usuario)

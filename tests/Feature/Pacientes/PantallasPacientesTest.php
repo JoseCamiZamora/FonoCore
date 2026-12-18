@@ -119,6 +119,34 @@ describe('búsqueda previa por documento', function () {
             ->assertSee('El documento 79000111 no está registrado');
     });
 
+    it('encuentra la cédula aunque la escriban con guion y espacios', function () {
+        $existente = Paciente::factory()->create(['tipo_documento_id' => $this->cedula->id, 'numero_documento' => '1099888777']);
+
+        Livewire::actingAs(usuarioDePacientes())
+            ->test(FormularioPaciente::class)
+            ->set('form.tipo_documento_id', $this->cedula->id)
+            ->set('form.numero_documento', ' 1.099-888 777 ')
+            ->call('buscarDocumento')
+            ->assertRedirect(route('pacientes.editar', $existente));
+    });
+
+    it('avisa si el mismo número ya está con otro tipo de documento, sin impedir el registro', function () {
+        $tarjeta = PacienteFactory::tipoDocumento('TI');
+        $existente = Paciente::factory()->create(['tipo_documento_id' => $tarjeta->id, 'numero_documento' => '1099888777', 'primer_nombre' => 'Mismonumero']);
+
+        Livewire::actingAs(usuarioDePacientes())
+            ->test(FormularioPaciente::class)
+            ->set('form.tipo_documento_id', $this->cedula->id)
+            ->set('form.numero_documento', '1099888777')
+            ->call('buscarDocumento')
+            ->assertSet('paso', 'datos')
+            ->assertSee('Ya hay un paciente con el número 1099888777')
+            ->assertSee('Mismonumero')
+            ->assertSee(route('pacientes.editar', $existente))
+            ->call('cambiarDocumento')
+            ->assertSet('mismoNumeroId', null);
+    });
+
     it('no permite saltarse la búsqueda cambiando el paso desde el navegador', function () {
         Livewire::actingAs(usuarioDePacientes())
             ->test(FormularioPaciente::class)

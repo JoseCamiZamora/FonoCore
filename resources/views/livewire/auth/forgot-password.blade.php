@@ -16,7 +16,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             'email' => ['required', 'string', 'email'],
         ]);
 
-        Password::sendResetLink($this->only('email'));
+        Password::sendResetLink(['email' => mb_strtolower(trim($this->email))]);
 
         session()->flash('status', 'Si la cuenta existe, te enviaremos un enlace para restablecer la contraseña.');
     }

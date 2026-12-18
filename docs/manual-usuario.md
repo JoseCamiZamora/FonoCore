@@ -8,10 +8,13 @@ la capacitación con la profesional.
 
 ## Para todos
 
-- **Ingreso:** correo y contraseña. Nadie se registra solo: el Super admin crea el usuario y FonoCore le envía un enlace
-  al correo para crear la contraseña. Si se olvida, «¿Olvidó su contraseña?» envía otro enlace.
-- **Menú de la cuenta** (abajo a la izquierda): Ajustes (nombre y contraseña), modo oscuro o claro y Cerrar sesión. La
+- **Ingreso:** correo y contraseña. Nadie se registra solo: el Super admin crea el usuario con su contraseña y se la
+  entrega. Si se olvida, el Super admin le pone una nueva (o «¿Olvidó su contraseña?» envía un enlace al correo).
+- **Menú de la cuenta** (abajo a la izquierda): Ajustes (nombre y contraseña; el correo solo lo cambia el Super admin),
+  modo oscuro o claro y Cerrar sesión. La
   aplicación abre en modo claro; cada persona elige el suyo.
+- **Si algo sale mal:** al guardar con errores la pantalla sube al primero. Si sale de un formulario con cambios sin
+  guardar, FonoCore pregunta antes. Si la sesión venció, pide volver a ingresar; lo ya guardado no se pierde.
 - Un usuario puede tener varios roles (por ejemplo, Doctora y Super admin) y ve lo de todos. El de Empresa va solo.
 - Si el Super admin desactiva un usuario, pierde la sesión en ese momento y no vuelve a entrar.
 
@@ -75,8 +78,8 @@ Es la única que ve, diligencia y cierra la historia clínica. También puede re
 
 Administra la configuración. **No ve pacientes ni contenido clínico.** Todo está en `/admin`.
 
-- **Usuarios:** «Nuevo usuario» con nombre, correo y roles; le llega el enlace para crear la contraseña («Reenviar
-  enlace» si no le llegó). Un usuario de Empresa necesita su empresa. Los usuarios no se borran: se desactivan y se
+- **Usuarios:** «Nuevo usuario» con nombre, correo, roles y contraseña, que usted le entrega a la persona. En «Editar»
+  se cambia el correo o se pone una contraseña nueva (vacía, no cambia). Un usuario de Empresa necesita su empresa. Los usuarios no se borran: se desactivan y se
   reactivan desde la pestaña Inactivos. Nadie puede desactivarse a sí mismo y siempre queda un Super admin activo.
 - **Profesionales:** registro, especialidad y firma (imagen) de quien firma las historias.
 - **Equipos:** audiómetros con su serie y fechas de calibración.

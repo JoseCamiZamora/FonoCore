@@ -26,31 +26,29 @@ class ProfileUpdateTest extends TestCase
 
         $response = Volt::test('settings.profile')
             ->set('name', 'Test User')
-            ->set('email', 'test@example.com')
             ->call('updateProfileInformation');
 
         $response->assertHasNoErrors();
 
-        $user->refresh();
-
-        $this->assertEquals('Test User', $user->name);
-        $this->assertEquals('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
+        $this->assertEquals('Test User', $user->refresh()->name);
     }
 
-    public function test_email_verification_status_is_unchanged_when_email_address_is_unchanged(): void
+    public function test_el_correo_no_se_cambia_desde_el_perfil(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => 'original@demo.local']);
 
         $this->actingAs($user);
 
-        $response = Volt::test('settings.profile')
-            ->set('name', 'Test User')
-            ->set('email', $user->email)
-            ->call('updateProfileInformation');
+        $this->get('/settings/profile')->assertOk()->assertSee('original@demo.local')->assertSee('pídaselo al administrador');
 
-        $response->assertHasNoErrors();
+        // Aunque alguien mande el campo a mano, el componente no lo tiene ni lo guarda.
+        try {
+            Volt::test('settings.profile')->set('email', 'otro@demo.local')->call('updateProfileInformation');
+        } catch (\Throwable) {
+            // Livewire rechaza una propiedad que no existe.
+        }
 
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        $this->assertEquals('original@demo.local', $user->refresh()->email);
+        $this->assertNotNull($user->email_verified_at);
     }
 }

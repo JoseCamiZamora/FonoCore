@@ -22,6 +22,9 @@
         @else
             <fieldset class="flex flex-col gap-2">
                 <legend class="mb-2 text-sm font-medium">Exámenes de esta cita</legend>
+                @if ($this->porAgendar->isEmpty())
+                    <flux:text class="text-sm">Los exámenes de esta orden ya tienen cita (quizá se agendaron en otra ventana). Vuelva a la ficha para verla.</flux:text>
+                @endif
                 @foreach ($this->porAgendar as $examen)
                     <flux:checkbox wire:key="examen-{{ $examen->id }}" wire:model.live="examenes" :value="$examen->id" :label="$examen->tipoExamen->nombre" />
                 @endforeach
@@ -91,7 +94,9 @@
     <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-6 py-4 dark:border-zinc-700 dark:bg-zinc-900">
         <div class="min-w-64 flex-1">
             <p role="status" class="text-sm font-semibold tabular-nums">
-                @if ($nombresExamenes === '')
+                @if ($nombresExamenes === '' && ! $cita && $this->porAgendar->isEmpty())
+                    No queda nada por agendar en esta orden.
+                @elseif ($nombresExamenes === '')
                     Elija al menos un examen.
                 @elseif ($elegida === null)
                     {{ $nombresExamenes }} · elija una hora

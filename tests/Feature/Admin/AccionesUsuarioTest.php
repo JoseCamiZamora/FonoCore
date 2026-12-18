@@ -3,15 +3,12 @@
 use App\Actions\Admin\Usuarios\ActualizarUsuario;
 use App\Actions\Admin\Usuarios\CambiarEstadoUsuario;
 use App\Actions\Admin\Usuarios\CrearUsuario;
-use App\Actions\Admin\Usuarios\EnviarEnlaceBienvenida;
 use App\Enums\Rol;
 use App\Models\Empresa;
 use App\Models\User;
-use App\Notifications\BienvenidaUsuario;
 use Database\Seeders\RolesYPermisosSeeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Volt\Volt;
 
@@ -27,6 +24,8 @@ function datosUsuario(array $cambios = []): array
         'email' => 'persona@demo.local',
         'roles' => [Rol::Registrador->value],
         'empresa_id' => null,
+        'password' => 'Clave-Segura-2026',
+        'password_confirmation' => 'Clave-Segura-2026',
     ], $cambios);
 }
 
@@ -47,7 +46,7 @@ function superAdminActivo(): User
 }
 
 describe('CrearUsuario', function () {
-    it('crea el usuario con sus roles, una contraseña que nadie conoce y le envía el enlace de bienvenida', function () {
+    it('crea el usuario con sus roles y la contraseña que le pone el Super admin, sin enviar correo', function () {
         $usuario = app(CrearUsuario::class)(datosUsuario([
             'name' => '  Nombre   Apellido ',
             'email' => ' Persona@Demo.LOCAL ',
@@ -58,11 +57,35 @@ describe('CrearUsuario', function () {
             ->name->toBe('Nombre Apellido')
             ->email->toBe('persona@demo.local')
             ->activo->toBeTrue()
-            ->email_verified_at->toBeNull()
+            ->email_verified_at->not->toBeNull()
             ->and($usuario->getRoleNames()->sort()->values()->all())->toBe(['profesional', 'super_admin'])
-            ->and(Hash::check('password', $usuario->password))->toBeFalse();
+            ->and(Hash::check('Clave-Segura-2026', $usuario->password))->toBeTrue()
+            ->and(json_encode($usuario->audits()->first()?->new_values))->not->toContain('Clave-Segura');
 
-        Notification::assertSentTo($usuario, BienvenidaUsuario::class);
+        Volt::test('auth.login')
+            ->set('email', 'persona@demo.local')
+            ->set('password', 'Clave-Segura-2026')
+            ->call('login')
+            ->assertHasNoErrors();
+        $this->assertAuthenticatedAs($usuario);
+
+        Notification::assertNothingSent();
+    });
+
+    it('muestra juntos los errores del correo y de la contraseña', function () {
+        User::factory()->create(['email' => 'persona@demo.local']);
+
+        expect(erroresUsuario(fn () => app(CrearUsuario::class)(datosUsuario(['email' => 'Persona@Demo.local', 'password_confirmation' => 'Otra-Clave-2026']))))
+            ->toHaveKeys(['email', 'password']);
+    });
+
+    it('exige la contraseña con la política de siempre y su confirmación', function () {
+        $crear = fn (array $cambios) => erroresUsuario(fn () => app(CrearUsuario::class)(datosUsuario($cambios)));
+
+        expect($crear(['password' => '', 'password_confirmation' => '']))->toHaveKey('password')
+            ->and($crear(['password' => 'corta', 'password_confirmation' => 'corta']))->toHaveKey('password')
+            ->and($crear(['password' => 'Clave-Segura-2026', 'password_confirmation' => 'Otra-Clave-2026']))->toHaveKey('password')
+            ->and(User::where('email', 'persona@demo.local')->exists())->toBeFalse();
     });
 
     it('exige al menos un rol válido y un correo único', function () {
@@ -82,57 +105,6 @@ describe('CrearUsuario', function () {
             ->and($crear(['roles' => ['empresa', 'registrador'], 'empresa_id' => $activa->id]))->toHaveKey('roles')
             ->and($crear(['roles' => ['registrador'], 'empresa_id' => $activa->id]))->toHaveKey('empresa_id')
             ->and($crear(['roles' => ['empresa'], 'empresa_id' => $activa->id]))->toBe([]);
-    });
-});
-
-describe('enlace de bienvenida', function () {
-    it('lleva a crear la contraseña, que luego sirve para entrar', function () {
-        $usuario = app(CrearUsuario::class)(datosUsuario());
-        $enlace = null;
-        Notification::assertSentTo($usuario, BienvenidaUsuario::class, function (BienvenidaUsuario $n) use (&$enlace) {
-            $enlace = $n->token;
-
-            return true;
-        });
-
-        $this->get(route('bienvenida', ['token' => $enlace, 'email' => $usuario->email]))->assertOk()->assertSee('Cree su contraseña');
-
-        Volt::test('auth.crear-contrasena', ['token' => $enlace])
-            ->set('email', $usuario->email)
-            ->set('password', 'Clave-Nueva-Segura-2026')
-            ->set('password_confirmation', 'Clave-Nueva-Segura-2026')
-            ->call('crearContrasena')
-            ->assertHasNoErrors()
-            ->assertRedirect(route('login'));
-
-        expect(Hash::check('Clave-Nueva-Segura-2026', $usuario->refresh()->password))->toBeTrue()
-            ->and($usuario->email_verified_at)->not->toBeNull();
-    });
-
-    it('rechaza un enlace inválido, vencido o de un usuario inactivo', function () {
-        $usuario = User::factory()->create();
-        $token = Password::broker('bienvenida')->createToken($usuario);
-        $probar = fn (string $t) => Volt::test('auth.crear-contrasena', ['token' => $t])
-            ->set('email', $usuario->email)
-            ->set('password', 'Clave-Nueva-Segura-2026')
-            ->set('password_confirmation', 'Clave-Nueva-Segura-2026')
-            ->call('crearContrasena');
-
-        $probar('token-falso')->assertHasErrors('email');
-
-        $usuario->forceFill(['activo' => false])->save();
-        $probar($token)->assertHasErrors('email');
-
-        $usuario->forceFill(['activo' => true])->save();
-        $this->travel((int) config('auth.passwords.bienvenida.expire') + 1)->minutes();
-        $probar($token)->assertHasErrors('email');
-    });
-
-    it('no se envía a un usuario inactivo', function () {
-        $inactivo = User::factory()->inactivo()->create();
-
-        expect(app(EnviarEnlaceBienvenida::class)($inactivo))->toBeFalse();
-        Notification::assertNothingSentTo($inactivo);
     });
 });
 
@@ -158,6 +130,20 @@ describe('ActualizarUsuario', function () {
 
         superAdminActivo();
         expect(erroresUsuario(fn () => app(ActualizarUsuario::class)($admin, datosUsuario(['email' => $admin->email]))))->toBe([]);
+    });
+
+    it('cambia la contraseña solo si el Super admin escribe una nueva', function () {
+        $usuario = User::factory()->create()->assignRole(Rol::Registrador->value);
+        $anterior = $usuario->password;
+
+        app(ActualizarUsuario::class)($usuario, datosUsuario(['email' => $usuario->email, 'password' => '', 'password_confirmation' => '']));
+        expect($usuario->refresh()->password)->toBe($anterior);
+
+        expect(erroresUsuario(fn () => app(ActualizarUsuario::class)($usuario, datosUsuario(['email' => $usuario->email, 'password' => 'corta', 'password_confirmation' => 'corta']))))
+            ->toHaveKey('password');
+
+        app(ActualizarUsuario::class)($usuario, datosUsuario(['email' => $usuario->email, 'password' => 'Clave-Nueva-2026!', 'password_confirmation' => 'Clave-Nueva-2026!']));
+        expect(Hash::check('Clave-Nueva-2026!', $usuario->refresh()->password))->toBeTrue();
     });
 
     it('deja en la auditoría la edición y el cambio de roles', function () {
