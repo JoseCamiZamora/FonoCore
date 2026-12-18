@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EstadoExamen;
 use App\Models\Catalogos\Recomendacion;
+use App\Support\Auditoria\DatoReservado;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -27,6 +28,16 @@ class RecomendacionExamen extends Model implements Auditable
     protected $table = 'examen_recomendaciones';
 
     protected $fillable = ['recomendacion_id'];
+
+    /**
+     * Qué se recomendó es parte de la historia: la auditoría guarda que cambió, no cuál (HC-F5-06).
+     *
+     * @var array<string, class-string>
+     */
+    protected $attributeModifiers = [
+        'recomendacion_id' => DatoReservado::class,
+        'nombre' => DatoReservado::class,
+    ];
 
     protected static function booted(): void
     {

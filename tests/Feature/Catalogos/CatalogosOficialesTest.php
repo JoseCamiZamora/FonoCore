@@ -75,7 +75,7 @@ describe('catalogos:convertir', function () {
             'sha256' => hash_file('sha256', $salida.'/cie11.csv'),
             'fuente' => 'OMS - prueba',
             'version_fuente' => '2026-01',
-        ])->and($entrada['origen']['sha256'])->toBe(hash_file('sha256', zipCie11DePrueba()));
+        ])->and($entrada['origen']['sha256'])->toBe(hash_file('sha256', DIRECTORIO_OFICIALES_PRUEBAS.'/SimpleTabulation-ICD-11-MMS-es.zip'));
     });
 
     it('exige fuente y versión, y una fuente conocida', function () {

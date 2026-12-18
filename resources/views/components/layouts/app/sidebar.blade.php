@@ -64,6 +64,10 @@
                         @can('viewAny', \App\Models\EquivalenciaCie::class)
                             <flux:navlist.item icon="arrows-right-left" :href="route('admin.equivalencias-cie.index')" :current="request()->routeIs('admin.equivalencias-cie.*')" wire:navigate>Equivalencias CIE</flux:navlist.item>
                         @endcan
+
+                        @can('viewAny', \OwenIt\Auditing\Models\Audit::class)
+                            <flux:navlist.item icon="eye" :href="route('admin.auditoria.index')" :current="request()->routeIs('admin.auditoria.*')" wire:navigate>Auditoría</flux:navlist.item>
+                        @endcan
                     </flux:navlist.group>
                 @endif
 
