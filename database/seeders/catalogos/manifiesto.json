@@ -108,8 +108,8 @@
         {
             "catalogo": "tipos-documento",
             "archivo": "tipos-documento.csv",
-            "registros": 17,
-            "sha256": "d3b2c25f97b88cb2e56a7707c0760edbe0ef3057dcfa5abad3fbbf264f739bb4",
+            "registros": 16,
+            "sha256": "6f80854c14ecde5f8a5e1d7375c4bda9ae53475066a71d7694f596c33fc1f1c8",
             "fuente": "MinSalud - SISPRO, tabla de referencia TipoIdPISIS",
             "version_fuente": "2026-07-26",
             "url": "https://web.sispro.gov.co/WebPublico/Consultas/ConsultarDetalleReferenciaBasica.aspx?Code=TipoIdPISIS",
@@ -118,7 +118,7 @@
                 "archivo": "TablaReferencia_TipoIdPISIS__1.xlsx",
                 "sha256": "a546e0bf63466de3df250c4a9d2eb473629fc6ac12426a6b50b5e823bf6d452d"
             },
-            "convertido_en": "2026-12-10"
+            "convertido_en": "2026-12-18"
         },
         {
             "catalogo": "paises",

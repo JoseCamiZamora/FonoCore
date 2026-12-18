@@ -34,7 +34,7 @@ class CrearSuperAdmin extends Command
 
         $validador = Validator::make($datos, [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'string', 'email:rfc,filter', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ], attributes: [
             'name' => 'nombre',

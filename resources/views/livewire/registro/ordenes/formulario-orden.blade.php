@@ -1,4 +1,4 @@
-<div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-6" x-data="avisoSinGuardar">
     <flux:link :href="route('pacientes.editar', ['paciente' => $paciente, 'seccion' => 'ordenes'])" wire:navigate>← Volver a la ficha del paciente</flux:link>
 
     <flux:heading size="xl" level="1">Nueva orden</flux:heading>

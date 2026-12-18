@@ -33,7 +33,7 @@ it('muestra en español las pantallas de ajustes de la cuenta', function (string
         ->assertSee($texto)
         ->assertDontSee('Manage your profile and account settings');
 })->with([
-    'perfil' => ['settings.profile', 'Actualice su nombre y su correo electrónico'],
+    'perfil' => ['settings.profile', 'Actualice su nombre'],
     'contraseña' => ['settings.password', 'Cambiar contraseña'],
     'apariencia' => ['settings.appearance', 'Apariencia'],
 ]);

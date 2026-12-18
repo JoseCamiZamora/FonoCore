@@ -10,7 +10,7 @@ use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 /**
- * Crear o editar un usuario (HC-F1-03). Al crearlo se le envía el enlace para crear su contraseña.
+ * Crear o editar un usuario (HC-F1-03). El Super admin le pone la contraseña; no se envía correo.
  */
 class FormularioUsuario extends Component
 {
@@ -48,10 +48,16 @@ class FormularioUsuario extends Component
         $this->resetErrorBag();
 
         $nuevo = $this->form->usuario === null;
-        $usuario = $this->form->guardar();
+
+        try {
+            $usuario = $this->form->guardar();
+        } finally {
+            // La contraseña no se devuelve al navegador, ni siquiera si la validación falla.
+            $this->form->reset('password', 'password_confirmation');
+        }
 
         session()->flash('estado', $nuevo
-            ? "Usuario creado. Enviamos a {$usuario->email} el enlace para crear su contraseña."
+            ? "Usuario creado. Entregue a {$usuario->name} su correo y su contraseña; puede cambiarla en Ajustes."
             : "Usuario «{$usuario->name}» guardado.");
 
         $this->redirectRoute('admin.usuarios.index', navigate: true);

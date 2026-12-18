@@ -127,6 +127,15 @@ describe('registrar', function () {
         expect(erroresAlRegistrar(['numero_documento' => '10A3']))->toHaveKey('numero_documento');
     });
 
+    it('guarda la cédula sin el formato: puntos, espacios y guiones', function () {
+        expect(registrarPaciente(['numero_documento' => '1.099-888 777'])->numero_documento)->toBe('1099888777');
+    });
+
+    it('rechaza un correo sin el dominio completo', function () {
+        expect(erroresAlRegistrar(['correo' => 'ana@gmail']))->toHaveKey('correo')
+            ->and(erroresAlRegistrar(['correo' => 'ana@gmail.com']))->not->toHaveKey('correo');
+    });
+
     it('rechaza el NIT como documento de un paciente', function () {
         expect(erroresAlRegistrar(['tipo_documento_id' => PacienteFactory::tipoDocumento('NI')->id]))->toHaveKey('tipo_documento_id');
     });

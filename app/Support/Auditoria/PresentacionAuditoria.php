@@ -72,7 +72,7 @@ final class PresentacionAuditoria
     public static function tipo(string $clase): array
     {
         return match (true) {
-            $clase === Examen::class => ['Historia clínica', 'historias'],
+            $clase === Examen::class => ['Examen', 'historias'],
             $clase === Diagnostico::class => ['Diagnóstico', 'historias'],
             $clase === UmbralAudiometria::class => ['Umbral de audiometría', 'historias'],
             $clase === RecomendacionExamen::class => ['Recomendación de la historia', 'historias'],

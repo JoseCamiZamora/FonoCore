@@ -21,7 +21,6 @@ test('las pantallas de acceso llevan el logo y el estilo de FonoCore', function 
     'ingreso' => ['login', [], 'Inicie sesión'],
     'recuperar' => ['password.request', [], 'Recuperar contraseña'],
     'restablecer' => ['password.reset', ['token' => 'x'], 'Restablecer contraseña'],
-    'primer ingreso' => ['bienvenida', ['token' => 'x'], 'Cree su contraseña'],
 ]);
 
 test('abre en modo claro y solo queda oscuro si la persona lo elige', function () {

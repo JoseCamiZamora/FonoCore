@@ -6,6 +6,7 @@ use App\Enums\Permiso;
 use App\Models\User;
 use App\Support\Usuarios\DatosUsuario;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -15,20 +16,30 @@ use Illuminate\Validation\ValidationException;
 abstract class GuardarUsuario
 {
     /**
+     * Valida datos y contraseña juntos, para mostrar todos los errores de una vez. La contraseña sigue la
+     * política de siempre (Password::defaults()): al crear es obligatoria; al editar, vacía no cambia (null).
+     *
      * @param  array<string, mixed>  $datos
-     * @return array{name: string, email: string, roles: list<string>, empresa_id: int|null}
+     * @return array{name: string, email: string, roles: list<string>, empresa_id: int|null, password: string|null}
      *
      * @throws ValidationException
      */
-    protected function validar(array $datos, ?User $usuario = null): array
+    protected function validar(array $datos, ?User $usuario, bool $contrasenaObligatoria): array
     {
         $limpios = DatosUsuario::normalizar($datos);
+        $contrasena = (string) ($datos['password'] ?? '');
+        $cambiaContrasena = $contrasenaObligatoria || $contrasena !== '';
+
+        $reglas = DatosUsuario::reglas($limpios['roles'], $usuario);
+        if ($cambiaContrasena) {
+            $reglas['password'] = ['required', 'string', 'confirmed', Password::defaults()];
+        }
 
         $validador = Validator::make(
-            $limpios,
-            DatosUsuario::reglas($limpios['roles'], $usuario),
+            $limpios + ['password' => $contrasena, 'password_confirmation' => (string) ($datos['password_confirmation'] ?? '')],
+            $reglas,
             DatosUsuario::mensajes(),
-            DatosUsuario::atributos(),
+            DatosUsuario::atributos() + ['password' => 'contraseña'],
         );
 
         $validador->after(function ($validador) use ($limpios) {
@@ -39,7 +50,7 @@ abstract class GuardarUsuario
 
         $validador->validate();
 
-        return $limpios;
+        return $limpios + ['password' => $cambiaContrasena ? $contrasena : null];
     }
 
     /**

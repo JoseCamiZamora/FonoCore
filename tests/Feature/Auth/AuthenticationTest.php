@@ -37,6 +37,20 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_entra_aunque_escriba_el_correo_con_mayusculas_o_espacios(): void
+    {
+        $this->seed(RolesYPermisosSeeder::class);
+        $user = User::factory()->create(['email' => 'persona@demo.local'])->assignRole(Rol::Registrador->value);
+
+        LivewireVolt::test('auth.login')
+            ->set('email', ' Persona@Demo.LOCAL ')
+            ->set('password', 'password')
+            ->call('login')
+            ->assertHasNoErrors();
+
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();

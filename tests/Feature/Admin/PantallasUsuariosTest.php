@@ -5,8 +5,8 @@ use App\Livewire\Admin\Usuarios\FormularioUsuario;
 use App\Livewire\Admin\Usuarios\ListadoUsuarios;
 use App\Models\Empresa;
 use App\Models\User;
-use App\Notifications\BienvenidaUsuario;
 use Database\Seeders\RolesYPermisosSeeder;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
@@ -72,34 +72,51 @@ it('desactiva, reactiva y no ofrece desactivarse a sí mismo', function () {
         ->and($admin->refresh()->activo)->toBeTrue();
 });
 
-it('reenvía el enlace de bienvenida a quien no ha creado su contraseña', function () {
-    $admin = adminDeUsuarios();
-    $nuevo = User::factory()->unverified()->create();
-
-    Livewire::actingAs($admin)
-        ->test(ListadoUsuarios::class)
-        ->assertSee('Sin contraseña')
-        ->call('reenviarEnlace', $nuevo->id)
-        ->assertSee('enlace nuevo');
-
-    Notification::assertSentTo($nuevo, BienvenidaUsuario::class);
-});
-
-it('crea un usuario con varios roles y le envía el enlace', function () {
+it('crea un usuario con varios roles y la contraseña que escribe el Super admin, sin enviar correo', function () {
     Livewire::actingAs(adminDeUsuarios())
         ->test(FormularioUsuario::class)
+        ->assertDontSee('enlace')
         ->set('form.name', 'Doctora Nueva')
         ->set('form.email', 'doctora.nueva@demo.local')
         ->set('form.roles', ['profesional', 'super_admin'])
         ->assertSee('complete sus datos profesionales')
+        ->call('guardar')
+        ->assertHasErrors('form.password')
+        ->assertSet('form.password', '')
+        ->set('form.password', 'Clave-Segura-2026')
+        ->set('form.password_confirmation', 'Clave-Segura-2026')
         ->call('guardar')
         ->assertHasNoErrors()
         ->assertRedirect(route('admin.usuarios.index'));
 
     $usuario = User::where('email', 'doctora.nueva@demo.local')->sole();
 
-    expect($usuario->getRoleNames()->sort()->values()->all())->toBe(['profesional', 'super_admin']);
-    Notification::assertSentTo($usuario, BienvenidaUsuario::class);
+    expect($usuario->getRoleNames()->sort()->values()->all())->toBe(['profesional', 'super_admin'])
+        ->and(Hash::check('Clave-Segura-2026', $usuario->password))->toBeTrue();
+    Notification::assertNothingSent();
+});
+
+it('al editar deja la contraseña igual si va vacía y la cambia si se escribe', function () {
+    $admin = adminDeUsuarios();
+    $otro = User::factory()->create()->assignRole(Rol::Registrador->value);
+    $anterior = $otro->password;
+
+    Livewire::actingAs($admin)
+        ->test(FormularioUsuario::class, ['usuario' => $otro])
+        ->assertSee('Déjela vacía para no cambiarla')
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    expect($otro->refresh()->password)->toBe($anterior);
+
+    Livewire::actingAs($admin)
+        ->test(FormularioUsuario::class, ['usuario' => $otro])
+        ->set('form.password', 'Clave-Nueva-2026!')
+        ->set('form.password_confirmation', 'Clave-Nueva-2026!')
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    expect(Hash::check('Clave-Nueva-2026!', $otro->refresh()->password))->toBeTrue();
 });
 
 it('al marcar Empresa quita los demás roles y pide la empresa', function () {
@@ -109,11 +126,16 @@ it('al marcar Empresa quita los demás roles y pide la empresa', function () {
         ->test(FormularioUsuario::class)
         ->set('form.name', 'Talento Humano')
         ->set('form.email', 'rrhh@empresa.demo')
+        ->set('form.password', 'Clave-Segura-2026')
+        ->set('form.password_confirmation', 'Clave-Segura-2026')
         ->set('form.roles', ['registrador', 'empresa'])
         ->assertSet('form.roles', ['empresa'])
         ->call('guardar')
         ->assertHasErrors('form.empresa_id')
+        ->assertSet('form.password', '')
         ->set('form.empresa_id', $empresa->id)
+        ->set('form.password', 'Clave-Segura-2026')
+        ->set('form.password_confirmation', 'Clave-Segura-2026')
         ->call('guardar')
         ->assertHasNoErrors();
 

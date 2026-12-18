@@ -4,17 +4,14 @@ namespace App\Actions\Admin\Usuarios;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Crea un usuario con sus roles y le envía el enlace de bienvenida para que cree su contraseña
- * (decisión del 11 dic 2026). Mientras no la cree, su contraseña es aleatoria y nadie la conoce.
+ * Crea un usuario con sus roles y la contraseña que le pone el Super admin (decisión del 18 dic 2026:
+ * no se envía correo de bienvenida). La persona puede cambiarla luego en Ajustes → Contraseña.
  */
 class CrearUsuario extends GuardarUsuario
 {
-    public function __construct(private EnviarEnlaceBienvenida $enviarEnlace) {}
-
     /**
      * @param  array<string, mixed>  $datos
      *
@@ -22,23 +19,20 @@ class CrearUsuario extends GuardarUsuario
      */
     public function __invoke(array $datos): User
     {
-        $limpios = $this->validar($datos);
+        $limpios = $this->validar($datos, null, contrasenaObligatoria: true);
 
-        $usuario = DB::transaction(function () use ($limpios) {
+        return DB::transaction(function () use ($limpios) {
             $usuario = new User([
                 'name' => $limpios['name'],
                 'email' => $limpios['email'],
-                'password' => Str::password(64),
+                'password' => $limpios['password'],
             ]);
             $usuario->empresa_id = $limpios['empresa_id'];
+            $usuario->email_verified_at = now();
             $usuario->save();
             $usuario->syncRoles($limpios['roles']);
 
             return $usuario;
         });
-
-        ($this->enviarEnlace)($usuario);
-
-        return $usuario;
     }
 }

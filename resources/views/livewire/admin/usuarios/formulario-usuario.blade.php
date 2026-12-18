@@ -46,9 +46,17 @@
             </flux:callout>
         @endif
 
-        @unless ($editando)
-            <flux:text>Al guardar le enviaremos un correo con el enlace para crear su contraseña.</flux:text>
-        @endunless
+        <flux:fieldset>
+            <flux:legend>{{ $editando ? 'Nueva contraseña' : 'Contraseña' }}</flux:legend>
+            <flux:text class="mb-3">
+                Mínimo 12 caracteres, con mayúsculas, minúsculas, números y símbolos.
+                {{ $editando ? 'Déjela vacía para no cambiarla.' : 'Entréguesela a la persona; puede cambiarla en Ajustes.' }}
+            </flux:text>
+            <div class="grid gap-5 sm:grid-cols-2">
+                <flux:input wire:model="form.password" label="Contraseña" type="password" viewable :required="! $editando" autocomplete="new-password" />
+                <flux:input wire:model="form.password_confirmation" label="Confirmar contraseña" type="password" viewable :required="! $editando" autocomplete="new-password" />
+            </div>
+        </flux:fieldset>
 
         <div class="flex flex-wrap justify-end gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-700">
             <flux:button :href="route('admin.usuarios.index')" wire:navigate>Cancelar</flux:button>

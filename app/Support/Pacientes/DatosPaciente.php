@@ -90,7 +90,10 @@ final class DatosPaciente
         }
 
         if ($limpios['numero_documento'] !== null) {
-            $limpios['numero_documento'] = mb_strtoupper(str_replace(['.', ' ', ','], '', (string) $limpios['numero_documento']));
+            // Un documento colombiano es solo dígitos: puntos, comas, espacios y guiones son formato
+            // («1.099-888 777» es 1099888777). En los demás el guion puede ser parte del número.
+            $sobran = self::tipoDocumento($limpios)?->esColombiano() ? ['.', ' ', ',', '-'] : ['.', ' ', ','];
+            $limpios['numero_documento'] = mb_strtoupper(str_replace($sobran, '', (string) $limpios['numero_documento']));
         }
 
         if ($limpios['correo'] !== null) {
@@ -144,7 +147,7 @@ final class DatosPaciente
             'zona' => ['required', Rule::enum(Zona::class)],
             'telefono' => ['required', 'string', $telefono],
             'telefono_secundario' => ['nullable', 'string', $telefono],
-            'correo' => ['nullable', 'string', 'email', 'max:150'],
+            'correo' => ['nullable', 'string', 'email:rfc,filter', 'max:150'],
             'eps_id' => ['required', 'integer', self::opcion('eps_id', $paciente)],
             'arl_id' => ['nullable', 'integer', self::opcion('arl_id', $paciente)],
             'afp_id' => ['nullable', 'integer', self::opcion('afp_id', $paciente)],

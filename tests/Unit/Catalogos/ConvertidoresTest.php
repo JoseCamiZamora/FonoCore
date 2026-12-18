@@ -187,6 +187,16 @@ describe('tablas de referencia de SISPRO', function () {
         expect($filas)->toBe([['codigo' => 'H', 'nombre' => 'Hombre'], ['codigo' => 'M', 'nombre' => 'Mujer']]);
     });
 
+    it('deja fuera NV, el certificado de nacido vivo repetido, y conserva CN', function () {
+        $filas = ConvertidorTablaSispro::tiposDocumento()->desdeHoja(...hojaSispro([
+            ['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'],
+            ['TipoIdPISIS', 'CN', 'Certificado de nacido vivo', '', 'SI'],
+            ['TipoIdPISIS', 'NV', 'Certificado nacido vivo', '', 'SI'],
+        ]));
+
+        expect($filas)->toBe([['codigo' => 'CN', 'nombre' => 'Certificado de nacido vivo']]);
+    });
+
     it('lee tipos de documento, países y grupos étnicos, sin los deshabilitados', function () {
         $hoja = fn (string $tabla, array $fila) => hojaSispro([['Tabla', 'Codigo', 'Nombre', 'Descripcion', 'Habilitado'], [$tabla, ...$fila]]);
 

@@ -3,7 +3,6 @@
 namespace App\Livewire\Admin\Usuarios;
 
 use App\Actions\Admin\Usuarios\CambiarEstadoUsuario;
-use App\Actions\Admin\Usuarios\EnviarEnlaceBienvenida;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,15 +64,6 @@ class ListadoUsuarios extends Component
         }
 
         session()->flash('estado', $activo ? "«{$usuario->name}» quedó activo." : "«{$usuario->name}» quedó inactivo y perdió su sesión.");
-    }
-
-    public function reenviarEnlace(int $usuarioId): void
-    {
-        $usuario = User::findOrFail($usuarioId);
-        $this->authorize('update', $usuario);
-
-        app(EnviarEnlaceBienvenida::class)($usuario);
-        session()->flash('estado', "Se envió a {$usuario->email} un enlace nuevo para crear la contraseña.");
     }
 
     public function puedeVerInactivos(): bool

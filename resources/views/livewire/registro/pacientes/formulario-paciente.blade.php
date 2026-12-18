@@ -1,4 +1,4 @@
-<div @class(['mx-auto flex w-full flex-col gap-6', 'max-w-6xl' => $seccion === 'ordenes', 'max-w-4xl' => $seccion !== 'ordenes'])>
+<div @class(['mx-auto flex w-full flex-col gap-6', 'max-w-6xl' => $seccion === 'ordenes', 'max-w-4xl' => $seccion !== 'ordenes']) x-data="avisoSinGuardar">
     <flux:link :href="route('pacientes.index')" wire:navigate>← Volver a pacientes</flux:link>
 
     @if (session('estado'))
@@ -71,6 +71,16 @@
                 @endif
             </div>
         </div>
+
+        @if (! $editando && ($mismo = $this->mismoNumero))
+            <flux:callout variant="warning" icon="exclamation-triangle">
+                <flux:callout.heading>Ya hay un paciente con el número {{ $mismo->numero_documento }}, pero con {{ $mismo->tipoDocumento?->nombre }}</flux:callout.heading>
+                <flux:callout.text>
+                    {{ $mismo->nombre_completo }}. Si es la misma persona, no la registre de nuevo:
+                    <flux:link :href="route('pacientes.editar', $mismo)" wire:navigate>abra su ficha</flux:link> y corrija ahí el tipo de documento.
+                </flux:callout.text>
+            </flux:callout>
+        @endif
 
         @if ($editando)
             <nav aria-label="Secciones de la ficha" class="flex gap-1 border-b border-zinc-200 dark:border-zinc-700">
