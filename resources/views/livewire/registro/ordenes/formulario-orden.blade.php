@@ -119,7 +119,7 @@
                     @endforeach
                 </flux:select>
                 <div class="sm:col-span-2">
-                    <flux:radio.group wire:model="form.fuente_exposicion_id" label="Fuente de la exposición a riesgo *" variant="segmented" required>
+                    <flux:radio.group wire:model="form.fuente_exposicion_id" label="Fuente de la exposición a riesgo" variant="segmented" required>
                         @foreach ($fuentesExposicion as $opcion)
                             <flux:radio :value="$opcion->id" :label="$opcion->nombre" />
                         @endforeach

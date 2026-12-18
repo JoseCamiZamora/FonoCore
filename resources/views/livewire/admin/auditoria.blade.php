@@ -13,6 +13,10 @@
         @endif
     </div>
 
+    @if (session('aviso'))
+        <flux:callout variant="warning" icon="exclamation-triangle" :heading="session('aviso')" />
+    @endif
+
     <form wire:submit="buscar" class="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <flux:input wire:model="desde" type="date" label="Desde" />

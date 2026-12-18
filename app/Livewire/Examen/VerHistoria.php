@@ -31,6 +31,10 @@ use Livewire\Component;
  *
  * De una cerrada se descargan la historia en PDF y el certificado de la empresa (HC-F5-01), que se generan en cola.
  * Una nota aclaratoria puede corregir además el certificado (HC-F5-02).
+ *
+ * El examen se lee como propiedad ($this->examen) para que Livewire lo cargue una vez por petición.
+ *
+ * @property-read Examen $examen
  */
 #[Layout('components.layouts.historia')]
 class VerHistoria extends Component
@@ -64,8 +68,8 @@ class VerHistoria extends Component
     /** Al marcar «También corrige el certificado», parte de lo que la empresa ve hoy. */
     public function updatedCorrigeCertificado(bool $corrige): void
     {
-        if ($corrige && ContenidoCertificado::disponible($this->examen())) {
-            $vigente = ContenidoCertificado::vigente($this->examen());
+        if ($corrige && ContenidoCertificado::disponible($this->examen)) {
+            $vigente = ContenidoCertificado::vigente($this->examen);
             $this->certificadoResultado = $vigente['resultado']->value;
             $this->certificadoRestricciones = (string) $vigente['restricciones'];
         }
@@ -73,11 +77,11 @@ class VerHistoria extends Component
 
     public function agregarNota(): void
     {
-        $this->authorize('anotar', $this->examen());
+        $this->authorize('anotar', $this->examen);
         $this->resetErrorBag();
 
         try {
-            app(AgregarNotaAclaratoria::class)($this->examen(), auth()->user() ?? abort(403), $this->motivo, $this->texto, $this->corrigeCertificado
+            app(AgregarNotaAclaratoria::class)($this->examen, auth()->user() ?? abort(403), $this->motivo, $this->texto, $this->corrigeCertificado
                 ? ['resultado' => $this->certificadoResultado, 'restricciones' => $this->certificadoRestricciones]
                 : null);
         } catch (ValidationException $e) {
@@ -100,15 +104,15 @@ class VerHistoria extends Component
     /** Vuelve a pedir los documentos que falten, por si la cola falló. */
     public function generarDocumentos(): void
     {
-        $this->authorize('verClinico', $this->examen());
-        GenerarDocumentosExamenJob::dispatch($this->examen());
+        $this->authorize('verClinico', $this->examen);
+        GenerarDocumentosExamenJob::dispatch($this->examen);
         unset($this->examen);
         session()->now('estado', 'Se están generando los documentos que faltan.');
     }
 
     public function render(): View
     {
-        $examen = $this->examen();
+        $examen = $this->examen;
         $plantilla = $examen->plantilla?->plantilla() ?? abort(404);
         $parametros = ParametrosClinicos::audiometria();
         $umbrales = $plantilla->tiene(Widget::Umbrales) ? UmbralesHistoria::deExamen($examen) : [];

@@ -56,6 +56,13 @@ use Livewire\Component;
  * hay una equivalencia propia (EquivalenciaCie). Los datos laborales de la orden se corrigen en una ventana.
  *
  * En Voz (HC-F4-01), el VHI-10 recalcula en cada respuesta y las remisiones llevan su motivo.
+ *
+ * El examen y la plantilla se leen como propiedad ($this->examen), no como método: así Livewire los carga una vez
+ * por petición. Llamados como método se consultaban de nuevo cada vez (183 consultas al abrir una historia;
+ * revisión general del 18 de diciembre de 2026). Lo que cambia el examen los suelta con unset().
+ *
+ * @property-read Examen $examen
+ * @property-read Plantilla $plantilla
  */
 #[Layout('components.layouts.historia')]
 class FormularioExamen extends Component
@@ -120,38 +127,38 @@ class FormularioExamen extends Component
         $this->respuestas = $examen->respuestas ?? [];
 
         // Las listas deben existir para que las casillas y las filas se enlacen bien.
-        foreach ($this->plantilla()->campos as $campo) {
+        foreach ($this->plantilla->campos as $campo) {
             if (in_array($campo->tipo, [TipoCampo::Casillas, TipoCampo::Filas], true)) {
                 $this->respuestas[$campo->clave] ??= [];
             }
         }
 
-        if ($this->plantilla()->tiene(Widget::Equipo)) {
+        if ($this->plantilla->tiene(Widget::Equipo)) {
             $this->equipoId = $examen->equipo_id === null ? null : (string) $examen->equipo_id;
         }
 
-        if ($this->plantilla()->tiene(Widget::Umbrales)) {
+        if ($this->plantilla->tiene(Widget::Umbrales)) {
             $this->umbrales = UmbralesHistoria::formulario($examen, ParametrosClinicos::audiometria());
         }
 
-        if ($this->plantilla()->tiene(Widget::Diagnostico)) {
+        if ($this->plantilla->tiene(Widget::Diagnostico)) {
             $this->diagnosticos = DiagnosticosHistoria::formulario($examen);
         }
 
-        if ($this->plantilla()->tiene(Widget::Recomendaciones)) {
+        if ($this->plantilla->tiene(Widget::Recomendaciones)) {
             $this->recomendacionesElegidas = RecomendacionesHistoria::formulario($examen);
         }
 
-        if ($this->plantilla()->tiene(Widget::Vhi10)) {
+        if ($this->plantilla->tiene(Widget::Vhi10)) {
             $this->vhi10 = Vhi10Historia::formulario($examen);
         }
 
-        if ($this->plantilla()->tiene(Widget::Remisiones)) {
+        if ($this->plantilla->tiene(Widget::Remisiones)) {
             $this->remisiones = RemisionesHistoria::formulario($examen);
         }
 
         if (! $this->existe($this->seccion)) {
-            $this->seccion = (string) array_key_first($this->plantilla()->secciones);
+            $this->seccion = (string) array_key_first($this->plantilla->secciones);
         }
     }
 
@@ -164,7 +171,7 @@ class FormularioExamen extends Component
     #[Computed]
     public function plantilla(): Plantilla
     {
-        return $this->examen()->plantilla?->plantilla() ?? abort(404);
+        return $this->examen->plantilla?->plantilla() ?? abort(404);
     }
 
     /**
@@ -176,7 +183,7 @@ class FormularioExamen extends Component
     public function equipos(): Collection
     {
         return Equipo::query()
-            ->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen()->equipo_id))
+            ->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen->equipo_id))
             ->orderBy('nombre')
             ->get();
     }
@@ -195,7 +202,7 @@ class FormularioExamen extends Component
         }
 
         try {
-            ['examen' => $examen, 'errores' => $errores] = app(GuardarBorrador::class)($this->examen(), $this->respuestas, $this->revision, $this->widgets());
+            ['examen' => $examen, 'errores' => $errores] = app(GuardarBorrador::class)($this->examen, $this->respuestas, $this->revision, $this->widgets());
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->errors());
 
@@ -246,7 +253,7 @@ class FormularioExamen extends Component
 
     public function agregarFila(string $clave): bool
     {
-        $campo = $this->plantilla()->campos[$clave] ?? null;
+        $campo = $this->plantilla->campos[$clave] ?? null;
 
         if ($campo?->tipo === TipoCampo::Filas && count((array) ($this->respuestas[$clave] ?? [])) < $campo->maximoDeFilas()) {
             $this->respuestas[$clave][] = [];
@@ -257,7 +264,7 @@ class FormularioExamen extends Component
 
     public function quitarFila(string $clave, int $fila): bool
     {
-        if (($this->plantilla()->campos[$clave] ?? null)?->tipo === TipoCampo::Filas && is_array($this->respuestas[$clave] ?? null)) {
+        if (($this->plantilla->campos[$clave] ?? null)?->tipo === TipoCampo::Filas && is_array($this->respuestas[$clave] ?? null)) {
             unset($this->respuestas[$clave][$fila]);
             $this->respuestas[$clave] = array_values($this->respuestas[$clave]);
         }
@@ -269,14 +276,14 @@ class FormularioExamen extends Component
     #[Computed]
     public function recomendacionesDisponibles(): Collection
     {
-        return RecomendacionesHistoria::disponibles($this->examen());
+        return RecomendacionesHistoria::disponibles($this->examen);
     }
 
     /** @return Collection<int, Remision> */
     #[Computed]
     public function remisionesDisponibles(): Collection
     {
-        return RemisionesHistoria::disponibles($this->examen());
+        return RemisionesHistoria::disponibles($this->examen);
     }
 
     public function agregarDiagnostico(): bool
@@ -338,7 +345,7 @@ class FormularioExamen extends Component
 
     public function abrirDatosLaborales(): void
     {
-        $orden = $this->examen()->orden;
+        $orden = $this->examen->orden;
         $this->laborales = array_map(fn ($v) => (string) $v, $orden->only(DatosOrden::LABORALES));
         $this->resetValidation();
         $this->mostrarDatosLaborales = true;
@@ -351,7 +358,7 @@ class FormularioExamen extends Component
         }
 
         try {
-            app(ActualizarDatosLaborales::class)($this->examen()->orden, $this->laborales);
+            app(ActualizarDatosLaborales::class)($this->examen->orden, $this->laborales);
         } catch (ValidationException $e) {
             foreach ($e->errors() as $campo => $mensajes) {
                 $this->addError("laborales.{$campo}", $mensajes[0]);
@@ -370,7 +377,7 @@ class FormularioExamen extends Component
     {
         $sugerencias = $this->calculos()['sugerencias'];
 
-        foreach ($this->plantilla()->secciones[$seccion]['bloques'][$bloque]['campos'] ?? [] as $campo) {
+        foreach ($this->plantilla->secciones[$seccion]['bloques'][$bloque]['campos'] ?? [] as $campo) {
             $valor = $campo->sugerencia === null ? null : ($sugerencias[$campo->sugerencia->value]['valor'] ?? null);
 
             if ($valor !== null) {
@@ -387,11 +394,11 @@ class FormularioExamen extends Component
      */
     public function marcarNegativos(string $seccion): bool
     {
-        if (! isset($this->plantilla()->secciones[$seccion])) {
+        if (! isset($this->plantilla->secciones[$seccion])) {
             return true;
         }
 
-        foreach ($this->plantilla()->camposDe($seccion) as $campo) {
+        foreach ($this->plantilla->camposDe($seccion) as $campo) {
             if ($campo->esAntecedente() && in_array($this->respuestas[$campo->clave] ?? null, [null, ''], true)) {
                 $this->respuestas[$campo->clave] = 'negativo';
             }
@@ -407,7 +414,7 @@ class FormularioExamen extends Component
         }
 
         try {
-            app(CerrarExamen::class)($this->examen(), $this->respuestas, $this->revision, $this->widgets());
+            app(CerrarExamen::class)($this->examen, $this->respuestas, $this->revision, $this->widgets());
         } catch (ValidationException $e) {
             $errores = $e->errors();
             isset($errores['examen']) ? $this->setErrorBag($e->validator->errors()) : $this->mostrarErrores($errores);
@@ -428,7 +435,7 @@ class FormularioExamen extends Component
         }
 
         try {
-            app(CancelarHistoria::class)($this->examen(), $this->motivoCancelacion);
+            app(CancelarHistoria::class)($this->examen, $this->motivoCancelacion);
         } catch (ValidationException $e) {
             $this->addError('motivoCancelacion', $e->validator->errors()->first());
 
@@ -487,22 +494,22 @@ class FormularioExamen extends Component
     private function calculos(): array
     {
         $parametros = ParametrosClinicos::audiometria();
-        [$datos, $errores] = WidgetsHistoria::validar($this->plantilla(), $this->examen(), $this->widgets(), $parametros);
-        $errores += WidgetsHistoria::faltantes($this->plantilla(), $datos, $parametros, $this->examen());
-        $resultado = CalculosHistoria::para($this->plantilla(), $this->examen(), $datos);
+        [$datos, $errores] = WidgetsHistoria::validar($this->plantilla, $this->examen, $this->widgets(), $parametros);
+        $errores += WidgetsHistoria::faltantes($this->plantilla, $datos, $parametros, $this->examen);
+        $resultado = CalculosHistoria::para($this->plantilla, $this->examen, $datos);
 
         return ['datos' => $datos, 'errores' => $errores] + $resultado;
     }
 
     private function existe(string $seccion): bool
     {
-        return $seccion === self::REVISAR || isset($this->plantilla()->secciones[$seccion]);
+        return $seccion === self::REVISAR || isset($this->plantilla->secciones[$seccion]);
     }
 
     /** Si la cerraron o la cancelaron desde otra ventana se dice por qué, en vez de mostrar un error de permiso. */
     private function sigueAbierta(): bool
     {
-        $examen = $this->examen();
+        $examen = $this->examen;
         $this->resetErrorBag();
 
         if ($examen->estado !== EstadoExamen::EnProceso) {
@@ -530,34 +537,34 @@ class FormularioExamen extends Component
     public function render(): View
     {
         $calculos = $this->calculos();
-        $pendientes = RevisionRespuestas::pendientes($this->plantilla(), $this->respuestas);
+        $pendientes = RevisionRespuestas::pendientes($this->plantilla, $this->respuestas);
 
-        foreach (WidgetsHistoria::pendientes($this->plantilla(), $calculos['errores']) as $seccion => $mensajes) {
+        foreach (WidgetsHistoria::pendientes($this->plantilla, $calculos['errores']) as $seccion => $mensajes) {
             $pendientes[$seccion] += $mensajes;
         }
 
-        $claves = [...array_keys($this->plantilla()->secciones), self::REVISAR];
+        $claves = [...array_keys($this->plantilla->secciones), self::REVISAR];
         $actual = (int) array_search($this->seccion, $claves, true);
 
         return view('livewire.examen.formulario-examen', [
             'pendientes' => $pendientes,
             'porResponder' => array_sum(array_map('count', $pendientes)),
-            'titulos' => array_map(fn (array $s) => $s['titulo'], $this->plantilla()->secciones) + [self::REVISAR => 'Revisar y cerrar'],
+            'titulos' => array_map(fn (array $s) => $s['titulo'], $this->plantilla->secciones) + [self::REVISAR => 'Revisar y cerrar'],
             'numero' => $actual + 1,
             'anterior' => $claves[$actual - 1] ?? null,
             'siguiente' => $claves[$actual + 1] ?? null,
-            'encabezado' => EncabezadoHistoria::de($this->examen()),
+            'encabezado' => EncabezadoHistoria::de($this->examen),
             'calculos' => $calculos['calculos'],
             'sugerencias' => $calculos['sugerencias'],
             'sugeridas' => array_map(fn (array $s) => $s['valor'], $calculos['sugerencias']),
             'parametros' => ParametrosClinicos::audiometria(),
             'umbralesValidos' => $calculos['datos']['umbrales'] ?? [],
-            'cie' => $this->plantilla()->tiene(Widget::Diagnostico) ? $this->codigosCie() : ['elegidos' => ['cie11' => [], 'cie10' => []], 'resultados' => []],
-            'pideCie10' => DiagnosticosHistoria::pideCie10($this->examen()),
+            'cie' => $this->plantilla->tiene(Widget::Diagnostico) ? $this->codigosCie() : ['elegidos' => ['cie11' => [], 'cie10' => []], 'resultados' => []],
+            'pideCie10' => DiagnosticosHistoria::pideCie10($this->examen),
             'catalogosLaborales' => $this->mostrarDatosLaborales ? [
-                'turnos' => Turno::query()->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen()->orden->turno_id))->orderBy('orden')->pluck('nombre', 'id'),
-                'rangos' => RangoSalarial::query()->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen()->orden->rango_salarial_id))->orderBy('orden')->pluck('nombre', 'id'),
-                'fuentes' => FuenteExposicion::query()->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen()->orden->fuente_exposicion_id))->orderBy('orden')->pluck('nombre', 'id'),
+                'turnos' => Turno::query()->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen->orden->turno_id))->orderBy('orden')->pluck('nombre', 'id'),
+                'rangos' => RangoSalarial::query()->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen->orden->rango_salarial_id))->orderBy('orden')->pluck('nombre', 'id'),
+                'fuentes' => FuenteExposicion::query()->where(fn ($q) => $q->where('activo', true)->orWhere('id', $this->examen->orden->fuente_exposicion_id))->orderBy('orden')->pluck('nombre', 'id'),
             ] : null,
         ])->title('Historia clínica');
     }

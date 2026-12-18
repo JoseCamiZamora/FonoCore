@@ -19,9 +19,19 @@ class AuditoriaExport extends StringValueBinder implements FromArray, WithColumn
     /** Para que el archivo no crezca sin control: con más, se pide acotar los filtros. */
     public const MAXIMO = 20000;
 
+    /**
+     * Renglones como máximo (uno por campo cambiado: una acción sobre una historia trae decenas). Cuenta lo que se
+     * escribe, no las acciones: con volumen, una semana de auditoría pasaba de 512 MB de memoria.
+     */
+    public const MAXIMO_RENGLONES = 20000;
+
     public function __construct(private FiltroAuditoria $filtro) {}
 
-    /** @return list<list<string>> */
+    /**
+     * @return list<list<string>>
+     *
+     * @throws ExportacionDemasiadoGrande
+     */
     public function array(): array
     {
         $renglones = [];
@@ -32,6 +42,10 @@ class AuditoriaExport extends StringValueBinder implements FromArray, WithColumn
 
                 foreach ($fila['campos'] ?: [['campo' => '', 'antes' => '', 'despues' => '']] as $campo) {
                     $renglones[] = [...$base, $campo['campo'], $campo['antes'], $campo['despues']];
+                }
+
+                if (count($renglones) > self::MAXIMO_RENGLONES) {
+                    throw new ExportacionDemasiadoGrande(self::MAXIMO_RENGLONES);
                 }
             }
         });

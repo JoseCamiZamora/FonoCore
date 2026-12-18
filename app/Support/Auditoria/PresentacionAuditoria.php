@@ -307,6 +307,7 @@ final class PresentacionAuditoria
         'empresa_id' => ['empresas', 'razon_social'], 'empresa_convenio_id' => ['empresas', 'razon_social'], 'empresa_usuaria_id' => ['empresas', 'razon_social'],
         'equipo_id' => ['equipos', 'nombre'], 'tipo_examen_id' => ['tipos_examen', 'nombre'], 'tipo_evaluacion_id' => ['tipos_evaluacion', 'nombre'],
         'plantilla_id' => ['plantillas_examen', 'version'], 'turno_id' => ['turnos', 'nombre'], 'rango_salarial_id' => ['rangos_salariales', 'nombre'],
+        'fuente_exposicion_id' => ['fuentes_exposicion', 'nombre'], 'enfasis_id' => ['enfasis', 'nombre'],
     ];
 
     /** @var array<string, string> */

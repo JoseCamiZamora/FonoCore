@@ -79,6 +79,17 @@ it('no muestra datos clínicos ni personales del paciente, aunque estén en la t
         ->and(textoDeAuditoria(['grupo' => 'historias']))->toContain('Recomendación de la historia');
 });
 
+it('los catálogos de la orden y del examen salen con su nombre, no con su número', function () {
+    $examen = historiaCerrada('voz', $this->profesional);
+
+    $campos = collect(FilasAuditoria::de(FiltroAuditoria::desde([])->consulta()->get()))
+        ->flatMap(fn (array $fila) => $fila['campos'])
+        ->mapWithKeys(fn (array $campo) => [$campo['campo'] => $campo['despues']]);
+
+    expect($campos['Fuente exposicion'])->toBe($examen->orden->fuenteExposicion->nombre)
+        ->and($campos['Enfasis'])->toBe($examen->enfasis->nombre);
+});
+
 it('incluye las descargas de certificados, y filtra por acción, tipo y orden', function () {
     $examen = historiaCerrada('voz', $this->profesional);
     $otra = historiaCerrada('voz', $this->profesional);
@@ -122,4 +133,19 @@ it('el Excel trae lo filtrado', function () {
         ->assertHeader('content-disposition', 'attachment; filename=auditoria-2026-12-15.xlsx');
 
     $this->actingAs($this->admin)->get(route('admin.auditoria.excel', ['accion' => 'inventada']))->assertSessionHasErrors('accion');
+});
+
+it('un Excel que pasaría del máximo de renglones no se arma: vuelve a la pantalla y pide acotar', function () {
+    // Un renglón por campo cambiado: un solo registro con más campos que el máximo basta.
+    $campos = collect(range(0, AuditoriaExport::MAXIMO_RENGLONES))->mapWithKeys(fn (int $i) => ["campo_{$i}" => 'x'])->all();
+    DB::table('auditoria')->insert([
+        'user_type' => User::class, 'user_id' => $this->admin->id, 'event' => 'updated', 'auditable_type' => User::class,
+        'auditable_id' => $this->admin->id, 'old_values' => '[]', 'new_values' => json_encode($campos), 'created_at' => now(),
+    ]);
+
+    $this->actingAs($this->admin)->get(route('admin.auditoria.excel'))
+        ->assertRedirect(route('admin.auditoria.index'))
+        ->assertSessionHas('aviso', fn (string $aviso) => str_contains($aviso, 'Acote las fechas'));
+
+    $this->actingAs($this->admin)->get(route('admin.auditoria.index'))->assertSee('Acote las fechas');
 });

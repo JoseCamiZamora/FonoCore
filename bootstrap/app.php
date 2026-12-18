@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AsegurarUsuarioActivo;
+use App\Http\Middleware\CabecerasSeguridad;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Un usuario desactivado pierde la sesión abierta en su siguiente petición.
         $middleware->web(append: [AsegurarUsuarioActivo::class]);
+
+        // Cabeceras de seguridad en toda respuesta: sin marcos de otros sitios, sin adivinar tipos, HSTS con HTTPS.
+        $middleware->append(CabecerasSeguridad::class);
 
         // Un usuario con sesión que abre /login va al inicio de su área, no a "/".
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->rutaDeInicio()));
