@@ -36,6 +36,12 @@
                     <flux:text>Listas de los formularios: internas editables y oficiales.</flux:text>
                 </a>
             @endcan
+            @can('viewAny', \OwenIt\Auditing\Models\Audit::class)
+                <a href="{{ route('admin.auditoria.index') }}" wire:navigate class="rounded-xl border border-zinc-200 p-5 hover:border-accent dark:border-zinc-700">
+                    <flux:heading>Auditoría</flux:heading>
+                    <flux:text>Quién hizo qué y cuándo, sin datos clínicos ni personales del paciente.</flux:text>
+                </a>
+            @endcan
             @can('viewAny', \App\Models\EquivalenciaCie::class)
                 <a href="{{ route('admin.equivalencias-cie.index') }}" wire:navigate class="rounded-xl border border-zinc-200 p-5 hover:border-accent dark:border-zinc-700">
                     <flux:heading>Equivalencias CIE</flux:heading>

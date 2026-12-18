@@ -7,9 +7,11 @@ use App\Http\Controllers\CertificadoPortalController;
 use App\Http\Controllers\CertificadosZipController;
 use App\Http\Controllers\DescargaImportacionController;
 use App\Http\Controllers\DocumentoExamenController;
+use App\Http\Controllers\ExportarAuditoriaController;
 use App\Http\Controllers\ExportarExamenesCerradosController;
 use App\Http\Controllers\FirmaConsentimientoController;
 use App\Http\Controllers\FirmaProfesionalController;
+use App\Livewire\Admin\Auditoria;
 use App\Livewire\Admin\Catalogos\GestionCatalogos;
 use App\Livewire\Admin\Equipos\GestionEquipos;
 use App\Livewire\Admin\Equivalencias\GestionEquivalenciasCie;
@@ -23,6 +25,7 @@ use App\Livewire\Agenda\MiDisponibilidad;
 use App\Livewire\Agenda\Pendientes;
 use App\Livewire\Examen\FormularioExamen;
 use App\Livewire\Examen\VerHistoria;
+use App\Livewire\Inicio;
 use App\Livewire\Portal\Certificados;
 use App\Livewire\Registro\Consentimientos\ConsentimientoOrden;
 use App\Livewire\Registro\Consentimientos\ConsentimientoPaciente;
@@ -60,7 +63,7 @@ $rutasEmpresas = function () {
 
 // Interno: registrador y profesional.
 Route::middleware(['auth', Area::Interna->middleware()])->group(function () use ($rutasEmpresas) {
-    Route::view('/', 'inicio')->name('inicio');
+    Route::livewire('/', Inicio::class)->name('inicio');
     $rutasEmpresas();
 
     // Pacientes (HC-F1-04): los ve quien tiene pacientes.ver; registrar y editar exige pacientes.gestionar.
@@ -188,6 +191,14 @@ Route::middleware(['auth', Area::Administracion->middleware()])
         Route::livewire('/catalogos', GestionCatalogos::class)
             ->middleware('permission:'.Permiso::GestionarCatalogos->value)
             ->name('catalogos.index');
+
+        Route::middleware('permission:'.Permiso::VerAuditoria->value)
+            ->prefix('auditoria')
+            ->name('auditoria.')
+            ->group(function () {
+                Route::livewire('/', Auditoria::class)->name('index');
+                Route::get('/excel', ExportarAuditoriaController::class)->name('excel');
+            });
     });
 
 // Portal de empresa (HC-F5-02): solo certificados de los exámenes que contrató (DocumentoExamen::filtrarParaEmpresa).
