@@ -194,6 +194,6 @@ describe('ficha del paciente', function () {
         Livewire::withQueryParams(['seccion' => 'hc'])
             ->actingAs(usuarioDeOrdenesEnPantalla())
             ->test(FormularioPaciente::class, ['paciente' => Paciente::factory()->create()])
-            ->assertSet('seccion', 'datos');
+            ->assertSet('seccion', 'historial');
     });
 });

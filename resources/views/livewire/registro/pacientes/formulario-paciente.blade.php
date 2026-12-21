@@ -1,4 +1,4 @@
-<div @class(['mx-auto flex w-full flex-col gap-6', 'max-w-6xl' => $seccion === 'ordenes', 'max-w-4xl' => $seccion !== 'ordenes']) x-data="avisoSinGuardar">
+<div @class(['mx-auto flex w-full flex-col gap-6', 'max-w-6xl' => $editando && $seccion !== 'datos', 'max-w-4xl' => ! $editando || $seccion === 'datos']) x-data="avisoSinGuardar">
     <flux:link :href="route('pacientes.index')" wire:navigate>← Volver a pacientes</flux:link>
 
     @if (session('estado'))
@@ -32,45 +32,14 @@
             </div>
         </form>
     @else
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        @if ($editando)
+            @include('livewire.registro.pacientes.cabecera-perfil')
+        @else
             <div>
-                <flux:heading size="xl" level="1">
-                    {{ $editando ? $form->paciente->nombre_completo : 'Registrar paciente' }}
-                </flux:heading>
-                <flux:subheading>
-                    @if ($editando)
-                        {{ $form->paciente->tipoDocumento->codigo }} {{ $form->paciente->numero_documento }}
-                        @if ($form->paciente->edad() !== null)
-                            · {{ $form->paciente->edad() }} años
-                        @endif
-                    @else
-                        El documento {{ $form->numero_documento }} no está registrado. Complete los datos del paciente.
-                    @endif
-                </flux:subheading>
+                <flux:heading size="xl" level="1">Registrar paciente</flux:heading>
+                <flux:subheading>El documento {{ $form->numero_documento }} no está registrado. Complete los datos del paciente.</flux:subheading>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
-                @if ($editando && ! $form->paciente->registro_completo)
-                    <flux:badge color="amber" icon="exclamation-triangle">Registro incompleto</flux:badge>
-                @endif
-                @if ($editando && $form->paciente->puedeFirmar())
-                    @if ($firmadoEn)
-                        <flux:link :href="route('pacientes.firma', $form->paciente)" wire:navigate class="text-sm">Firmó el {{ $firmadoEn->timezone(config('app.timezone'))->format('d/m/Y') }}</flux:link>
-                    @elsecan('create', \App\Models\Consentimiento::class)
-                        <flux:button icon="pencil" :href="route('pacientes.firma', $form->paciente)" wire:navigate>Firma del paciente</flux:button>
-                    @endif
-                @endif
-                @if ($editando)
-                    @can('create', \App\Models\Orden::class)
-                        @if ($form->paciente->registro_completo)
-                            <flux:button variant="primary" icon="plus" :href="route('pacientes.ordenes.crear', $form->paciente)" wire:navigate>Nueva orden</flux:button>
-                        @else
-                            <flux:button variant="primary" icon="plus" disabled aria-describedby="motivo-sin-orden">Nueva orden</flux:button>
-                            <span id="motivo-sin-orden" class="w-full text-sm text-zinc-600 dark:text-zinc-300">Complete el registro para poder crearle una orden.</span>
-                        @endif
-                    @endcan
-                @endif
-            </div>
-        </div>
+        @endif
 
         @if (! $editando && ($mismo = $this->mismoNumero))
             <flux:callout variant="warning" icon="exclamation-triangle">
@@ -83,8 +52,8 @@
         @endif
 
         @if ($editando)
-            <nav aria-label="Secciones de la ficha" class="flex gap-1 border-b border-zinc-200 dark:border-zinc-700">
-                @foreach (['datos' => 'Datos del paciente', 'ordenes' => 'Órdenes'] as $valor => $titulo)
+            <nav aria-label="Secciones del paciente" class="flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-700">
+                @foreach ($secciones as $valor => $titulo)
                     <button
                         type="button"
                         wire:click="$set('seccion', '{{ $valor }}')"
@@ -95,7 +64,7 @@
                             'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white' => $seccion !== $valor,
                         ])
                     >
-                        {{ $titulo }}@if ($valor === 'ordenes') ({{ $form->paciente->ordenes()->count() }})@endif
+                        {{ $titulo }}
                     </button>
                 @endforeach
             </nav>
@@ -103,6 +72,8 @@
 
         @if ($editando && $seccion === 'ordenes')
             <livewire:registro.ordenes.ordenes-paciente :paciente="$form->paciente" :key="'ordenes-'.$form->paciente->id" />
+        @elseif ($editando && $seccion !== 'datos')
+            <livewire:registro.pacientes.perfil-paciente :paciente="$form->paciente" :seccion="$seccion" :key="'perfil-'.$seccion.'-'.$form->paciente->id" />
         @else
         @if ($editando && ! $form->paciente->registro_completo)
             <flux:callout variant="warning" icon="exclamation-triangle">

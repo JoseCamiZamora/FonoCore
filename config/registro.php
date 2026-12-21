@@ -48,6 +48,18 @@ return [
     'pacientes_por_pagina' => 25,
     'resultados_buscador' => 10,
 
+    // Buscador de la barra superior (decisión del 21 dic 2026): desde cuántas letras o dígitos busca y cuántos muestra.
+    'buscador' => [
+        'minimo_letras' => 3,
+        'minimo_digitos' => 5,
+        'maximo_resultados' => 8,
+    ],
+
+    // Perfil del paciente: renglones del historial que se ven antes de «Ver más».
+    'perfil' => [
+        'eventos_por_pagina' => 15,
+    ],
+
     /*
     | Importación de pacientes por Excel (HC-F1-07). El archivo va al disco privado mientras se procesa
     | y se borra al terminar.
