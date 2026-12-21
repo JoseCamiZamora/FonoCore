@@ -53,7 +53,9 @@ function registradorParaFormularios(): User
 }
 
 it('deja el botón de guardar dentro de la ficha de un paciente con empresa, sin la ventana de empresa', function () {
-    $html = Livewire::actingAs(registradorParaFormularios())
+    // El formulario de edición está en la pestaña Datos del perfil (decisión del 21 dic 2026).
+    $html = Livewire::withQueryParams(['seccion' => 'datos'])
+        ->actingAs(registradorParaFormularios())
         ->test(FormularioPaciente::class, ['paciente' => Paciente::factory()->deEmpresa()->create()])
         ->html();
 
