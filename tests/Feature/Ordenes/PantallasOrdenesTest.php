@@ -51,7 +51,7 @@ describe('acceso', function () {
             ->assertStatus($estado);
     })->with([
         'registrador' => [Rol::Registrador, 200],
-        'doctora sin el permiso' => [Rol::Profesional, 403],
+        'doctora' => [Rol::Profesional, 200],
         'super admin' => [Rol::SuperAdmin, 403],
         'empresa' => [Rol::Empresa, 403],
     ]);
@@ -177,7 +177,7 @@ describe('ficha del paciente', function () {
             : $prueba->assertDontSee(route('pacientes.ordenes.crear', $paciente));
     })->with([
         'registrador' => [Rol::Registrador, true],
-        'doctora' => [Rol::Profesional, false],
+        'doctora' => [Rol::Profesional, true],
     ]);
 
     it('deshabilita «Nueva orden» si el registro está incompleto', function () {

@@ -46,7 +46,7 @@ Registra pacientes, empresas, órdenes y firmas, y agenda las citas. No abre la 
 
 ## Doctora (profesional)
 
-Es la única que ve, diligencia y cierra la historia clínica. También puede registrar pacientes y agendar.
+Es la única que ve, diligencia y cierra la historia clínica. También puede registrar pacientes, crear sus órdenes y agendar (pasos 1 a 5 del Registrador).
 
 1. **Publicar horas.** En Mi disponibilidad elija fecha, desde, hasta y minutos por cita; «Repetir cada semana» la
    copia hasta la fecha que diga. FonoCore no deja publicar dos espacios que se crucen.

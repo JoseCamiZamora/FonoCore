@@ -28,15 +28,15 @@ it('deja ver y crear órdenes según el permiso', function (Rol $rol, bool $ve, 
         ->and($usuario->can('create', Orden::class))->toBe($crea);
 })->with([
     'registrador: ve y crea' => [Rol::Registrador, true, true],
-    'doctora: ve, no crea sin el permiso' => [Rol::Profesional, true, false],
+    'doctora: ve y crea' => [Rol::Profesional, true, true],
     'super admin: no las ve' => [Rol::SuperAdmin, false, false],
     'empresa: no las ve' => [Rol::Empresa, false, false],
 ]);
 
-it('la doctora crea órdenes si se le da el permiso', function () {
-    $doctora = usuarioDeOrdenes(Rol::Profesional)->givePermissionTo(Permiso::GestionarOrdenes->value);
+it('no crea órdenes quien ve pacientes sin ordenes.gestionar', function () {
+    $usuario = User::factory()->create()->givePermissionTo(Permiso::VerPacientes->value);
 
-    expect($doctora->can('create', Orden::class))->toBeTrue();
+    expect($usuario->can('create', Orden::class))->toBeFalse();
 });
 
 it('nadie edita ni borra órdenes ni exámenes en el piloto', function () {
