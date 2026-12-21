@@ -17,6 +17,13 @@ la capacitación con la profesional.
   guardar, FonoCore pregunta antes. Si la sesión venció, pide volver a ingresar; lo ya guardado no se pierde.
 - Un usuario puede tener varios roles (por ejemplo, Doctora y Super admin) y ve lo de todos. El de Empresa va solo.
 - Si el Super admin desactiva un usuario, pierde la sesión en ese momento y no vuelve a entrar.
+- **Buscar un paciente** (Registrador y Doctora): la barra de arriba busca en cualquier pantalla por nombre (con o sin
+  tildes, desde 3 letras) o por cédula (con o sin puntos, desde 5 números). La tecla «/» la activa, Enter abre el
+  primero y «Ver todos» lleva a Pacientes.
+- **Perfil del paciente:** al abrirlo se ve su foto, sus datos principales y avisos (firma, exámenes sin cita), con
+  pestañas: Historial (todo lo que ha pasado, lo más reciente primero, y lo pendiente por agendar), Órdenes,
+  Historias clínicas, Documentos y Datos del paciente (donde se editan). El resultado de cada historia, sus PDF y las
+  notas aclaratorias solo los ve la Doctora; el Registrador ve que la historia se cerró.
 
 ## Registrador
 

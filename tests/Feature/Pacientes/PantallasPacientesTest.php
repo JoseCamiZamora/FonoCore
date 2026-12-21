@@ -261,7 +261,7 @@ describe('formulario', function () {
             ->set('form.direccion', 'Nueva 2')
             ->call('guardar')
             ->assertHasNoErrors()
-            ->assertRedirect(route('pacientes.editar', $paciente));
+            ->assertRedirect(route('pacientes.editar', ['paciente' => $paciente, 'seccion' => 'datos']));
 
         expect($paciente->fresh())->direccion->toBe('Nueva 2')->foto_ruta->toBe($foto);
     });
@@ -271,7 +271,8 @@ describe('formulario', function () {
         $estadoCivil = EstadoCivil::firstOrCreate(['codigo' => 'soltero-prueba'], ['nombre' => 'Soltero de prueba']);
         $paciente = Paciente::factory()->create(['arl_id' => $arl->id, 'estado_civil_id' => $estadoCivil->id]);
 
-        Livewire::actingAs(usuarioDePacientes())
+        Livewire::withQueryParams(['seccion' => 'datos'])
+            ->actingAs(usuarioDePacientes())
             ->test(FormularioPaciente::class, ['paciente' => $paciente])
             ->assertSee('Sin ARL')
             ->assertDontSeeHtml('class="placeholder">Sin ARL')

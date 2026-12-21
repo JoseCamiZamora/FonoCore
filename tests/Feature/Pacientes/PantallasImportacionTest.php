@@ -136,7 +136,8 @@ describe('registros incompletos', function () {
         $paciente = Paciente::factory()->create();
         $paciente->forceFill(['registro_completo' => false, 'foto_ruta' => null, 'eps_id' => null])->save();
 
-        Livewire::actingAs(usuarioDeImportacion())
+        Livewire::withQueryParams(['seccion' => 'datos'])
+            ->actingAs(usuarioDeImportacion())
             ->test(FormularioPaciente::class, ['paciente' => $paciente])
             ->assertSee('Registro incompleto')
             ->assertSee('Falta: foto, EPS.');

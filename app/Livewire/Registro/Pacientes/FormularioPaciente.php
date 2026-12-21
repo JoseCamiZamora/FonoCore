@@ -17,6 +17,7 @@ use App\Models\Catalogos\Pais;
 use App\Models\Catalogos\Sexo;
 use App\Models\Catalogos\TipoDocumento;
 use App\Models\Consentimiento;
+use App\Models\Examen;
 use App\Models\Paciente;
 use App\Support\Pacientes\DatosPaciente;
 use App\Support\Pacientes\Edad;
@@ -32,7 +33,8 @@ use Livewire\WithFileUploads;
 use Throwable;
 
 /**
- * Registrar o editar un paciente (HC-F1-04).
+ * Registrar o editar un paciente (HC-F1-04). Con el paciente ya registrado es su perfil (decisión del 21 dic 2026):
+ * foto, datos principales y pestañas con su historial, órdenes, historias clínicas, documentos y datos.
  *
  * Al registrar, primero se busca por tipo y número de documento: si el paciente existe se abre su ficha
  * en vez de crear otro (sin duplicados). La edad se calcula en el servidor al escribir la fecha.
@@ -52,9 +54,23 @@ class FormularioPaciente extends Component
     #[Locked]
     public ?int $mismoNumeroId = null;
 
-    /** Pestaña de la ficha: "datos" o "ordenes" (HC-F1-05). Va en la URL para volver a ella. */
+    /**
+     * Pestaña del perfil del paciente (decisión del 21 dic 2026): historial, ordenes, historias, documentos o datos.
+     * Va en la URL para volver a ella.
+     */
     #[Url]
-    public string $seccion = 'datos';
+    public string $seccion = self::SECCION_INICIAL;
+
+    public const SECCION_INICIAL = 'historial';
+
+    /** @var array<string, string> */
+    public const SECCIONES = [
+        'historial' => 'Historial',
+        'ordenes' => 'Órdenes',
+        'historias' => 'Historias clínicas',
+        'documentos' => 'Documentos',
+        'datos' => 'Datos del paciente',
+    ];
 
     public ?TemporaryUploadedFile $foto = null;
 
@@ -161,7 +177,12 @@ class FormularioPaciente extends Component
         $firmar = ! $estabaCompleto && $paciente->puedeFirmar() && auth()->user()?->can('create', Consentimiento::class) === true
             && $paciente->firmaVigente()->isEmpty();
 
-        $this->redirectRoute($firmar ? 'pacientes.firma' : 'pacientes.editar', $paciente, navigate: true);
+        // Al registrar se abre su perfil; al editar se queda en sus datos.
+        $this->redirectRoute(
+            $firmar ? 'pacientes.firma' : 'pacientes.editar',
+            $firmar || $nuevo ? $paciente : ['paciente' => $paciente, 'seccion' => 'datos'],
+            navigate: true,
+        );
     }
 
     #[Computed]
@@ -210,7 +231,31 @@ class FormularioPaciente extends Component
 
     public function updatedSeccion(): void
     {
-        $this->seccion = in_array($this->seccion, ['datos', 'ordenes'], true) ? $this->seccion : 'datos';
+        $this->seccion = array_key_exists($this->seccion, self::SECCIONES) ? $this->seccion : self::SECCION_INICIAL;
+    }
+
+    /** @return array<string, string> Las pestañas con su cifra, para quien edita al paciente. */
+    private function secciones(): array
+    {
+        $paciente = $this->form->paciente;
+        $secciones = self::SECCIONES;
+
+        if ($paciente !== null) {
+            $secciones['ordenes'] .= ' ('.$paciente->ordenes()->count().')';
+            $secciones['historias'] .= ' ('.Examen::whereHas('orden', fn ($q) => $q->where('paciente_id', $paciente->id))->count().')';
+        }
+
+        return $secciones;
+    }
+
+    /** Exámenes del paciente que esperan cita (Examen::sePuedeAgendar). */
+    private function examenesPorAgendar(): int
+    {
+        return Examen::query()
+            ->whereHas('orden', fn ($q) => $q->where('paciente_id', $this->form->paciente?->id))
+            ->get()
+            ->filter(fn (Examen $examen) => $examen->sePuedeAgendar())
+            ->count();
     }
 
     #[Computed]
@@ -227,6 +272,8 @@ class FormularioPaciente extends Component
         return view('livewire.registro.pacientes.formulario-paciente', [
             'editando' => $editando,
             'firmadoEn' => $editando ? $this->form->paciente?->firmaVigente()->first()?->firmado_en : null,
+            'secciones' => $editando ? $this->secciones() : [],
+            'porAgendar' => $editando ? $this->examenesPorAgendar() : 0,
             'tiposDocumento' => TipoDocumento::paraPacientes()
                 ->when($this->form->paciente, fn ($q) => $q->orWhere('id', $this->form->paciente?->tipo_documento_id))
                 ->orderBy('nombre')
