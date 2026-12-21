@@ -153,6 +153,29 @@ describe('ActualizarUsuario', function () {
 
         expect($usuario->audits()->pluck('event')->all())->toContain('updated');
     });
+
+    it('solo deja en la auditoría los roles que de verdad cambian', function () {
+        $usuario = User::factory()->create()->assignRole(Rol::Registrador->value);
+        $antes = $usuario->audits()->where('event', 'like', 'rol\_%')->count();
+
+        app(ActualizarUsuario::class)($usuario, datosUsuario(['email' => $usuario->email, 'name' => 'Otro Nombre']));
+        expect($usuario->audits()->where('event', 'like', 'rol\_%')->count())->toBe($antes);
+
+        app(ActualizarUsuario::class)($usuario, datosUsuario(['email' => $usuario->email, 'roles' => ['registrador', 'profesional']]));
+        $nuevos = $usuario->audits()->where('event', 'like', 'rol\_%')->orderBy('id')->get()->slice($antes)->values();
+
+        expect($nuevos->pluck('event')->all())->toBe(['rol_asignado'])
+            ->and($nuevos->first()->new_values)->toBe(['roles' => ['profesional']])
+            ->and($usuario->refresh()->getRoleNames()->sort()->values()->all())->toBe(['profesional', 'registrador']);
+    });
+
+    it('deja en la auditoría que el Super admin le cambió la contraseña', function () {
+        $usuario = User::factory()->create()->assignRole(Rol::Registrador->value);
+
+        app(ActualizarUsuario::class)($usuario, datosUsuario(['email' => $usuario->email, 'password' => 'Clave-Nueva-2026!', 'password_confirmation' => 'Clave-Nueva-2026!']));
+
+        expect($usuario->audits()->where('event', User::EVENTO_CONTRASENA)->count())->toBe(1);
+    });
 });
 
 describe('CambiarEstadoUsuario', function () {

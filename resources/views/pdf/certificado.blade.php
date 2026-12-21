@@ -35,5 +35,5 @@
 
     @include('pdf.firma')
 
-    <p class="gris" style="margin-top: 14pt; font-size: 7.5pt">Este certificado no incluye antecedentes, respuestas ni diagnósticos: esa información es reservada y solo se entrega al trabajador (Resolución 1995 de 1999 y Ley 1581 de 2012).</p>
+    <p class="gris" style="margin-top: 14pt; font-size: 7.5pt">Este certificado no incluye antecedentes, respuestas ni diagnósticos: esa información es reservada y solo se entrega al trabajador (Resolución 1843 de 2025, Resolución 1995 de 1999 y Ley 1581 de 2012).</p>
 @endsection

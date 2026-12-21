@@ -3,11 +3,12 @@
 use App\View\Components\Audiograma;
 use Illuminate\Support\Facades\Blade;
 
-it('ubica 250 Hz en el borde izquierdo y 8000 Hz en el derecho, en escala logarítmica', function () {
+it('ubica 250 Hz y 8000 Hz junto a los bordes, sin tocarlos, en escala logarítmica', function () {
     $audiograma = new Audiograma;
 
-    expect($audiograma->x(250))->toBe((float) $audiograma->izquierda())
-        ->and($audiograma->x(8000))->toBe((float) $audiograma->derecha());
+    // Separadas del borde para que sus símbolos no queden sobre la línea ni la etiqueta 250 sobre la de −10 dB.
+    expect($audiograma->x(250))->toBe((float) ($audiograma->izquierda() + Audiograma::RELLENO_HORIZONTAL))
+        ->and($audiograma->x(8000))->toBe((float) ($audiograma->derecha() - Audiograma::RELLENO_HORIZONTAL));
 
     // Cada octava ocupa el mismo ancho.
     $octava = $audiograma->x(500) - $audiograma->x(250);

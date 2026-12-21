@@ -32,7 +32,7 @@ trait ConSemana
 
     protected function irA(CarbonImmutable $fecha): void
     {
-        $this->semana = $fecha->startOfWeek(CarbonInterface::MONDAY)->format('Y-m-d');
+        $this->semana = self::lunesDe($fecha)->format('Y-m-d');
     }
 
     /** Lunes de la semana de la URL; si no es una fecha válida, el de la semana actual. */
@@ -44,7 +44,19 @@ trait ConSemana
             $fecha = null;
         }
 
-        return ($fecha ?? CarbonImmutable::today())->startOfWeek(CarbonInterface::MONDAY);
+        return self::lunesDe($fecha ?? CarbonImmutable::today());
+    }
+
+    /**
+     * Lunes de la semana en que cae una fecha. Si a esa semana ya no le queda ningún día de atención (el domingo,
+     * con atención de lunes a sábado), es el de la semana siguiente: así no se abre una semana que ya pasó.
+     */
+    protected static function lunesDe(CarbonImmutable $fecha): CarbonImmutable
+    {
+        $lunes = $fecha->startOfWeek(CarbonInterface::MONDAY);
+        $atencion = array_map('intval', (array) config('clinico.dias_atencion'));
+
+        return $atencion !== [] && $fecha->dayOfWeekIso > max($atencion) ? $lunes->addWeek() : $lunes;
     }
 
     /**

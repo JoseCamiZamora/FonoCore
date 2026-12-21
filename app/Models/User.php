@@ -4,6 +4,8 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Area;
+use App\Support\Auditoria\DatoReservado;
+use App\Support\Auditoria\EventoAuditoria;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -71,6 +73,22 @@ class User extends Authenticatable implements Auditable // , MustVerifyEmail
         'password',
         'remember_token',
     ];
+
+    /** Evento de auditoría de un cambio de contraseña. */
+    public const EVENTO_CONTRASENA = 'contrasena_cambiada';
+
+    /**
+     * La contraseña no se copia a la auditoría ($auditExclude), pero su cambio sí queda: quién, a quién y cuándo,
+     * sin el valor (CLAUDE.md §2.5). Cubre al Super admin, Ajustes → Contraseña y «¿Olvidó su contraseña?».
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (User $usuario) {
+            if ($usuario->wasChanged('password')) {
+                EventoAuditoria::registrar($usuario, self::EVENTO_CONTRASENA, ['contraseña' => DatoReservado::TEXTO], ['contraseña' => DatoReservado::TEXTO]);
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -141,13 +159,20 @@ class User extends Authenticatable implements Auditable // , MustVerifyEmail
     }
 
     /**
-     * Get the user's initials
+     * Iniciales del avatar: la primera y la última palabra del nombre, para que quepan en el recuadro
+     * («Super admin de prueba» → «SP»).
      */
     public function initials(): string
     {
-        return Str::of($this->name)
-            ->explode(' ')
-            ->map(fn (string $name) => Str::of($name)->substr(0, 1))
-            ->implode('');
+        $palabras = array_values(array_filter(preg_split('/\s+/u', trim($this->name)) ?: []));
+
+        if ($palabras === []) {
+            return '';
+        }
+
+        $primera = $palabras[0];
+        $ultima = count($palabras) > 1 ? $palabras[count($palabras) - 1] : null;
+
+        return Str::upper(Str::substr($primera, 0, 1).($ultima === null ? '' : Str::substr($ultima, 0, 1)));
     }
 }
