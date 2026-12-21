@@ -202,8 +202,7 @@ it('la doctora también registra la firma', function () {
         ->call('registrar', pngDeFirmaUnica())
         ->assertHasNoErrors();
 
-    expect($this->paciente->firmaVigente()->first()->registrado_por)->toBe($doctora->id)
-        ->and($doctora->can('create', Orden::class))->toBeFalse();
+    expect($this->paciente->firmaVigente()->first()->registrado_por)->toBe($doctora->id);
 });
 
 it('no la registra quien solo puede ver pacientes', function () {

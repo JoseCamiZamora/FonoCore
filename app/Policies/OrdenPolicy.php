@@ -10,7 +10,7 @@ use App\Models\User;
  * Órdenes (HC-F1-05).
  *
  * - Ver las órdenes de un paciente: quien ve pacientes ("pacientes.ver": Registrador y Doctora).
- * - Crear: además "ordenes.gestionar" (Registrador). La Doctora no crea órdenes si no tiene el permiso.
+ * - Crear: además "ordenes.gestionar" (Registrador y Doctora, decisión del 21 dic 2026).
  * - El Super admin y la Empresa no ven órdenes (la Empresa verá solo sus certificados, en F4).
  * - Editar y borrar: no en el piloto; una orden no se borra.
  */

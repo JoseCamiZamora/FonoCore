@@ -60,6 +60,7 @@ enum Rol: string
                 Permiso::VerPacientes,
                 Permiso::GestionarPacientes,
                 Permiso::GestionarEmpresas,
+                Permiso::GestionarOrdenes,
                 Permiso::VerAgenda,
                 Permiso::GestionarAgenda,
                 Permiso::GestionarDisponibilidad,
