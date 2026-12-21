@@ -15,6 +15,7 @@ use App\Models\RemisionExamen;
 use App\Models\RespuestaVhi10;
 use App\Models\SugerenciaClinica;
 use App\Models\UmbralAudiometria;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ final readonly class FiltroAuditoria
                 ->whereRaw("NOT (event = 'updated' AND COALESCE(old_values::text, '[]') IN ('[]', '{}') AND COALESCE(new_values::text, '[]') IN ('[]', '{}'))");
             $cambios = DB::query()->fromSub($cambios, 'c')
                 ->when($this->accion === 'creo', fn ($q) => $q->where('evento', 'created'))
-                ->when($this->accion === 'cambio', fn ($q) => $q->whereIn('evento', ['updated', 'restored']))
+                ->when($this->accion === 'cambio', fn ($q) => $q->whereIn('evento', ['updated', 'restored', User::EVENTO_CONTRASENA]))
                 ->when($this->accion === 'borro', fn ($q) => $q->where('evento', 'deleted'))
                 ->when($this->accion === 'roles', fn ($q) => $q->where('evento', 'like', 'rol\_%'))
                 ->when($this->grupo !== '', fn ($q) => $q->where(fn ($q) => $q->whereIn('tipo', PresentacionAuditoria::clasesDe($this->grupo))

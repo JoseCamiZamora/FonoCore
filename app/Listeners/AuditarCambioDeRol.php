@@ -3,10 +3,9 @@
 namespace App\Listeners;
 
 use App\Models\User;
+use App\Support\Auditoria\EventoAuditoria;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Event;
-use OwenIt\Auditing\Events\AuditCustom;
 use Spatie\Permission\Contracts\Role as RolContrato;
 use Spatie\Permission\Events\RoleAttachedEvent;
 use Spatie\Permission\Events\RoleDetachedEvent;
@@ -34,23 +33,9 @@ class AuditarCambioDeRol
      */
     private function auditar(Model $modelo, string $evento, array $anterior, array $nuevo): void
     {
-        // Solo User tiene roles (HasRoles) y es auditable con el trait que trae estas propiedades.
-        if (! $modelo instanceof User) {
-            return;
-        }
-
-        $modelo->auditEvent = $evento;
-        $modelo->isCustomEvent = true;
-        $modelo->auditCustomOld = $anterior;
-        $modelo->auditCustomNew = $nuevo;
-
-        try {
-            Event::dispatch(new AuditCustom($modelo));
-        } finally {
-            // Se limpia para que la siguiente auditoría del modelo vuelva a ser normal.
-            $modelo->isCustomEvent = false;
-            $modelo->auditCustomOld = null;
-            $modelo->auditCustomNew = null;
+        // Solo User tiene roles (HasRoles) y es auditable.
+        if ($modelo instanceof User) {
+            EventoAuditoria::registrar($modelo, $evento, $anterior, $nuevo);
         }
     }
 

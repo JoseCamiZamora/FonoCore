@@ -121,6 +121,7 @@ final class PresentacionAuditoria
             $evento === 'deleted' => 'Borró',
             $evento === 'restored' => 'Restauró',
             $evento === 'rol_asignado' => 'Asignó rol',
+            $evento === User::EVENTO_CONTRASENA => 'Cambió contraseña',
             str_starts_with($evento, 'rol_') => 'Quitó rol',
             ($nuevos['estado'] ?? null) === 'cerrado' => 'Cerró',
             ($nuevos['estado'] ?? null) === 'cancelado', ($nuevos['estado'] ?? null) === 'cancelada' => 'Canceló',

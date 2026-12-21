@@ -67,7 +67,8 @@ describe('reserva legal', function () {
             ->and($html)->not->toContain('AB37')->not->toContain('H833')
             ->and($html)->not->toContain('VHI')->not->toContain('PTA')
             ->and($html)->not->toContain('Glicerina')->not->toContain('Lavado de oído')->not->toContain('hallazgos del conducto')
-            ->and($html)->toContain('Usar protección auditiva')->toContain('Textiles Ejemplo')->toContain('900123456')->toContain('Ana Torres');
+            ->and($html)->toContain('Usar protección auditiva')->toContain('Textiles Ejemplo')->toContain('900123456')->toContain('Ana Torres')
+            ->and($html)->toContain('Resolución 1843 de 2025'); // La norma de las evaluaciones ocupacionales (CLAUDE.md §2.4).
 
         foreach ($examen->plantilla->plantilla()->campos as $campo) {
             if ($campo->enBotones) {

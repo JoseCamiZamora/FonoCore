@@ -21,6 +21,9 @@ class Audiograma extends Component
 
     public const PASO_DB = 10;
 
+    /** Espacio entre el borde del gráfico y la primera y la última frecuencia, para que sus símbolos no queden sobre el borde. */
+    public const RELLENO_HORIZONTAL = 14;
+
     /** Frecuencias por defecto, las de la plantilla de Tamiz (plan §3.4). */
     public const FRECUENCIAS = [250, 500, 1000, 2000, 3000, 4000, 6000, 8000];
 
@@ -59,7 +62,9 @@ class Audiograma extends Component
         $maxima = log(max($this->frecuencias), 2);
         $proporcion = $maxima === $minima ? 0.0 : (log($frecuencia, 2) - $minima) / ($maxima - $minima);
 
-        return round($this->margenIzquierdo + $proporcion * $this->anchoUtil(), 2);
+        $relleno = self::RELLENO_HORIZONTAL;
+
+        return round($this->margenIzquierdo + $relleno + $proporcion * ($this->anchoUtil() - 2 * $relleno), 2);
     }
 
     /**

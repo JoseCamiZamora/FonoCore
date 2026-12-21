@@ -156,6 +156,27 @@ describe('mi disponibilidad', function () {
             ->call('semanaSiguiente')
             ->assertSet('semana', '2026-12-21');
     });
+
+    it('el domingo abre la semana que viene, no la que ya pasó', function () {
+        $this->travelTo('2026-12-20 10:00:00'); // domingo: no se atiende
+
+        Livewire::actingAs($this->doctora)->test(MiDisponibilidad::class)
+            ->assertSee('21 al 26 de diciembre de 2026')
+            ->call('irAHoy')
+            ->assertSet('semana', '2026-12-21')
+            ->call('semanaAnterior')
+            ->assertSet('semana', '2026-12-14');
+
+        Livewire::actingAs($this->registrador)->test(AgendarCita::class, $this->parametros)
+            ->assertSee('21 al 26 de diciembre de 2026');
+    });
+
+    it('el sábado todavía muestra su propia semana', function () {
+        $this->travelTo('2026-12-19 10:00:00'); // sábado: último día de atención
+
+        Livewire::actingAs($this->doctora)->test(MiDisponibilidad::class)
+            ->assertSee('14 al 19 de diciembre de 2026');
+    });
 });
 
 describe('agendar', function () {
