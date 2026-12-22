@@ -485,3 +485,59 @@ describe('horas libres en la agenda', function () {
             ->not->toBeEmpty();
     });
 });
+
+describe('acciones directas en Pendientes', function () {
+    beforeEach(function () {
+        $this->cita = ponerCita($this->orden = ordenDe('Laura'), $this->profesional);
+        $this->examenId = $this->orden->examenes()->sole()->id;
+        $this->abrir = "abrirHistoria({$this->cita->id}, {$this->examenId})";
+        $this->cambiar = route('pacientes.ordenes.reprogramar', ['paciente' => $this->orden->paciente_id, 'orden' => $this->orden, 'cita' => $this->cita]);
+    });
+
+    it('la doctora abre la historia desde el día de la cita, y antes solo cambia la fecha', function () {
+        $this->travelTo('2026-12-13 10:00:00');
+        Livewire::actingAs($this->doctora)->test(Pendientes::class)
+            ->assertDontSeeHtml($this->abrir)->assertDontSee('No se presentó')
+            ->assertSeeHtml($this->cambiar);
+
+        PlantillaExamen::factory()->create(['tipo_examen_id' => OrdenFactory::tipoExamen('tamiz')->id]);
+        $this->travelTo('2026-12-14 07:30:00');
+        Livewire::actingAs($this->doctora)->test(Pendientes::class)
+            ->assertSeeHtml($this->abrir)
+            ->call('abrirHistoria', $this->cita->id, $this->examenId)
+            ->assertHasErrors('historia') // Sin la firma no se abre.
+            ->assertHasNoErrors('examen')
+            ->assertSee('Falta firmar el consentimiento');
+    });
+
+    it('marca que no se presentó y pasa a Incumplidos', function () {
+        $this->travelTo('2026-12-14 09:00:00');
+
+        Livewire::actingAs($this->registrador)->test(Pendientes::class)
+            ->assertDontSeeHtml($this->abrir)
+            ->call('noSePresento', $this->cita->id)
+            ->assertHasNoErrors()
+            ->assertSee('Asignados (0)')->assertSee('Incumplidos (1)');
+    });
+
+    it('una doctora no abre ni marca la cita de otra', function () {
+        $this->travelTo('2026-12-14 09:00:00');
+        $otra = User::factory()->create()->assignRole(Rol::Profesional->value);
+        Profesional::factory()->for($otra, 'usuario')->create();
+        $pantalla = fn () => Livewire::actingAs($otra)->test(Pendientes::class);
+
+        $pantalla()->assertSee('Laura Prueba')->assertDontSeeHtml($this->abrir)->assertDontSeeHtml("noSePresento({$this->cita->id})");
+        $pantalla()->call('noSePresento', $this->cita->id)->assertNotFound();
+        $pantalla()->call('abrirHistoria', $this->cita->id, $this->examenId)->assertNotFound();
+    });
+});
+
+it('el menú deja arriba lo diario y agrupa las consultas, abiertas solo en sus pantallas', function () {
+    $this->actingAs($this->doctora);
+    $abierto = fn (string $ruta) => preg_match('/<ui-disclosure[^>]*\sopen\b[^>]*>(?:(?!<\/ui-disclosure>).)*Exámenes cerrados/su', (string) $this->get(route($ruta))->assertOk()->getContent()) === 1;
+
+    $this->get(route('inicio'))->assertSeeInOrder(['Agenda', 'Pacientes', 'Consultas', 'Pendientes', 'Buscar órdenes', 'Exámenes cerrados']);
+    expect($abierto('inicio'))->toBeFalse()
+        ->and($abierto('agenda.pendientes'))->toBeTrue()
+        ->and($abierto('reportes.examenes-cerrados'))->toBeTrue();
+});

@@ -44,9 +44,11 @@ Registra pacientes, empresas, órdenes y firmas, y agenda las citas. No abre la 
    hay, pase a la siguiente con la flecha. Una cita lleva los exámenes marcados; el que desmarque queda para después.
 6. **Cambiar o cancelar.** «Cambiar hora» mueve la cita. «Cancelar cita» pide el motivo y qué pasa con los exámenes:
    «Se harán otro día» (quedan Aplazados) o «Ya no se harán» (quedan Cancelados; no se deshace).
-7. **Seguimiento.** Pendientes muestra lo que falta en los últimos 180 días (asignados, en proceso, incumplidos).
+7. **Seguimiento.** Está en el menú, en «Consultas». Pendientes muestra lo que falta en los últimos 180 días (asignados,
+   en proceso, incumplidos); desde cada renglón se agenda, se cambia la fecha o se marca «No se presentó», y el nombre
+   lleva a la ficha.
    Buscar órdenes filtra por trabajador, número, empresa, examen, estado y fechas. Exámenes cerrados lista lo
-   terminado, sin resultados, y se exporta a Excel.
+   terminado, sin resultados, y se exporta a Excel; la doctora puede abrir la historia desde el renglón.
 8. **Importar desde Excel.** «Importar desde Excel» descarga la plantilla, recibe el archivo y procesa en segundo
    plano. Las filas rechazadas se descargan con su motivo. Los importados quedan «incompletos» hasta tomarles la foto
    en la sede; a un registro incompleto no se le abre orden.
@@ -70,7 +72,7 @@ Es la única que ve, diligencia y cierra la historia clínica. También puede re
    se abre la historia.
 5. **Diligenciar.** La historia va por secciones (a la izquierda, con lo que falta en cada una). Se guarda sola cada
    cierto tiempo y al cambiar de sección; «Guardar ahora» guarda en el momento. Un dato inválido se marca en rojo y
-   no se guarda, pero lo demás sí.
+   no se guarda, pero lo demás sí. «Siguiente» queda siempre a la vista, abajo.
    - Si el paciente ya tiene una historia cerrada del mismo examen, «Traer de esa historia» copia sus antecedentes y
      trabajos anteriores. Quedan en amarillo, «Por confirmar»: toque la respuesta para confirmarla o elija la otra si
      cambió. «Confirmar los negativos» los confirma juntos; cada positivo se confirma uno por uno. No se puede cerrar

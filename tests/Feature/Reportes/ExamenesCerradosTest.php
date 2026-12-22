@@ -95,3 +95,13 @@ it('lo abren el Registrador y la profesional; el Super admin y la empresa no', f
 it('el Excel rechaza filtros mal escritos', function () {
     $this->getJson(route('reportes.examenes-cerrados.excel', ['desde' => 'ayer', 'convenio' => '1 or 1=1']))->assertJsonValidationErrors(['desde', 'convenio']);
 });
+
+it('la profesional abre la historia desde el renglón; el Registrador solo la ficha del paciente', function () {
+    $historia = route('hc.ver', $this->voz);
+    $ficha = route('pacientes.editar', $this->voz->orden->paciente);
+
+    Livewire::test(ExamenesCerrados::class)->assertSeeHtml($ficha)->assertDontSeeHtml($historia)->assertDontSee('Acciones');
+
+    $this->actingAs(User::factory()->create()->assignRole(Rol::Profesional->value));
+    Livewire::test(ExamenesCerrados::class)->assertSeeHtml($ficha)->assertSeeHtml($historia);
+});

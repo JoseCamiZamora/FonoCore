@@ -69,7 +69,7 @@
                             @foreach ($proximas as $cita)
                                 <li wire:key="proxima-{{ $cita->id }}">
                                     <span class="font-semibold tabular-nums">{{ $cita->inicio->timezone(config('app.timezone'))->translatedFormat('D d/m/Y · H:i') }}</span><br>
-                                    {{ $cita->examenes->map(fn ($e) => $e->tipoExamen->nombre)->join(', ', ' y ') }} · {{ $cita->profesional->usuario->name }}
+                                    {{ $cita->examenes->where('estado', \App\Enums\EstadoExamen::Asignado)->map(fn ($e) => $e->tipoExamen->nombre)->join(', ', ' y ') }} · {{ $cita->profesional->usuario->name }}
                                 </li>
                             @endforeach
                         </ul>

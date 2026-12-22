@@ -78,7 +78,14 @@
                 </div>
             @endif
 
-            <div class="flex flex-wrap justify-between gap-3">
+            {{-- Siempre a la vista mientras haya una sección siguiente: es lo que más se usa. --}}
+            <div
+                @if ($siguiente) data-barra-historia @endif
+                @class([
+                    'flex flex-wrap justify-between gap-3',
+                    'sticky bottom-0 z-10 rounded-t-xl border border-b-0 border-zinc-200 bg-white px-6 py-3 dark:border-zinc-700 dark:bg-zinc-900' => $siguiente,
+                ])
+            >
                 <div>
                     @if ($anterior)
                         <flux:button x-on:click="irA('{{ $anterior }}')">Anterior</flux:button>

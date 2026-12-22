@@ -7,6 +7,11 @@
     @if (session('estado'))
         <flux:callout variant="success" icon="check-circle" :heading="session('estado')" />
     @endif
+    @foreach (['historia', 'cita'] as $campo)
+        @error($campo)
+            <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
+        @enderror
+    @endforeach
 
     <nav aria-label="Estado de los exámenes" class="flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-700">
         @foreach ($pestanas as $clave => $datos)
@@ -60,7 +65,7 @@
                 @php($paciente = $fila->orden->paciente)
                 <flux:table.row :key="$fila->id">
                     <flux:table.cell>
-                        <span class="block font-semibold">{{ $paciente->nombre_completo }}</span>
+                        <div><flux:link :href="route('pacientes.editar', ['paciente' => $paciente, 'seccion' => 'ordenes'])" wire:navigate class="font-semibold">{{ $paciente->nombre_completo }}</flux:link></div>
                         <span class="tabular-nums">{{ $paciente->tipoDocumento->codigo }} {{ $paciente->numero_documento }}</span>
                     </flux:table.cell>
                     <flux:table.cell class="tabular-nums">
@@ -81,6 +86,7 @@
                         @endif
                     </flux:table.cell>
                     <flux:table.cell align="end">
+                        <div class="flex flex-wrap justify-end gap-2">
                         @if ($fila->sePuedeAgendar())
                             @can('create', \App\Models\Cita::class)
                                 <flux:button size="sm" variant="primary" :href="route('pacientes.ordenes.agendar', ['paciente' => $paciente, 'orden' => $fila->orden])" wire:navigate>Agendar</flux:button>
@@ -95,8 +101,21 @@
                                 <flux:button size="sm" variant="ghost" wire:click="abrirSacarExamen({{ $examen->id }})">Otra fecha o cancelar</flux:button>
                             @endcan
                         @endif
+                        @if ($fila->cita && $fila->estado === \App\Enums\EstadoExamen::Asignado)
+                            @if ($this->sePuedeAbrir($fila))
+                                <flux:button size="sm" variant="primary" wire:click="abrirHistoria({{ $fila->cita_id }}, {{ $fila->id }})" aria-label="Abrir la historia de {{ $fila->tipoExamen->nombre }} de {{ $paciente->nombre_completo }}">Abrir historia</flux:button>
+                            @endif
+                            @if ($this->sePuedeMarcar($fila->cita))
+                                <flux:button size="sm" wire:click="noSePresento({{ $fila->cita_id }})" wire:confirm="¿Marcar que {{ $paciente->nombre_completo }} no se presentó? Vale para todos los exámenes de esa cita.">No se presentó</flux:button>
+                            @endif
+                            @if ($fila->cita->sePuedeCambiar())
+                                @can('update', $fila->cita)
+                                    <flux:button size="sm" :href="route('pacientes.ordenes.reprogramar', ['paciente' => $paciente, 'orden' => $fila->orden, 'cita' => $fila->cita])" wire:navigate aria-label="Cambiar la fecha de la cita de {{ $paciente->nombre_completo }}">Cambiar fecha</flux:button>
+                                @endcan
+                            @endif
+                        @endif
                         <x-enlace-historia :examen="$fila" />
-                        <flux:button size="sm" :href="route('pacientes.editar', ['paciente' => $paciente, 'seccion' => 'ordenes'])" wire:navigate>Ver</flux:button>
+                        </div>
                     </flux:table.cell>
                 </flux:table.row>
             @empty

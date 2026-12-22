@@ -6,5 +6,5 @@
         <span x-show="! guardando && ! fallo && ! sucio">{{ $errors->has('respuestas.*') ? 'Guardado, salvo los datos con error' : ( $examen->guardado_en ? \App\Support\Examenes\TextoGuardado::de($examen->guardado_en) : 'Sin cambios') }}</span>
     </p>
     <flux:button x-on:click="llamar('guardar')">Guardar ahora</flux:button>
-    <flux:button variant="primary" x-on:click="llamar('seguirDespues')" x-bind:disabled="guardando">Guardar y seguir después</flux:button>
+    <flux:button x-on:click="llamar('seguirDespues')" x-bind:disabled="guardando">Guardar y seguir después</flux:button>
 </div>
