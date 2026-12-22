@@ -4,27 +4,24 @@ namespace App\Actions\Agenda;
 
 use App\Models\Disponibilidad;
 use App\Models\Profesional;
+use App\Support\Agenda\CrucesDisponibilidad;
 use App\Support\Agenda\DatosDisponibilidad;
-use Illuminate\Support\Collection;
+use App\Support\Agenda\Publicacion;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Publica un espacio de atención, o uno por cada día marcado si se repite (HC-F2-01). Si alguno se cruza
- * con otro ya publicado, no se publica ninguno y se dice en qué fechas está el cruce.
+ * Publica un espacio de atención, o uno por cada día marcado si se repite (HC-F2-01). Al repetir, los días que ya
+ * tienen horas que se cruzan se saltan y se devuelven aparte (F5-10); si no queda ninguno por publicar, es un error.
  */
 class PublicarDisponibilidad
 {
-    /** Fechas con cruce que se nombran en el mensaje; de las demás se dice cuántas son. */
-    private const FECHAS_EN_MENSAJE = 6;
-
     /**
      * @param  array<string, mixed>  $datos
-     * @return Collection<int, Disponibilidad>
      *
      * @throws ValidationException
      */
-    public function __invoke(Profesional $profesional, array $datos): Collection
+    public function __invoke(Profesional $profesional, array $datos): Publicacion
     {
         $espacios = DatosDisponibilidad::espacios($datos);
 
@@ -32,30 +29,23 @@ class PublicarDisponibilidad
             // Bloquear a la profesional pone en fila los cambios de su agenda: aquí, al agendar y al reprogramar.
             Profesional::whereKey($profesional->id)->lockForUpdate()->firstOrFail();
 
-            // Una sola consulta para todo el rango: al repetir pueden ser más de cien espacios.
-            $publicados = Disponibilidad::where('profesional_id', $profesional->id)
-                ->entre($espacios[0]['inicio'], $espacios[count($espacios) - 1]['fin'])
-                ->get();
+            ['libres' => $libres, 'cruzados' => $cruzados] = CrucesDisponibilidad::separar($profesional, $espacios);
 
-            $cruces = collect($espacios)->filter(fn (array $e) => $publicados->contains(
-                fn (Disponibilidad $d) => $d->inicio < $e['fin'] && $d->fin > $e['inicio']
-            ));
-
-            if ($cruces->isNotEmpty()) {
+            if ($libres === []) {
                 throw ValidationException::withMessages([
-                    'desde' => 'Ya tiene un espacio publicado que se cruza con este horario: '
-                        .$cruces->take(self::FECHAS_EN_MENSAJE)->map(fn (array $e) => $e['inicio']->format('d/m/Y'))->implode(', ')
-                        .($cruces->count() > self::FECHAS_EN_MENSAJE ? ' y '.($cruces->count() - self::FECHAS_EN_MENSAJE).' más' : '').'.',
+                    'desde' => 'Ya tiene un espacio publicado que se cruza con este horario: '.CrucesDisponibilidad::enumerar($cruzados).'.',
                 ]);
             }
 
-            return collect($espacios)->map(function (array $espacio) use ($profesional) {
+            $publicados = collect($libres)->map(function (array $espacio) use ($profesional) {
                 $disponibilidad = new Disponibilidad($espacio);
                 $disponibilidad->profesional()->associate($profesional);
                 $disponibilidad->save();
 
                 return $disponibilidad;
             });
+
+            return new Publicacion($publicados, $cruzados);
         });
     }
 }

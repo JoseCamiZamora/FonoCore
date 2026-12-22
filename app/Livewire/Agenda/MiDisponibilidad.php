@@ -10,6 +10,7 @@ use App\Models\Examen;
 use App\Models\Orden;
 use App\Models\Profesional;
 use App\Support\Agenda\Bloque;
+use App\Support\Agenda\CrucesDisponibilidad;
 use App\Support\Agenda\DatosDisponibilidad;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -85,14 +86,16 @@ class MiDisponibilidad extends Component
         $profesional = $this->profesional();
         abort_if($profesional === null, 403);
 
-        $espacios = $this->form->publicar($profesional);
+        $publicacion = $this->form->publicar($profesional);
+        $espacios = $publicacion->espacios;
         $primero = $espacios->firstOrFail()->inicio;
         $this->irA($primero);
         $this->form->iniciar($primero);
 
-        session()->now('estado', $espacios->count() === 1
+        session()->now('estado', ($espacios->count() === 1
             ? 'Espacio publicado.'
-            : "Se publicaron {$espacios->count()} espacios, del {$primero->format('d/m/Y')} al {$espacios->last()?->inicio->format('d/m/Y')}.");
+            : "Se publicaron {$espacios->count()} espacios, del {$primero->format('d/m/Y')} al {$espacios->last()?->inicio->format('d/m/Y')}.")
+            .($publicacion->saltados === [] ? '' : ' Se saltaron los días que ya tenían horas: '.CrucesDisponibilidad::enumerar($publicacion->saltados).'.'));
     }
 
     public function editar(int $id): void

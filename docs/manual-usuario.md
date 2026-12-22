@@ -57,7 +57,9 @@ Es la única que ve, diligencia y cierra la historia clínica. También puede re
 
 1. **Publicar horas.** En Mi disponibilidad elija fecha (viene puesta la de hoy), desde, hasta y minutos por cita.
    «Repetir en otros días» publica las mismas horas todos los días marcados hasta la fecha que diga, incluida; para
-   repetir solo los jueves, deje marcado solo el jueves. FonoCore no deja publicar dos espacios que se crucen. También
+   repetir solo los jueves, deje marcado solo el jueves. Al repetir, los festivos no se
+   publican (salvo que marque «Publicar también los festivos») y se saltan los días que ya tienen horas que se cruzan;
+   antes de publicar se dice cuáles. FonoCore no deja publicar dos espacios que se crucen. También
    se llega con «Publicar horas» desde Inicio o desde la Agenda de un día sin horas, con esa fecha ya puesta.
 2. **Atender.** En Inicio o en la Agenda aparecen sus citas. Desde el día de la cita, y con el consentimiento firmado,
    se abre la historia.

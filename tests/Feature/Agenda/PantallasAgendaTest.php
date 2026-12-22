@@ -124,6 +124,33 @@ describe('mi disponibilidad', function () {
         expect(Disponibilidad::count())->toBe(7);
     });
 
+    it('antes de publicar dice qué festivos y qué días con horas se saltan', function () {
+        Disponibilidad::factory()->for($this->profesional)->el('2026-12-31')->create();
+
+        Livewire::actingAs($this->doctora)->test(MiDisponibilidad::class)
+            ->set('form.fecha', '2026-12-24')
+            ->assertDontSee('Publicar también los festivos')
+            ->set('form.repite', true)
+            ->set('form.repetir_hasta', '2027-01-02')
+            ->assertSee('Publicar también los festivos')
+            ->assertSee('viernes 25 de diciembre (Navidad), viernes 1 de enero (Año Nuevo)')
+            ->assertSee('Se publican 6 días, del jueves 24 de diciembre al sábado 2 de enero. Se saltan los que ya tienen horas que se cruzan: 31/12/2026.')
+            ->set('form.incluir_festivos', true)
+            ->assertSee('Se publican 8 días')
+            ->set('form.incluir_festivos', false)
+            ->call('publicar')
+            ->assertHasNoErrors()
+            ->assertSee('Se publicaron 6 espacios, del 24/12/2026 al 02/01/2027. Se saltaron los días que ya tenían horas: 31/12/2026.');
+
+        expect(Disponibilidad::count())->toBe(7);
+    });
+
+    it('avisa si la fecha de un solo espacio es festivo', function () {
+        Livewire::actingAs($this->doctora)->test(MiDisponibilidad::class)
+            ->set('form.fecha', '2026-12-25')
+            ->assertSee('Ojo: el viernes 25 de diciembre es festivo (Navidad).');
+    });
+
     it('muestra solo sus citas, con el trabajador y los exámenes', function () {
         publicarMartes($this->profesional);
         citaDeLaOrden($this->orden, $this->profesional);

@@ -14,9 +14,10 @@ final class DatosDisponibilidad
 {
     /**
      * Valida y devuelve los espacios que salen de los datos: uno, o uno por cada día
-     * marcado de la semana, desde la fecha hasta «repetir_hasta» (las dos incluidas), si se repite.
+     * marcado de la semana, desde la fecha hasta «repetir_hasta» (las dos incluidas), si se repite. Al repetir, los
+     * festivos se dejan por fuera salvo que se pida incluirlos (F5-10).
      *
-     * @param  array<string, mixed>  $datos  fecha, desde, hasta, duracion, repite, repetir_hasta y dias (de 1, lunes, a 7).
+     * @param  array<string, mixed>  $datos  fecha, desde, hasta, duracion, repite, repetir_hasta, dias (de 1, lunes, a 7) e incluir_festivos.
      * @return non-empty-list<array{inicio: CarbonImmutable, fin: CarbonImmutable, duracion_minutos: int}>
      *
      * @throws ValidationException
@@ -77,6 +78,14 @@ final class DatosDisponibilidad
 
             if ($dias === []) {
                 throw ValidationException::withMessages(['dias' => 'Entre esas fechas no cae ninguno de los días marcados.']);
+            }
+
+            if (! filter_var($datos['incluir_festivos'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $dias = array_values(array_filter($dias, fn (CarbonImmutable $dia) => FestivosColombia::nombre($dia) === null));
+            }
+
+            if ($dias === []) {
+                throw ValidationException::withMessages(['dias' => 'Todos los días marcados entre esas fechas son festivos.']);
             }
         }
 
