@@ -8,7 +8,7 @@ namespace App\Domain\Plantillas;
 final readonly class Campo
 {
     /** Claves de los datos de los componentes propios (App\Support\Examenes\WidgetsHistoria). */
-    private const RESERVADAS = ['equipo_id', 'umbrales', 'diagnosticos', 'recomendaciones', 'vhi10', 'remisiones', 'examen'];
+    private const RESERVADAS = ['equipo_id', 'umbrales', 'diagnosticos', 'recomendaciones', 'vhi10', 'remisiones', 'examen', 'motivo_remision'];
 
     private const CLAVES = ['clave', 'tipo', 'etiqueta', 'obligatorio', 'opciones', 'estilo', 'min', 'max', 'paso', 'ayuda', 'si', 'columnas', 'sugerencia', 'certificado', 'resultados', 'impreso'];
 
@@ -120,6 +120,19 @@ final readonly class Campo
         sort($valores);
 
         return $this->tipo === TipoCampo::Opcion && $valores === ['negativo', 'positivo'];
+    }
+
+    /**
+     * Hallazgo del examen que se responde Normal o Anormal (otoscopia, órganos). No lo es un resultado que propone el
+     * sistema o que ve la empresa: esos se deciden siempre uno por uno.
+     */
+    public function esHallazgo(): bool
+    {
+        return $this->tipo === TipoCampo::Opcion
+            && $this->sugerencia === null
+            && $this->certificado === null
+            && isset($this->opciones['normal'], $this->opciones['anormal'])
+            && array_diff(array_keys($this->opciones), ['normal', 'anormal', 'no_se_evalua']) === [];
     }
 
     public function maximoDeFilas(): int

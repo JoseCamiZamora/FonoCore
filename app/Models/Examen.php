@@ -42,6 +42,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $plantilla_id
  * @property array<string, mixed>|null $respuestas
  * @property int $revision
+ * @property int|null $traido_de_id Historia cerrada de la que se trajeron antecedentes (HC-F5-08)
+ * @property list<string>|null $por_confirmar Campos traídos que la profesional todavía no confirma
  * @property list<array{titulo: string, datos: list<array{etiqueta: string, valor: string}>}>|null $encabezado
  * @property CarbonImmutable|null $iniciado_en
  * @property CarbonImmutable|null $guardado_en
@@ -87,6 +89,7 @@ class Examen extends Model implements Auditable
         'motivo_cancelacion' => DatoReservado::class,
         'motivo_aplazamiento' => DatoReservado::class,
         'respuestas' => DatoReservado::class,
+        'por_confirmar' => DatoReservado::class,
         'encabezado' => DatoReservado::class,
         'calculos' => DatoReservado::class,
     ];
@@ -96,6 +99,7 @@ class Examen extends Model implements Auditable
         return [
             'estado' => EstadoExamen::class,
             'respuestas' => 'array',
+            'por_confirmar' => 'array',
             'revision' => 'integer',
             'encabezado' => 'array',
             'calculos' => 'array',

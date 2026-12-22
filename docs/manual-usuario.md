@@ -1,6 +1,6 @@
 # Manual corto de FonoCore
 
-Guía de uso por rol. Describe las pantallas tal como quedaron el 18 de diciembre de 2026; se actualiza en F6 después de
+Guía de uso por rol. Describe las pantallas tal como quedaron el 22 de diciembre de 2026; se actualiza en F6 después de
 la capacitación con la profesional.
 
 > Mientras falten los datos de la profesional (`docs/datos-profesional.md`), las plantillas, los cortes clínicos y los
@@ -62,7 +62,15 @@ Es la única que ve, diligencia y cierra la historia clínica. También puede re
 3. **Diligenciar.** La historia va por secciones (a la izquierda, con lo que falta en cada una). Se guarda sola cada
    cierto tiempo y al cambiar de sección; «Guardar ahora» guarda en el momento. Un dato inválido se marca en rojo y
    no se guarda, pero lo demás sí.
+   - Si el paciente ya tiene una historia cerrada del mismo examen, «Traer de esa historia» copia sus antecedentes y
+     trabajos anteriores. Quedan en amarillo, «Por confirmar»: toque la respuesta para confirmarla o elija la otra si
+     cambió. «Confirmar los negativos» los confirma juntos; cada positivo se confirma uno por uno. No se puede cerrar
+     mientras falte alguno. «Quitar lo que falta confirmar» los deja otra vez sin responder.
    - En Antecedentes, marque primero los positivos y luego «Marcar los demás como Negativo».
+   - En la otoscopia y en los órganos fonoarticulatorios, marque primero lo que no esté normal y luego «Marcar los demás
+     como Normal». «Deshacer» los quita.
+   - «Mis frases», junto a los campos de texto y al motivo de cada remisión, guarda lo que usted repite para insertarlo
+     con un clic. Solo usted las ve; no escriba en ellas datos de un paciente.
    - En Audiometría, elija el audiómetro (avisa si la calibración venció) y escriba los umbrales: el audiograma y los
      cálculos se actualizan solos.
    - En el VHI-10, el puntaje se suma solo; «Aceptar las sugerencias» pone la interpretación que propone el sistema.
@@ -75,7 +83,8 @@ Es la única que ve, diligencia y cierra la historia clínica. También puede re
 4. **Guardar y seguir después.** Si faltan datos, deja la historia En proceso; se retoma desde Inicio con «Continuar».
 5. **Cerrar.** En «Revisar y cerrar» se ve todo lo respondido. «Cerrar historia» pide confirmación: después **no se
    puede modificar**. Al cerrar se generan la historia en PDF (reservada: solo para el trabajador y el archivo) y el
-   certificado para la empresa.
+   certificado para la empresa. Enseguida se muestra qué sigue: el otro examen de la misma cita, si tiene, y su próxima
+   cita de hoy.
 6. **Corregir una historia cerrada.** Solo con una nota aclaratoria (motivo y texto), que queda con su nombre, fecha y
    hora. Si la nota corrige lo que ve la empresa, marque «También corrige el certificado»: sale una versión nueva y la
    empresa ve solo esa.

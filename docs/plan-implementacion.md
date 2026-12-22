@@ -343,6 +343,7 @@ Guardar en `prompts/` del repositorio (`prompts/HC-F0-01.md`...), uno por entreg
 | `HC-F5-05` | Correcciones del recorrido completo en el navegador y presentación del PDF |
 | `HC-F5-06` | Inicio por rol y consulta de la auditoría para el Super admin |
 | `HC-F5-07` | Revisión general antes de la entrega: navegador con los cuatro roles, seguridad, volumen y manual corto |
+| `HC-F5-08` | Consulta más rápida: traer antecedentes de la última historia, marcar Normal, frases guardadas y qué sigue al cerrar |
 | `HC-F5.5-01` | Despliegue a Laravel Cloud (staging y producción) |
 
 Cada prompt debe citar la sección de este plan que implementa, los archivos esperados y las pruebas que deben pasar.

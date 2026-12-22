@@ -24,6 +24,10 @@
             <flux:callout variant="warning" icon="exclamation-triangle" heading="Esta historia se hizo con una plantilla de prueba, sin la aprobación de la profesional." />
         @endif
 
+        @if ($queSigue)
+            @include('livewire.examen.que-sigue')
+        @endif
+
         <div @class(['grid items-start gap-5', 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' => $cerrada])>
             <div class="flex min-w-0 flex-col gap-5">
                 @include('livewire.examen.datos-heredados')

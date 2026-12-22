@@ -19,7 +19,7 @@
                         @php($filas = $campo->tipo === \App\Domain\Plantillas\TipoCampo::Filas ? (array) ($respuestas[$campo->clave] ?? []) : [])
                         @php($texto = $campo->texto($respuestas[$campo->clave] ?? null))
                         <div @class(['flex flex-wrap justify-between gap-x-4 border-t border-zinc-100 py-2 text-sm dark:border-zinc-800', 'sm:col-span-2' => $filas !== [] || mb_strlen((string) $texto) > 60])>
-                            <dt class="text-zinc-600 dark:text-zinc-300">{{ $campo->etiqueta }}</dt>
+                            <dt class="text-zinc-600 dark:text-zinc-300">{{ $campo->etiqueta }}@if (in_array($campo->clave, $porConfirmarVigentes ?? $examen->por_confirmar ?? [], true)) <span class="font-semibold text-amber-800 dark:text-amber-300">(por confirmar)</span>@endif</dt>
                             @if ($filas !== [])
                                 <dd class="w-full">
                                     <ul class="list-disc ps-5">

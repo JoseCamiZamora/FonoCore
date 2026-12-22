@@ -2,11 +2,8 @@
 
 namespace App\Livewire;
 
-use App\Actions\Examenes\IniciarExamen;
 use App\Enums\Permiso;
-use App\Models\Cita;
 use App\Models\Paciente;
-use App\Models\Profesional;
 use App\Support\Inicio\ResumenInicio;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
@@ -20,6 +17,8 @@ use Livewire\Component;
 #[Title('Inicio')]
 class Inicio extends Component
 {
+    use AbreHistorias;
+
     public string $documento = '';
 
     /** Busca al paciente que llegó: abre su ficha, o el registro si no existe. */
@@ -43,17 +42,6 @@ class Inicio extends Component
         };
     }
 
-    /** Abre la historia de un examen de su cita de hoy, como lo hace la agenda. */
-    public function abrirHistoria(int $citaId, int $examenId): void
-    {
-        $profesional = $this->profesional() ?? abort(403);
-        $examen = Cita::where('profesional_id', $profesional->id)->findOrFail($citaId)->examenes->firstWhere('id', $examenId) ?? abort(404);
-        $this->authorize('diligenciar', $examen);
-
-        app(IniciarExamen::class)($examen, $profesional);
-        $this->redirectRoute('hc.diligenciar', $examen, navigate: true);
-    }
-
     private function sinPaciente(string $numero): void
     {
         if (auth()->user()?->can('create', Paciente::class) !== true) {
@@ -64,13 +52,6 @@ class Inicio extends Component
 
         session()->flash('aviso', "No hay un paciente con el documento {$numero}. Regístrelo aquí.");
         $this->redirectRoute('pacientes.registrar', navigate: true);
-    }
-
-    private function profesional(): ?Profesional
-    {
-        $usuario = auth()->user();
-
-        return $usuario?->can(Permiso::DiligenciarHistoriaClinica->value) ? $usuario->profesional : null;
     }
 
     public function render(): View

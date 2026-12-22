@@ -11,6 +11,7 @@ use App\Support\Documentos\FirmaHistoria;
 use App\Support\Examenes\CalculosHistoria;
 use App\Support\Examenes\EncabezadoHistoria;
 use App\Support\Examenes\EquivalenciasCie;
+use App\Support\Examenes\HistoriaAnterior;
 use App\Support\Examenes\ParametrosClinicos;
 use App\Support\Examenes\RevisionRespuestas;
 use App\Support\Examenes\WidgetsHistoria;
@@ -27,6 +28,8 @@ use Illuminate\Validation\ValidationException;
  * (sugerencias_clinicas, regla 7) y, si ella lo decidió, la deja como audiometría base del trabajador. Con los
  * diagnósticos (HC-F3-04) aprende las equivalencias CIE-10 → CIE-11 que todavía no existían.
  *
+ * No cierra si queda algo traído de una historia anterior sin confirmar (HC-F5-08).
+ *
  * Guarda los datos de quien firma como están hoy y encola la historia en PDF y el certificado (HC-F5-01).
  */
 class CerrarExamen
@@ -38,12 +41,13 @@ class CerrarExamen
     /**
      * @param  array<array-key, mixed>  $respuestas
      * @param  array<array-key, mixed>  $widgets  ['equipo_id' => ..., 'umbrales' => ...] (WidgetsHistoria)
+     * @param  list<string>|null  $porConfirmar  Lo que sigue por confirmar en la pantalla; null si no cambió
      *
      * @throws ValidationException Con los errores por campo, o en "examen" si no depende de una respuesta.
      */
-    public function __invoke(Examen $examen, array $respuestas, int $revision, array $widgets = []): Examen
+    public function __invoke(Examen $examen, array $respuestas, int $revision, array $widgets = [], ?array $porConfirmar = null): Examen
     {
-        return DB::transaction(function () use ($examen, $respuestas, $revision, $widgets) {
+        return DB::transaction(function () use ($examen, $respuestas, $revision, $widgets, $porConfirmar) {
             $vigente = $this->bloquear($examen, $revision);
 
             if ($vigente->profesional?->datosCompletos() !== true) {
@@ -54,9 +58,12 @@ class CerrarExamen
             $plantilla = $vigente->plantilla()->firstOrFail()->plantilla();
             $finales = Respuestas::soloLasQueAplican($plantilla, Respuestas::limpiar($plantilla, $respuestas));
             [$datos, $erroresWidgets] = WidgetsHistoria::validar($plantilla, $vigente, $widgets, $parametros);
+            $faltan = $vigente->por_confirmar ?? [];
+            $faltan = HistoriaAnterior::porConfirmar($plantilla, $porConfirmar === null ? $faltan : array_intersect($faltan, $porConfirmar), $finales);
             $errores = RevisionRespuestas::errores($plantilla, $finales, cierre: true)
                 + $erroresWidgets
-                + WidgetsHistoria::faltantes($plantilla, $datos, $parametros, $vigente);
+                + WidgetsHistoria::faltantes($plantilla, $datos, $parametros, $vigente)
+                + HistoriaAnterior::faltanConfirmar($plantilla, $faltan);
 
             if ($errores !== []) {
                 throw ValidationException::withMessages($errores);
@@ -82,6 +89,7 @@ class CerrarExamen
 
             $vigente->forceFill([
                 'respuestas' => $finales,
+                'por_confirmar' => null,
                 'encabezado' => EncabezadoHistoria::de($vigente),
                 'calculos' => $calculos,
                 'firma' => FirmaHistoria::de($vigente->profesional),

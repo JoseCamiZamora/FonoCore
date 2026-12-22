@@ -17,6 +17,11 @@
                         <flux:error name="remisiones.{{ $remision->id }}.destino" />
                     @endif
                     <flux:input wire:model="remisiones.{{ $remision->id }}.motivo" aria-label="Motivo de la remisión a {{ $remision->nombre }}" placeholder="Motivo (obligatorio para cerrar)" maxlength="{{ \App\Support\Examenes\RemisionesHistoria::MAX_MOTIVO }}" />
+                    @php($destinoFrases = "remision:{$remision->id}")
+                    <div><flux:button size="sm" variant="ghost" x-on:click="$wire.alternarFrases('{{ $destinoFrases }}')" aria-expanded="{{ $this->frasesEn === $destinoFrases ? 'true' : 'false' }}" aria-label="Mis frases para el motivo de {{ $remision->nombre }}">{{ $this->frasesEn === $destinoFrases ? 'Cerrar mis frases' : 'Mis frases' }}</flux:button></div>
+                    @if ($this->frasesEn === $destinoFrases)
+                        @include('livewire.examen.frases', ['destino' => $destinoFrases, 'etiqueta' => 'Motivo de la remisión'])
+                    @endif
                 </div>
                 <div class="w-full"><flux:error name="remisiones.{{ $remision->id }}" /></div>
             </div>

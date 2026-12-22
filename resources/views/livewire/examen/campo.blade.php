@@ -6,6 +6,7 @@
     $modelo = "respuestas.{$campo->clave}";
     $etiqueta = $campo->etiqueta.($campo->obligatorio ? ' *' : '');
     $ancho = in_array($campo->tipo, [\App\Domain\Plantillas\TipoCampo::TextoLargo, \App\Domain\Plantillas\TipoCampo::Filas, \App\Domain\Plantillas\TipoCampo::Casillas], true) ? 'sm:col-span-2' : '';
+    $porConfirmarla = in_array($campo->clave, $porConfirmarVigentes, true);
 @endphp
 <div
     wire:key="campo-{{ $campo->clave }}"
@@ -19,11 +20,21 @@
             @elseif ($campo->enBotones)
                 <fieldset class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <legend class="sr-only">{{ $etiqueta }}</legend>
-                    <span aria-hidden="true" class="text-sm">{{ $campo->etiqueta }}</span>
+                    <span class="flex flex-col text-sm">
+                        <span aria-hidden="true">{{ $campo->etiqueta }}</span>
+                        @if ($porConfirmarla)
+                            <span class="text-xs font-semibold text-amber-800 dark:text-amber-300">Por confirmar</span>
+                        @endif
+                    </span>
                     <span class="flex gap-1.5">
                         @foreach ($campo->opciones as $valor => $texto)
-                            <label class="flex min-h-11 cursor-pointer items-center rounded-lg border border-zinc-300 px-3.5 text-sm font-semibold text-zinc-600 has-[:checked]:border-accent has-[:checked]:bg-accent/10 has-[:checked]:text-accent-content has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent dark:border-zinc-600 dark:text-zinc-300 {{ $valor === 'positivo' ? 'has-[:checked]:!border-amber-700 has-[:checked]:!bg-amber-50 has-[:checked]:!text-amber-900 dark:has-[:checked]:!bg-amber-950 dark:has-[:checked]:!text-amber-200' : '' }}">
-                                <input type="radio" wire:model="{{ $modelo }}" name="{{ $campo->clave }}" value="{{ $valor }}" class="sr-only" />
+                            <label @class([
+                                'flex min-h-11 cursor-pointer items-center rounded-lg border border-zinc-300 px-3.5 text-sm font-semibold text-zinc-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent dark:border-zinc-600 dark:text-zinc-300',
+                                'has-[:checked]:!border-amber-700 has-[:checked]:!bg-amber-50 has-[:checked]:!text-amber-900 dark:has-[:checked]:!bg-amber-950 dark:has-[:checked]:!text-amber-200' => $valor === 'positivo',
+                                'has-[:checked]:border-accent has-[:checked]:bg-accent/10 has-[:checked]:text-accent-content' => ! $porConfirmarla,
+                                'has-[:checked]:border-dashed has-[:checked]:border-amber-700 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-900 dark:has-[:checked]:border-amber-400 dark:has-[:checked]:bg-amber-950 dark:has-[:checked]:text-amber-200' => $porConfirmarla,
+                            ])>
+                                <input type="radio" wire:model="{{ $modelo }}" name="{{ $campo->clave }}" value="{{ $valor }}" @if ($porConfirmarla) x-on:click="confirmar('{{ $campo->clave }}')" @endif class="sr-only" />
                                 {{ $texto }}
                             </label>
                         @endforeach
@@ -54,7 +65,17 @@
             @break
 
         @case(\App\Domain\Plantillas\TipoCampo::TextoLargo)
-            <flux:textarea wire:model="{{ $modelo }}" :label="$etiqueta" rows="2" :maxlength="$campo->max ?? \App\Domain\Plantillas\ReglasValidacion::MAX_TEXTO_LARGO" />
+            <flux:field>
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <flux:label>{{ $etiqueta }}</flux:label>
+                    <flux:button size="sm" variant="ghost" x-on:click="$wire.alternarFrases('{{ $campo->clave }}')" aria-expanded="{{ $this->frasesEn === $campo->clave ? 'true' : 'false' }}" aria-label="Mis frases para {{ $campo->etiqueta }}">{{ $this->frasesEn === $campo->clave ? 'Cerrar mis frases' : 'Mis frases' }}</flux:button>
+                </div>
+                <flux:textarea wire:model="{{ $modelo }}" rows="2" :maxlength="$campo->max ?? \App\Domain\Plantillas\ReglasValidacion::MAX_TEXTO_LARGO" />
+                <flux:error name="{{ $modelo }}" />
+            </flux:field>
+            @if ($this->frasesEn === $campo->clave)
+                @include('livewire.examen.frases', ['destino' => $campo->clave, 'etiqueta' => $campo->etiqueta])
+            @endif
             @break
 
         @case(\App\Domain\Plantillas\TipoCampo::Filas)
@@ -73,6 +94,12 @@
             />
     @endswitch
 
+    @if ($porConfirmarla && ! $campo->enBotones)
+        <div class="mt-2 flex flex-wrap items-center gap-3">
+            <span class="text-sm font-semibold text-amber-800 dark:text-amber-300">Por confirmar</span>
+            <flux:button size="sm" x-on:click="llamar('confirmar', '{{ $campo->clave }}')" x-bind:disabled="guardando" aria-label="Confirmar {{ $campo->etiqueta }}">Confirmar</flux:button>
+        </div>
+    @endif
     @if ($campo->ayuda)
         <flux:text class="mt-1 text-sm">{{ $campo->ayuda }}</flux:text>
     @endif
