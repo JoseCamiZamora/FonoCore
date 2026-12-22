@@ -71,6 +71,8 @@ class ExamenesCerrados extends Component
     public function render(): View
     {
         return view('livewire.reportes.examenes-cerrados', [
+            // El enlace a la historia sale solo para quien puede abrirla; el listado no muestra nada clínico.
+            'veClinico' => auth()->user()?->can('verClinico', new Examen) === true,
             'convenios' => Empresa::conOrdenes('empresa_convenio_id')->get(),
             'usuarias' => Empresa::conOrdenes('empresa_usuaria_id')->get(),
             'tiposExamen' => TipoExamen::orderBy('orden')->orderBy('nombre')->get(),

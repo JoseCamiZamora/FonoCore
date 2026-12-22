@@ -3,6 +3,8 @@
 namespace App\Livewire\Agenda;
 
 use App\Enums\EstadoExamen;
+use App\Enums\Permiso;
+use App\Livewire\AbreHistorias;
 use App\Models\Catalogos\TipoExamen;
 use App\Models\Cita;
 use App\Models\Empresa;
@@ -12,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -26,7 +29,10 @@ use Livewire\WithPagination;
 #[Title('Pendientes')]
 class Pendientes extends Component
 {
-    use CancelaExamenes, SacaExamenesDeCita, WithPagination;
+    use AbreHistorias {
+        abrirHistoria as private abrirLaHistoria;
+    }
+    use CancelaExamenes, MarcaNoSePresento, SacaExamenesDeCita, WithPagination;
 
     private const PESTANAS = [
         'asignados' => ['Asignados', [EstadoExamen::Asignado, EstadoExamen::Aplazado]],
@@ -87,6 +93,47 @@ class Pendientes extends Component
             ->orderBy('ordenes.consecutivo')
             ->orderBy('examenes.id')
             ->paginate((int) config('clinico.ordenes_por_pagina'));
+    }
+
+    /** Como AbreHistorias, pero su aviso va en "historia": aquí "examen" es un filtro. */
+    public function abrirHistoria(int $citaId, int $examenId): void
+    {
+        $this->resetErrorBag();
+
+        try {
+            $this->abrirLaHistoria($citaId, $examenId);
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages(['historia' => $e->getMessage()]);
+        }
+    }
+
+    /** La historia se abre desde el día de la cita y solo la abre su profesional (IniciarExamen). */
+    public function sePuedeAbrir(Examen $examen): bool
+    {
+        return $examen->estado === EstadoExamen::Asignado
+            && $examen->cita !== null
+            && ! $examen->cita->inicio->startOfDay()->isFuture()
+            && auth()->user()?->can('diligenciar', $examen) === true;
+    }
+
+    /** «No se presentó» se marca en la agenda propia, o en cualquiera si se pueden ver todas. */
+    public function sePuedeMarcar(Cita $cita): bool
+    {
+        return $cita->sePuedeMarcarIncumplida()
+            && auth()->user()?->can('update', $cita) === true
+            && ($this->veTodasLasAgendas() || $cita->profesional_id === auth()->user()->profesional?->id);
+    }
+
+    protected function citaPropia(int $citaId): Cita
+    {
+        return Cita::with('orden.paciente')
+            ->when(! $this->veTodasLasAgendas(), fn (Builder $q) => $q->where('profesional_id', auth()->user()->profesional->id ?? 0))
+            ->findOrFail($citaId);
+    }
+
+    private function veTodasLasAgendas(): bool
+    {
+        return auth()->user()?->can(Permiso::VerTodasLasAgendas->value) === true;
     }
 
     protected function ordenPropia(int $ordenId): Orden

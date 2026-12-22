@@ -49,6 +49,9 @@
             <flux:table.column>Convenio y usuaria</flux:table.column>
             <flux:table.column>Examen</flux:table.column>
             <flux:table.column>Profesional</flux:table.column>
+            @if ($veClinico)
+                <flux:table.column align="end">Acciones</flux:table.column>
+            @endif
         </flux:table.columns>
         <flux:table.rows>
             @forelse ($this->examenes as $fila)
@@ -57,7 +60,7 @@
                     <flux:table.cell class="tabular-nums">{{ $fila->cerrado_en?->timezone(config('app.timezone'))->format('d/m/Y') }}</flux:table.cell>
                     <flux:table.cell class="tabular-nums">{{ $orden->numero }}</flux:table.cell>
                     <flux:table.cell>
-                        <span class="block font-semibold">{{ $orden->paciente->nombre_completo }}</span>
+                        <div><flux:link :href="route('pacientes.editar', $orden->paciente)" wire:navigate class="font-semibold">{{ $orden->paciente->nombre_completo }}</flux:link></div>
                         <span class="tabular-nums">{{ $orden->paciente->tipoDocumento->codigo }} {{ $orden->paciente->numero_documento }}</span>
                     </flux:table.cell>
                     <flux:table.cell class="whitespace-normal">
@@ -71,10 +74,13 @@
                         <span class="block text-xs">{{ $orden->tipoEvaluacion->nombre }}</span>
                     </flux:table.cell>
                     <flux:table.cell>{{ $fila->profesional?->usuario->name }}</flux:table.cell>
+                    @if ($veClinico)
+                        <flux:table.cell align="end"><x-enlace-historia :examen="$fila" /></flux:table.cell>
+                    @endif
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="6">Ningún examen cerrado coincide con los filtros.</flux:table.cell>
+                    <flux:table.cell :colspan="$veClinico ? 7 : 6">Ningún examen cerrado coincide con los filtros.</flux:table.cell>
                 </flux:table.row>
             @endforelse
         </flux:table.rows>

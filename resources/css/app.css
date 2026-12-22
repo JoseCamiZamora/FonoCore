@@ -57,6 +57,11 @@
     @apply grid content-start gap-2;
 }
 
+/* La barra fija de «Siguiente» no tapa el campo al que se llega con el teclado. */
+html:has([data-barra-historia]) {
+    scroll-padding-bottom: 6rem;
+}
+
 /* Asterisco en los campos obligatorios de los formularios que lo piden. El lector de pantalla ya dice «obligatorio». */
 .con-obligatorios [data-flux-field]:has(> * [required], > [required]) > [data-flux-label]::after {
     content: '\00a0*' / '';

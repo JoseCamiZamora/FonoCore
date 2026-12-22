@@ -103,11 +103,13 @@ final class HistorialPaciente
         return $this->examenes()->filter(fn (Examen $examen) => $examen->sePuedeAgendar())->values();
     }
 
-    /** @return Collection<int, Cita> Citas programadas que todavía no pasan, la más cercana primero. */
+    /** @return Collection<int, Cita> Citas que todavía no pasan y con algún examen por hacer, la más cercana primero. */
     public function proximasCitas(): Collection
     {
         return $this->ordenes()->flatMap->citas
-            ->filter(fn (Cita $cita) => $cita->estado === EstadoCita::Programada && $cita->fin->isFuture())
+            ->filter(fn (Cita $cita) => $cita->estado === EstadoCita::Programada
+                && $cita->fin->isFuture()
+                && $cita->examenes->contains('estado', EstadoExamen::Asignado))
             ->sortBy(fn (Cita $cita) => $cita->inicio->getTimestamp())
             ->values();
     }

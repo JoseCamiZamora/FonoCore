@@ -1,15 +1,19 @@
 <?php
 
+use App\Actions\Agenda\AgendarExamenes;
 use App\Actions\Examenes\AgregarNotaAclaratoria;
 use App\Actions\Examenes\PublicarPlantillas;
+use App\Enums\EstadoExamen;
 use App\Enums\Rol;
 use App\Livewire\Registro\Pacientes\FormularioPaciente;
 use App\Livewire\Registro\Pacientes\PerfilPaciente;
 use App\Models\AudiometriaBase;
+use App\Models\Disponibilidad;
 use App\Models\Orden;
 use App\Models\Paciente;
 use App\Models\User;
 use App\Support\Documentos\ContenidoCertificado;
+use Carbon\CarbonImmutable;
 use Database\Seeders\CatalogosBaseSeeder;
 use Database\Seeders\RolesYPermisosSeeder;
 use Illuminate\Support\Facades\Storage;
@@ -91,6 +95,18 @@ describe('historial', function () {
             ->assertSee('Pendiente')
             ->assertSee("de la orden {$orden->numero}, sin cita")
             ->assertSee(route('pacientes.ordenes.agendar', ['paciente' => $this->paciente, 'orden' => $orden]));
+    });
+
+    it('en próximas citas solo salen las que tienen algún examen por hacer', function () {
+        $orden = Orden::factory()->conTamiz()->for($this->paciente, 'paciente')->create();
+        Disponibilidad::factory()->for($this->profesional)->el('2026-12-16')->create();
+        $cita = app(AgendarExamenes::class)($orden, $orden->examenes()->pluck('id')->all(), $this->profesional, CarbonImmutable::parse('2026-12-16 08:00'));
+
+        perfilComo($this->doctora, $this->paciente)->assertSee('Próximas citas')->assertSee('16/12/2026 · 08:00');
+
+        // Ya se atendió, aunque la hora de la cita no haya terminado.
+        $cita->examenes()->toBase()->update(['estado' => EstadoExamen::Cancelado->value]);
+        perfilComo($this->doctora, $this->paciente)->assertDontSee('Próximas citas');
     });
 
     it('«Ver más» muestra los renglones que faltan', function () {
