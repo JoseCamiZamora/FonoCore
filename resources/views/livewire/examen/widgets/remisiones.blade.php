@@ -13,10 +13,10 @@
                 </label>
                 <div class="flex min-w-0 flex-[2] basis-80 flex-col gap-2 py-1" x-show="$wire.remisiones[{{ $remision->id }}]?.marcada" @unless ($this->remisiones[$remision->id]['marcada'] ?? false) x-cloak @endunless>
                     @if ($remision->pide_destino)
-                        <flux:input wire:model="remisiones.{{ $remision->id }}.destino" aria-label="A quién remite" placeholder="A quién remite (sale en el certificado)" maxlength="{{ \App\Support\Examenes\RemisionesHistoria::MAX_DESTINO }}" />
+                        <flux:input data-dato="remisiones.{{ $remision->id }}.destino" wire:model="remisiones.{{ $remision->id }}.destino" aria-label="A quién remite" placeholder="A quién remite (sale en el certificado)" maxlength="{{ \App\Support\Examenes\RemisionesHistoria::MAX_DESTINO }}" />
                         <flux:error name="remisiones.{{ $remision->id }}.destino" />
                     @endif
-                    <flux:input wire:model="remisiones.{{ $remision->id }}.motivo" aria-label="Motivo de la remisión a {{ $remision->nombre }}" placeholder="Motivo (obligatorio para cerrar)" maxlength="{{ \App\Support\Examenes\RemisionesHistoria::MAX_MOTIVO }}" />
+                    <flux:input data-dato="remisiones.{{ $remision->id }}" wire:model="remisiones.{{ $remision->id }}.motivo" aria-label="Motivo de la remisión a {{ $remision->nombre }}" placeholder="Motivo (obligatorio para cerrar)" maxlength="{{ \App\Support\Examenes\RemisionesHistoria::MAX_MOTIVO }}" />
                     @php($destinoFrases = "remision:{$remision->id}")
                     <div><flux:button size="sm" variant="ghost" x-on:click="$wire.alternarFrases('{{ $destinoFrases }}')" aria-expanded="{{ $this->frasesEn === $destinoFrases ? 'true' : 'false' }}" aria-label="Mis frases para el motivo de {{ $remision->nombre }}">{{ $this->frasesEn === $destinoFrases ? 'Cerrar mis frases' : 'Mis frases' }}</flux:button></div>
                     @if ($this->frasesEn === $destinoFrases)

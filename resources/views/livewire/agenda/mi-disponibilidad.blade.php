@@ -1,4 +1,6 @@
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <flux:link :href="route('agenda.index', ['vista' => 'semana', 'semana' => $dias[0]->format('Y-m-d')])" wire:navigate>← Volver a la agenda</flux:link>
+
     <div>
         <flux:heading size="xl" level="1">Mi disponibilidad</flux:heading>
         <flux:subheading>Publique las horas en que atiende. Solo en ellas se pueden poner citas.</flux:subheading>

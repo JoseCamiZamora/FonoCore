@@ -10,6 +10,7 @@
 @endphp
 <div
     wire:key="campo-{{ $campo->clave }}"
+    data-dato="{{ $campo->clave }}"
     class="min-w-0 {{ $ancho }}"
     @if ($campo->si) x-show="aplica(@js($campo->si['campo']), @js($campo->si['valor']))" @unless ($campo->aplica($respuestas)) x-cloak @endunless @endif
 >

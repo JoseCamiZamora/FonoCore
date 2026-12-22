@@ -5,6 +5,7 @@ use App\Enums\EstadoExamen;
 use App\Enums\Firmante;
 use App\Enums\Rol;
 use App\Enums\TipoTextoLegal;
+use App\Livewire\Agenda\Agenda;
 use App\Livewire\Inicio;
 use App\Models\Cita;
 use App\Models\Disponibilidad;
@@ -16,6 +17,7 @@ use App\Models\Profesional;
 use App\Models\TextoLegal;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Database\Factories\OrdenFactory;
 use Database\Seeders\RolesYPermisosSeeder;
 use Database\Seeders\TextosLegalesSeeder;
 use Livewire\Livewire;
@@ -138,4 +140,53 @@ it('«Publicar horas» de un día abre la disponibilidad con esa fecha', functio
     Livewire::actingAs($this->doctora)->test(Inicio::class)
         ->assertSeeHtml(e(route('agenda.disponibilidad', ['semana' => '2026-12-15'])))
         ->assertSeeHtml(e(route('agenda.disponibilidad', ['semana' => '2026-12-16'])));
+});
+
+describe('citas pasadas por resolver', function () {
+    it('muestra las propias de días anteriores con exámenes sin hacer, y ninguna de hoy', function () {
+        $pasada = citaDeInicio(ordenDeInicio('Laura'), $this->profesional, '08:00');
+        $this->travelTo('2026-12-15 07:00:00');
+        Disponibilidad::factory()->for($this->profesional)->el('2026-12-15')->create();
+        $hoy = ordenDeInicio('Carlos');
+        app(AgendarExamenes::class)($hoy, $hoy->examenes()->pluck('id')->all(), $this->profesional, CarbonImmutable::parse('2026-12-15 08:00'));
+
+        Livewire::actingAs($this->doctora)->test(Inicio::class)
+            ->assertSee('Citas pasadas por resolver (1)')
+            ->assertSee('Lunes 14 de diciembre, 08:00')
+            ->assertSeeHtml(e(route('pacientes.ordenes.reprogramar', ['paciente' => $pasada->orden->paciente_id, 'orden' => $pasada->orden_id, 'cita' => $pasada])))
+            ->call('noSePresento', $pasada->id)
+            ->assertHasNoErrors()
+            ->assertSee('Laura Prueba no se presentó.')
+            ->assertDontSee('Citas pasadas por resolver');
+
+        expect($pasada->examenes()->sole()->estado)->toBe(EstadoExamen::NoSePresento);
+    });
+
+    it('no toca la cita de otra profesional ni la muestra', function () {
+        $ajena = Profesional::factory()->create();
+        Disponibilidad::factory()->for($ajena)->el('2026-12-14')->create();
+        $cita = citaDeInicio(ordenDeInicio('Laura'), $ajena, '08:00');
+        $this->travelTo('2026-12-15 07:00:00');
+
+        Livewire::actingAs($this->doctora)->test(Inicio::class)->assertDontSee('Citas pasadas por resolver');
+        Livewire::actingAs($this->doctora)->test(Inicio::class)->call('noSePresento', $cita->id)->assertNotFound();
+
+        expect($cita->examenes()->sole()->estado)->toBe(EstadoExamen::Asignado);
+    });
+
+    it('si ya se hizo uno de los exámenes, se resuelve en la agenda con la cita abierta', function () {
+        $cita = citaDeInicio($orden = ordenDeInicio('Laura'), $this->profesional, '08:00');
+        $orden->examenes()->create(['tipo_examen_id' => OrdenFactory::tipoExamen('voz')->id, 'enfasis_id' => OrdenFactory::enfasis('sistema_fonatorio')->id])->forceFill(['cita_id' => $cita->id, 'estado' => EstadoExamen::Cancelado])->save();
+        $otra = citaDeInicio(ordenDeInicio('Carlos'), $this->profesional, '08:40');
+        $this->travelTo('2026-12-15 07:00:00');
+
+        Livewire::actingAs($this->doctora)->test(Inicio::class)
+            ->assertDontSeeHtml("noSePresento({$cita->id})")
+            ->assertSeeHtml("noSePresento({$otra->id})")
+            ->assertSeeHtml(e(route('agenda.index', ['semana' => '2026-12-14', 'cita' => $cita->id])));
+
+        Livewire::withQueryParams(['semana' => '2026-12-14', 'cita' => $cita->id])->actingAs($this->doctora)->test(Agenda::class)
+            ->assertSet('citaId', $cita->id)
+            ->assertSee('Otra fecha o cancelar');
+    });
 });

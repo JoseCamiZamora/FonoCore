@@ -1,5 +1,5 @@
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
-    <flux:link :href="route('pacientes.editar', ['paciente' => $paciente, 'seccion' => 'ordenes'])" wire:navigate>← Volver a la ficha del paciente</flux:link>
+    <flux:link :href="$regreso" wire:navigate>← {{ $desdeAgenda ? 'Volver a la agenda' : 'Volver a la ficha del paciente' }}</flux:link>
 
     <div>
         <flux:heading size="xl" level="1">{{ $cita ? 'Cambiar la hora de la cita' : 'Agendar cita' }}</flux:heading>
@@ -107,7 +107,7 @@
             <flux:error name="inicio" />
         </div>
         <div class="flex flex-wrap gap-3">
-            <flux:button :href="route('pacientes.editar', ['paciente' => $paciente, 'seccion' => 'ordenes'])" wire:navigate>Volver</flux:button>
+            <flux:button :href="$regreso" wire:navigate>Volver</flux:button>
             <flux:button variant="primary" wire:click="guardar" wire:loading.attr="disabled" wire:target="guardar" :disabled="$nombresExamenes === '' || $elegida === null">
                 {{ $cita ? 'Guardar la hora nueva' : 'Agendar cita' }}
             </flux:button>

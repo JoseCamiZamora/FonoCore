@@ -23,7 +23,7 @@ use Livewire\Component;
 /**
  * Poner una cita a los exámenes de una orden, o cambiar la hora de una que ya existe (HC-F2-01; maqueta
  * aprobada el 14 de diciembre de 2026). Solo muestra las horas libres de la profesional elegida. Se abre
- * desde las órdenes del paciente.
+ * desde las órdenes del paciente o desde una hora libre de la agenda (?hora= y ?profesional=), a la que vuelve.
  */
 class AgendarCita extends Component
 {
@@ -46,6 +46,10 @@ class AgendarCita extends Component
 
     /** Hora elegida: "2026-12-15 09:20". */
     public string $inicio = '';
+
+    /** Se abrió desde una hora libre de la agenda: al terminar vuelve a ella. */
+    #[Locked]
+    public bool $desdeAgenda = false;
 
     public function mount(Paciente $paciente, Orden $orden, ?Cita $cita = null): void
     {
@@ -87,6 +91,42 @@ class AgendarCita extends Component
         $propia = auth()->user()?->profesional?->id;
         $ids = $this->profesionales()->modelKeys();
         $this->profesionalId = in_array($propia, $ids, true) ? $propia : (count($ids) === 1 ? $ids[0] : null);
+        $this->proponerHora(request()->query('hora'), request()->integer('profesional'));
+    }
+
+    /** Deja elegida la hora libre que se tocó en la agenda; si ya se ocupó, lo dice y muestra las demás. */
+    private function proponerHora(mixed $hora, int $profesionalId): void
+    {
+        $inicio = is_string($hora) ? self::horaValida($hora) : null;
+        $profesional = $this->profesionales()->firstWhere('id', $profesionalId);
+
+        if ($inicio === null || $profesional === null) {
+            return;
+        }
+
+        $this->desdeAgenda = true;
+        $this->profesionalId = $profesional->id;
+        $this->irA($inicio);
+
+        if (BloquesLibres::queEmpieza($profesional, $inicio) === null) {
+            $this->addError('inicio', 'Esa hora ya no está libre. Elija otra.');
+
+            return;
+        }
+
+        $this->inicio = $inicio->format('Y-m-d H:i');
+    }
+
+    /** "2026-12-15 09:20" como fecha, o null si no tiene esa forma o no existe. */
+    public static function horaValida(string $hora): ?CarbonImmutable
+    {
+        if (preg_match('/\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}\z/', $hora) !== 1) {
+            return null;
+        }
+
+        $inicio = CarbonImmutable::createFromFormat('!Y-m-d H:i', $hora);
+
+        return $inicio?->format('Y-m-d H:i') === $hora ? $inicio : null;
     }
 
     public function updatedProfesionalId(): void
@@ -122,11 +162,11 @@ class AgendarCita extends Component
             throw ValidationException::withMessages(['profesional' => 'Elija la profesional.']);
         }
 
-        if (preg_match('/\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}\z/', $this->inicio) !== 1) {
+        $inicio = self::horaValida($this->inicio);
+
+        if ($inicio === null) {
             throw ValidationException::withMessages(['inicio' => 'Elija una hora.']);
         }
-
-        $inicio = CarbonImmutable::createFromFormat('!Y-m-d H:i', $this->inicio) ?? CarbonImmutable::now();
 
         try {
             $cita = $this->cita
@@ -141,7 +181,16 @@ class AgendarCita extends Component
             throw $e;
         }
 
-        $this->volver('estado', ($this->cita ? 'Cita cambiada' : 'Cita agendada').": {$cita->cuando()}, con {$profesional->usuario->name}.");
+        $mensaje = ($this->cita ? 'Cita cambiada' : 'Cita agendada').": {$cita->cuando()}, con {$profesional->usuario->name}.";
+
+        if ($this->desdeAgenda) {
+            session()->flash('estado', $mensaje);
+            $this->redirect($this->rutaAgenda($cita->inicio, $profesional->id), navigate: true);
+
+            return;
+        }
+
+        $this->volver('estado', $mensaje);
     }
 
     /**
@@ -186,6 +235,11 @@ class AgendarCita extends Component
         return $porDia;
     }
 
+    private function rutaAgenda(CarbonImmutable $dia, int|string|null $profesionalId): string
+    {
+        return route('agenda.index', ['semana' => $dia->format('Y-m-d'), 'profesional' => $profesionalId]);
+    }
+
     private function volver(string $clave, string $mensaje): void
     {
         session()->flash($clave, $mensaje);
@@ -198,9 +252,12 @@ class AgendarCita extends Component
             ? $this->cita->examenes()->with('tipoExamen')->orderBy('id')->get()
             : $this->porAgendar()->whereIn('id', array_map(intval(...), $this->examenes));
 
-        $elegida = $this->inicio !== '' && strtotime($this->inicio) !== false ? CarbonImmutable::parse($this->inicio) : null;
+        $elegida = self::horaValida($this->inicio);
 
         return view('livewire.agenda.agendar-cita', [
+            'regreso' => $this->desdeAgenda
+                ? $this->rutaAgenda($elegida ?? $this->lunes(), $this->profesionalId)
+                : route('pacientes.editar', ['paciente' => $this->paciente, 'seccion' => 'ordenes']),
             'dias' => $this->dias(),
             'tituloSemana' => $this->tituloSemana(),
             'libres' => $this->libresPorDia(),

@@ -18,7 +18,7 @@
                         <tr wire:key="{{ $campo->clave }}-{{ $i }}-de-{{ count($filas) }}">
                             @foreach ($campo->columnas as $columna)
                                 @php($modelo = "respuestas.{$campo->clave}.{$i}.{$columna->clave}")
-                                <td class="py-1 pe-2">
+                                <td class="py-1 pe-2" data-dato="{{ $campo->clave }}.{{ $i }}.{{ $columna->clave }}">
                                     @if ($columna->tipo === \App\Domain\Plantillas\TipoCampo::Opcion)
                                         <flux:select wire:model="{{ $modelo }}" :aria-label="$columna->etiqueta.', fila '.($i + 1)">
                                             <flux:select.option value="">—</flux:select.option>

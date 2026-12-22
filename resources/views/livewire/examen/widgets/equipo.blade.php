@@ -8,7 +8,7 @@
 @endphp
 <div class="flex flex-col gap-2 sm:max-w-xl">
     @if ($editable)
-        <flux:select wire:model.live="equipoId" label="Audiómetro *">
+        <flux:select data-dato="equipo_id" wire:model.live="equipoId" label="Audiómetro *">
             <flux:select.option value="">Elija una opción</flux:select.option>
             @foreach ($this->equipos as $equipo)
                 <flux:select.option wire:key="equipo-{{ $equipo->id }}" :value="$equipo->id">{{ $equipo->descripcion() }}</flux:select.option>

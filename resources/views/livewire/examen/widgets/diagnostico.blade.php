@@ -6,7 +6,7 @@
     @php($maximo = (int) config('clinico.diagnosticos_maximo'))
     <div class="flex flex-col gap-4">
         @foreach ($diagnosticos as $i => $fila)
-            <fieldset wire:key="diagnostico-{{ $i }}" class="flex flex-col gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
+            <fieldset wire:key="diagnostico-{{ $i }}" data-dato="diagnosticos.{{ $i }}" class="flex flex-col gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <legend class="font-semibold">{{ $i === 0 ? 'Diagnóstico principal' : 'Diagnóstico '.($i + 1) }}</legend>
                     @if ($i > 0)
@@ -20,7 +20,7 @@
                         @php($nombreCatalogo = $catalogo === 'cie11' ? 'CIE-11' : 'CIE-10')
                         @php($elegido = $cie['elegidos'][$catalogo][(int) $fila["{$catalogo}_id"]] ?? null)
                         @php($resultados = $cie['resultados'][$i][$catalogo] ?? null)
-                        <div wire:key="diagnostico-{{ $i }}-{{ $catalogo }}" class="flex min-w-0 flex-col gap-2">
+                        <div wire:key="diagnostico-{{ $i }}-{{ $catalogo }}" data-dato="diagnosticos.{{ $i }}.{{ $catalogo }}_id" class="flex min-w-0 flex-col gap-2">
                             <span class="text-sm font-medium">{{ $nombreCatalogo }} *</span>
                             @if ($elegido)
                                 <div class="flex items-start justify-between gap-3 rounded-lg border border-accent bg-accent/10 px-3 py-2">

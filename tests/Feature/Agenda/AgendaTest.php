@@ -8,6 +8,7 @@ use App\Enums\EstadoCita;
 use App\Enums\EstadoExamen;
 use App\Enums\Rol;
 use App\Livewire\Agenda\Agenda;
+use App\Livewire\Agenda\AgendarCita;
 use App\Livewire\Agenda\BuscadorOrdenes;
 use App\Livewire\Agenda\Pendientes;
 use App\Livewire\Registro\Ordenes\OrdenesPaciente;
@@ -385,7 +386,7 @@ describe('publicar horas desde la agenda', function () {
         Livewire::actingAs($this->doctora)->test(Agenda::class)
             ->assertSeeHtml($enlace('2026-12-16'))
             ->call('cambiarVista', 'semana')
-            ->assertSee('No tiene horas publicadas esta semana.')
+            ->assertSee('No tiene más horas publicadas esta semana.')
             ->assertSeeHtml($enlace('2026-12-16'));
     });
 
@@ -393,5 +394,94 @@ describe('publicar horas desde la agenda', function () {
         Livewire::actingAs($this->doctora)->test(Agenda::class)->assertSee('No hay citas este día.')->assertDontSee('Publicar horas');
         Livewire::withQueryParams(['semana' => '2026-12-11'])->actingAs($this->doctora)->test(Agenda::class)->assertDontSee('Publicar horas');
         Livewire::withQueryParams(['semana' => '2026-12-17'])->actingAs($this->registrador)->test(Agenda::class)->assertDontSee('Publicar horas');
+    });
+});
+
+describe('horas libres en la agenda', function () {
+    it('muestra juntas las citas y las horas libres, en orden, en el día y en la semana', function () {
+        ponerCita(ordenDe('Laura'), $this->profesional, '2026-12-14 08:40');
+
+        Livewire::actingAs($this->doctora)->test(Agenda::class)
+            ->assertSeeInOrder(['08:00', 'Libre', '08:40', 'Laura Prueba', '09:20', 'Libre'])
+            ->assertDontSeeHtml("abrirHora('2026-12-14 08:40')")
+            ->call('cambiarVista', 'semana')
+            ->assertSeeHtml("abrirHora('2026-12-14 09:20')")
+            ->assertSeeHtml(e(route('agenda.disponibilidad', ['semana' => '2026-12-15'])));
+    });
+
+    it('no ofrece las horas que ya pasaron ni las de una profesional inactiva', function () {
+        $this->travelTo('2026-12-14 08:30:00');
+        Livewire::actingAs($this->doctora)->test(Agenda::class)
+            ->assertDontSeeHtml("abrirHora('2026-12-14 08:00')")
+            ->assertSeeHtml("abrirHora('2026-12-14 08:40')");
+
+        $this->profesional->forceFill(['activo' => false])->save();
+        Livewire::actingAs($this->registrador)->test(Agenda::class)->assertDontSeeHtml('abrirHora(');
+    });
+
+    it('una hora libre lista solo las órdenes que esperan cita y las busca', function () {
+        $laura = ordenDe('Laura');
+        ordenDe('Carlos');
+        ponerCita(ordenDe('Marta'), $this->profesional, '2026-12-14 08:00');
+        ponerEstado(ordenDe('Pedro'), EstadoExamen::Cerrado);
+        ordenDe('Vieja', ['fecha' => '2025-01-10']);
+
+        Livewire::actingAs($this->doctora)->test(Agenda::class)
+            ->call('abrirHora', '2026-12-14 08:40')
+            ->assertSet('mostrarAgendar', true)
+            ->assertSee('Agendar el lunes 14 de diciembre, 08:40')
+            ->assertSee('Laura Prueba')->assertSee('Carlos Prueba')
+            ->assertDontSeeHtml('Elegir a Marta')->assertDontSee('Pedro Prueba')->assertDontSee('Vieja Prueba')
+            ->set('buscarOrden', 'laura')
+            ->assertDontSee('Carlos Prueba')
+            ->assertSeeHtml(e(route('pacientes.ordenes.agendar', [
+                'paciente' => $laura->paciente_id, 'orden' => $laura, 'profesional' => $this->profesional->id, 'hora' => '2026-12-14 08:40',
+            ])));
+    });
+
+    it('una hora ocupada o inventada no abre la ventana', function (string $hora) {
+        ponerCita(ordenDe('Laura'), $this->profesional, '2026-12-14 08:00');
+
+        Livewire::actingAs($this->doctora)->test(Agenda::class)
+            ->call('abrirHora', $hora)
+            ->assertSet('mostrarAgendar', false)
+            ->assertHasErrors('cita');
+    })->with(['ocupada' => '2026-12-14 08:00', 'sin publicar' => '2026-12-15 08:00', 'fuera de los bloques' => '2026-12-14 08:15', 'no existe' => '2026-02-30 08:00', 'texto' => 'mañana']);
+
+    it('agenda con la hora y la profesional ya puestas, y vuelve a la agenda', function () {
+        $orden = ordenDe('Laura');
+
+        Livewire::withQueryParams(['hora' => '2026-12-14 08:40', 'profesional' => $this->profesional->id])
+            ->actingAs($this->registrador)->test(AgendarCita::class, ['paciente' => $orden->paciente, 'orden' => $orden])
+            ->assertSet('inicio', '2026-12-14 08:40')
+            ->assertSee('Volver a la agenda')
+            ->call('guardar')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('agenda.index', ['semana' => '2026-12-14', 'profesional' => $this->profesional->id]));
+
+        expect(Cita::sole()->inicio->format('H:i'))->toBe('08:40');
+    });
+
+    it('si la hora se ocupó antes de llegar, lo dice y deja elegir otra', function () {
+        ponerCita(ordenDe('Carlos'), $this->profesional, '2026-12-14 08:40');
+        $orden = ordenDe('Laura');
+
+        Livewire::withQueryParams(['hora' => '2026-12-14 08:40', 'profesional' => $this->profesional->id])
+            ->actingAs($this->doctora)->test(AgendarCita::class, ['paciente' => $orden->paciente, 'orden' => $orden])
+            ->assertSet('inicio', '')
+            ->assertHasErrors('inicio')
+            ->assertSeeHtml("elegir('2026-12-14 09:20')");
+    });
+
+    it('la consulta de lo que espera cita es la misma regla de sePuedeAgendar', function () {
+        ponerCita(ordenDe('ConCita'), $this->profesional, '2026-12-14 08:00');
+
+        foreach (EstadoExamen::cases() as $estado) {
+            ponerEstado(ordenDe($estado->name), $estado);
+        }
+
+        expect(Examen::porAgendar()->orderBy('id')->pluck('id')->all())
+            ->toBe(Examen::orderBy('id')->get()->filter->sePuedeAgendar()->pluck('id')->values()->all())
+            ->not->toBeEmpty();
     });
 });

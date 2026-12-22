@@ -267,15 +267,50 @@ document.addEventListener('alpine:init', () => {
             return pudo;
         },
 
-        // Cambia de sección y muestra su inicio: sin esto la pantalla queda abajo, donde estaba «Siguiente».
-        async irA(seccion) {
+        // Cambia de sección y muestra su inicio: sin esto la pantalla queda abajo, donde estaba «Siguiente». Desde
+        // «Revisar y cerrar» lleva al dato que falta (F5-11); si no lo encuentra, también queda en el inicio.
+        async irA(seccion, dato = null) {
+            // Se toma antes de esperar: el botón de «Revisar y cerrar» desaparece al cambiar de sección, y Alpine busca
+            // $root y $refs desde el elemento que se tocó.
+            const raiz = this.$root;
+
             if (!(await this.llamar('irA', seccion))) return;
 
             await this.$nextTick();
             requestAnimationFrame(() => {
-                this.$refs.titulo?.focus({ preventScroll: true });
+                if (dato !== null && this.mostrarDato(raiz, dato)) return;
+
+                raiz.querySelector('[x-ref="titulo"]')?.focus({ preventScroll: true });
                 window.scrollTo({ top: 0, behavior: 'instant' });
             });
+        },
+
+        // El dato lleva en data-dato la misma clave con que el servidor dice que falta («umbrales.derecho.250»). Si esa
+        // clave no está en la pantalla (una fila que se quitó), sirve la del campo que la contiene.
+        mostrarDato(raiz, dato) {
+            const partes = dato.split('.');
+            let destino = null;
+
+            while (destino === null && partes.length > 0) {
+                destino = raiz.querySelector(`[data-dato="${CSS.escape(partes.join('.'))}"]`);
+                partes.pop();
+            }
+
+            if (destino === null) return false;
+
+            const control = 'input, select, textarea, button';
+            (destino.matches(control) ? destino : destino.querySelector(control))?.focus({ preventScroll: true });
+            destino.scrollIntoView({ block: 'center', behavior: 'instant' });
+            destino.animate(
+                [
+                    { outline: '3px solid #d97706', outlineOffset: '6px' },
+                    { outline: '3px solid #d97706', outlineOffset: '6px', offset: 0.7 },
+                    { outline: '3px solid transparent', outlineOffset: '6px' },
+                ],
+                { duration: 2500 },
+            );
+
+            return true;
         },
 
         // Tab en el último umbral de un oído pasa al primero del otro, sin recorrer los «Modo» (se llega con Mayús+Tab).

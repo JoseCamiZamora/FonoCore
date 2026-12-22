@@ -33,6 +33,26 @@ final class ResumenInicio
             ->get();
     }
 
+    /**
+     * Citas de días anteriores que siguen con algún examen Asignado: nadie dijo si el trabajador vino (F5-11). Va hasta
+     * donde llegan los pendientes (config), la más vieja primero.
+     *
+     * @return Collection<int, Cita>
+     */
+    public static function citasPorResolver(Profesional $profesional): Collection
+    {
+        $hoy = CarbonImmutable::today();
+
+        return Cita::programadas()
+            ->with(['examenes.tipoExamen', 'orden.paciente'])
+            ->where('profesional_id', $profesional->id)
+            ->where('inicio', '<', $hoy)
+            ->where('inicio', '>=', $hoy->subDays((int) config('clinico.pendientes_dias')))
+            ->whereHas('examenes', fn ($q) => $q->where('estado', EstadoExamen::Asignado))
+            ->orderBy('inicio')
+            ->get();
+    }
+
     /** @return Collection<int, Cita> Las citas programadas de hoy que no han terminado, de todas las profesionales. */
     public static function citasQueSiguen(): Collection
     {

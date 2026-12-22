@@ -33,9 +33,14 @@
         </div>
     </div>
 
-    @error('examen')
-        <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
-    @enderror
+    @if (session('estado'))
+        <flux:callout variant="success" icon="check-circle" :heading="session('estado')" />
+    @endif
+    @foreach (['examen', 'cita'] as $campo)
+        @error($campo)
+            <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
+        @enderror
+    @endforeach
 
     @if ($agendaDeTodas && $buscaPacientes)
         <form wire:submit="buscarDocumento" class="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-5 sm:px-6 dark:border-zinc-700 dark:bg-zinc-900">
@@ -47,6 +52,38 @@
     @endif
 
     @if ($profesional)
+        @if ($citasPorResolver->isNotEmpty())
+            <section class="{{ $tarjeta }} !border-amber-300 bg-amber-50 dark:!border-amber-800 dark:bg-amber-950" aria-labelledby="por-resolver">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 pb-2">
+                    <div>
+                        <flux:heading size="lg" level="2" id="por-resolver">Citas pasadas por resolver ({{ $citasPorResolver->count() }})</flux:heading>
+                        <flux:text class="text-sm">Ya pasaron y sus exámenes siguen sin hacer. Diga qué ocurrió.</flux:text>
+                    </div>
+                    @if ($citasPorResolver->count() > 5)
+                        <flux:link :href="route('agenda.pendientes', ['cita' => 'ya_paso'])" wire:navigate>Ver todas</flux:link>
+                    @endif
+                </div>
+                @foreach ($citasPorResolver->take(5) as $cita)
+                    <div wire:key="resolver-{{ $cita->id }}" class="{{ $renglon }} !border-amber-200 dark:!border-amber-900">
+                        <div class="min-w-0 flex-[1_1_260px]">
+                            <div class="font-semibold">{{ $cita->orden->paciente->nombre_completo }}</div>
+                            <div class="text-sm text-zinc-600 dark:text-zinc-300">{{ ucfirst($cita->inicio->translatedFormat('l j \d\e F, H:i')) }} · Orden {{ $cita->orden->numero }} · {{ $cita->examenes->where('estado', \App\Enums\EstadoExamen::Asignado)->map(fn ($e) => \App\Support\Inicio\ResumenInicio::nombreCorto($e))->join(', ', ' y ') }}</div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if ($cita->sePuedeCambiar())
+                                @can('update', $cita)
+                                    <flux:button size="sm" wire:click="noSePresento({{ $cita->id }})" wire:confirm="¿Marcar que {{ $cita->orden->paciente->nombre_completo }} no se presentó?">No se presentó</flux:button>
+                                    <flux:button size="sm" :href="route('pacientes.ordenes.reprogramar', ['paciente' => $cita->orden->paciente_id, 'orden' => $cita->orden_id, 'cita' => $cita])" wire:navigate>Cambiar fecha</flux:button>
+                                @endcan
+                            @endif
+                            {{-- Sí vino, o ya se hizo uno de los exámenes: se resuelve en la agenda, con la cita abierta. --}}
+                            <flux:button size="sm" variant="ghost" :href="route('agenda.index', ['semana' => $cita->inicio->format('Y-m-d'), 'cita' => $cita->id])" wire:navigate aria-label="Ver en la agenda la cita de {{ $cita->orden->paciente->nombre_completo }}">Ver en la agenda</flux:button>
+                        </div>
+                    </div>
+                @endforeach
+            </section>
+        @endif
+
         <div class="flex flex-wrap items-start gap-6">
             <section class="{{ $tarjeta }} min-w-0 flex-[2_1_560px]" aria-labelledby="citas-hoy">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 pb-2">
