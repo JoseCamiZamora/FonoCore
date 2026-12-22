@@ -40,10 +40,17 @@
                         </div>
                     </flux:checkbox.group>
                 </div>
+                @if ($festivos = $form->festivos())
+                    <flux:checkbox
+                        wire:model.live="form.incluir_festivos"
+                        label="Publicar también los festivos"
+                        description="Si no la marca, no se publican: {{ implode(', ', $festivos) }}."
+                    />
+                @endif
             @endif
 
             <div class="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-200 pt-5 dark:border-zinc-700">
-                <p class="min-w-64 flex-1 text-sm tabular-nums" role="status">{{ $form->resumen() }}</p>
+                <p class="min-w-64 flex-1 text-sm tabular-nums" role="status">{{ $form->resumen($this->profesional) }}</p>
                 <flux:button type="submit" variant="primary">Publicar</flux:button>
             </div>
         </form>
@@ -105,7 +112,7 @@
             </div>
 
             @include('livewire.agenda.campos-espacio', ['campo' => 'edicion'])
-            <p class="text-sm tabular-nums" role="status">{{ $edicion->resumen() }}</p>
+            <p class="text-sm tabular-nums" role="status">{{ $edicion->resumen($this->profesional) }}</p>
             <flux:error name="disponibilidad" />
 
             <div class="flex flex-wrap justify-between gap-3">
