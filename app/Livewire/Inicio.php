@@ -3,6 +3,8 @@
 namespace App\Livewire;
 
 use App\Enums\Permiso;
+use App\Livewire\Agenda\MarcaNoSePresento;
+use App\Models\Cita;
 use App\Models\Paciente;
 use App\Support\Inicio\ResumenInicio;
 use Illuminate\Contracts\View\View;
@@ -17,7 +19,7 @@ use Livewire\Component;
 #[Title('Inicio')]
 class Inicio extends Component
 {
-    use AbreHistorias;
+    use AbreHistorias, MarcaNoSePresento;
 
     public string $documento = '';
 
@@ -40,6 +42,11 @@ class Inicio extends Component
             0 => $this->sinPaciente($numero),
             default => $this->redirectRoute('pacientes.index', ['q' => $numero], navigate: true),
         };
+    }
+
+    protected function citaPropia(int $citaId): Cita
+    {
+        return Cita::where('profesional_id', $this->profesional()->id ?? 0)->findOrFail($citaId);
     }
 
     private function sinPaciente(string $numero): void
@@ -65,6 +72,7 @@ class Inicio extends Component
             'saludo' => ($hora < 12 ? 'Buenos días' : ($hora < 19 ? 'Buenas tardes' : 'Buenas noches')).', '.strtok((string) $usuario?->name, ' '),
             'profesional' => $profesional,
             'citasDeHoy' => $profesional ? ResumenInicio::citasDeHoy($profesional) : null,
+            'citasPorResolver' => $profesional ? ResumenInicio::citasPorResolver($profesional) : null,
             'sinCerrar' => $profesional ? ResumenInicio::historiasSinCerrar($profesional) : null,
             'proximos' => $profesional ? ResumenInicio::proximosDias($profesional) : null,
             'agendaDeTodas' => $agendaDeTodas,

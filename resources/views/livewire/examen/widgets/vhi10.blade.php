@@ -4,7 +4,7 @@
     <flux:text class="text-sm">Lea cada frase al trabajador y marque con qué frecuencia le pasa: {{ collect($escala)->map(fn ($texto, $puntaje) => $puntaje.' '.mb_strtolower($texto))->join(' · ') }}.</flux:text>
     <div class="flex flex-col">
         @foreach ($bloque['preguntas'] as $item => $pregunta)
-            <fieldset wire:key="vhi10-{{ $item }}" class="border-t border-zinc-200 py-2.5 dark:border-zinc-700">
+            <fieldset wire:key="vhi10-{{ $item }}" data-dato="vhi10.{{ $item }}" class="border-t border-zinc-200 py-2.5 dark:border-zinc-700">
                 <legend class="sr-only">{{ $item }}. {{ $pregunta['texto'] }}</legend>
                 <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
                     <span aria-hidden="true" class="flex min-w-0 flex-1 basis-72 gap-2.5 text-sm">

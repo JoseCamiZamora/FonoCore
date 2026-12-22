@@ -50,6 +50,7 @@
                                             type="text"
                                             inputmode="numeric"
                                             maxlength="4"
+                                            data-dato="umbrales.{{ $oido }}.{{ $frecuencia }}"
                                             wire:model.live.blur="umbrales.{{ $oido }}.{{ $frecuencia }}.db"
                                             aria-label="Oído {{ $oido }}, {{ $frecuencia }} hercios, en decibeles"
                                             @if ($mal) aria-invalid="true" @endif

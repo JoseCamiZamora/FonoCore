@@ -6,12 +6,13 @@
             <div wire:key="faltan-{{ $clave }}" class="flex flex-col gap-1">
                 <button type="button" x-on:click="irA('{{ $clave }}')" class="min-h-11 self-start text-start text-sm font-semibold underline">{{ $titulos[$clave] }}</button>
                 <ul class="list-disc ps-5 text-sm">
-                    @foreach (array_unique($mensajes) as $mensaje)
-                        <li>{{ $mensaje }}</li>
+                    @foreach (array_unique($mensajes) as $dato => $mensaje)
+                        <li><button type="button" x-on:click="irA('{{ $clave }}', '{{ $dato }}')" class="min-h-8 text-start underline-offset-2 hover:underline focus-visible:underline">{{ $mensaje }}</button></li>
                     @endforeach
                 </ul>
             </div>
         @endforeach
+        <p class="text-sm">Toque un renglón para ir directo a ese dato.</p>
         <p class="text-sm">¿No tiene algún dato a mano? Pulse «Guardar y seguir después»: la historia queda en proceso y la completa cuando lo tenga.</p>
     </section>
 @else

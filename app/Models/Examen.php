@@ -9,6 +9,7 @@ use App\Models\Catalogos\TipoExamen;
 use App\Support\Auditoria\DatoReservado;
 use App\Support\Documentos\FirmaHistoria;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -230,6 +231,18 @@ class Examen extends Model implements Auditable
         return $this->estado === EstadoExamen::Asignado
             && $this->cita?->estado === EstadoCita::Programada
             && $this->cita->examenes->contains(fn (Examen $otro) => $otro->estado !== EstadoExamen::Asignado);
+    }
+
+    /**
+     * Los que esperan una cita: la misma regla de sePuedeAgendar(), en la consulta.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopePorAgendar(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $sinCita) => $sinCita->whereIn('estado', [EstadoExamen::Asignado, EstadoExamen::Aplazado])->whereNull('cita_id'))
+            ->orWhere('estado', EstadoExamen::NoSePresento));
     }
 
     /** Asignado sin cita, Aplazado en espera de fecha nueva o No se presentó (plan §3.6). */

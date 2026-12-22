@@ -59,11 +59,16 @@ Es la única que ve, diligencia y cierra la historia clínica. También puede re
    «Repetir en otros días» publica las mismas horas todos los días marcados hasta la fecha que diga, incluida; para
    repetir solo los jueves, deje marcado solo el jueves. Al repetir, los festivos no se
    publican (salvo que marque «Publicar también los festivos») y se saltan los días que ya tienen horas que se cruzan;
-   antes de publicar se dice cuáles. FonoCore no deja publicar dos espacios que se crucen. También
-   se llega con «Publicar horas» desde Inicio o desde la Agenda de un día sin horas, con esa fecha ya puesta.
-2. **Atender.** En Inicio o en la Agenda aparecen sus citas. Desde el día de la cita, y con el consentimiento firmado,
+   antes de publicar se dice cuáles. FonoCore no deja publicar dos espacios que se crucen. Se
+   llega desde la Agenda, con «Publicar o editar mis horas», o con «Publicar horas» en un día sin horas (también en
+   Inicio), con esa fecha ya puesta.
+2. **Agendar desde la Agenda.** La Agenda muestra juntas las citas y las horas libres. Toque una hora libre, elija a quién
+   (salen las órdenes que esperan cita) y confirme; al terminar vuelve a la Agenda.
+3. **Citas pasadas por resolver.** Si una cita de otro día quedó sin atender, Inicio la muestra arriba: marque «No se
+   presentó», cámbiele la fecha o véala en la Agenda.
+4. **Atender.** En Inicio o en la Agenda aparecen sus citas. Desde el día de la cita, y con el consentimiento firmado,
    se abre la historia.
-3. **Diligenciar.** La historia va por secciones (a la izquierda, con lo que falta en cada una). Se guarda sola cada
+5. **Diligenciar.** La historia va por secciones (a la izquierda, con lo que falta en cada una). Se guarda sola cada
    cierto tiempo y al cambiar de sección; «Guardar ahora» guarda en el momento. Un dato inválido se marca en rojo y
    no se guarda, pero lo demás sí.
    - Si el paciente ya tiene una historia cerrada del mismo examen, «Traer de esa historia» copia sus antecedentes y
@@ -84,15 +89,15 @@ Es la única que ve, diligencia y cierra la historia clínica. También puede re
    - En Remisiones, cada remisión necesita su motivo. **El motivo nunca sale en el certificado de la empresa.** Las
      restricciones y las recomendaciones marcadas sí salen; «Otras recomendaciones u observaciones» queda solo en la
      historia.
-4. **Guardar y seguir después.** Si faltan datos, deja la historia En proceso; se retoma desde Inicio con «Continuar».
-5. **Cerrar.** En «Revisar y cerrar» se ve todo lo respondido. «Cerrar historia» pide confirmación: después **no se
+6. **Guardar y seguir después.** Si faltan datos, deja la historia En proceso; se retoma desde Inicio con «Continuar».
+7. **Cerrar.** En «Revisar y cerrar» se ve todo lo respondido. «Cerrar historia» pide confirmación: después **no se
    puede modificar**. Al cerrar se generan la historia en PDF (reservada: solo para el trabajador y el archivo) y el
    certificado para la empresa. Enseguida se muestra qué sigue: el otro examen de la misma cita, si tiene, y su próxima
    cita de hoy.
-6. **Corregir una historia cerrada.** Solo con una nota aclaratoria (motivo y texto), que queda con su nombre, fecha y
+8. **Corregir una historia cerrada.** Solo con una nota aclaratoria (motivo y texto), que queda con su nombre, fecha y
    hora. Si la nota corrige lo que ve la empresa, marque «También corrige el certificado»: sale una versión nueva y la
    empresa ve solo esa.
-7. **Cancelar una historia abierta.** «Cancelar historia» pide el motivo y es definitivo.
+9. **Cancelar una historia abierta.** «Cancelar historia» pide el motivo y es definitivo.
 
 ## Super admin
 

@@ -18,14 +18,10 @@
                     <flux:navlist.item icon="home" :href="route('inicio')" :current="request()->routeIs('inicio')" wire:navigate>Inicio</flux:navlist.item>
 
                     @can('viewAny', \App\Models\Cita::class)
-                        <flux:navlist.item icon="calendar-days" :href="route('agenda.index')" :current="request()->routeIs('agenda.index')" wire:navigate>Agenda</flux:navlist.item>
+                        <flux:navlist.item icon="calendar-days" :href="route('agenda.index')" :current="request()->routeIs('agenda.index', 'agenda.disponibilidad')" wire:navigate>Agenda</flux:navlist.item>
                         <flux:navlist.item icon="clipboard-document-list" :href="route('agenda.pendientes')" :current="request()->routeIs('agenda.pendientes')" wire:navigate>Pendientes</flux:navlist.item>
                         <flux:navlist.item icon="magnifying-glass" :href="route('agenda.ordenes')" :current="request()->routeIs('agenda.ordenes')" wire:navigate>Buscar órdenes</flux:navlist.item>
                         <flux:navlist.item icon="document-check" :href="route('reportes.examenes-cerrados')" :current="request()->routeIs('reportes.examenes-cerrados')" wire:navigate>Exámenes cerrados</flux:navlist.item>
-                    @endcan
-
-                    @can('viewAny', \App\Models\Disponibilidad::class)
-                        <flux:navlist.item icon="clock" :href="route('agenda.disponibilidad')" :current="request()->routeIs('agenda.disponibilidad')" wire:navigate>Mi disponibilidad</flux:navlist.item>
                     @endcan
 
                     @can('viewAny', \App\Models\Paciente::class)

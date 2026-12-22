@@ -1,7 +1,12 @@
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
-    <div>
-        <flux:heading size="xl" level="1">Agenda</flux:heading>
-        <flux:subheading>{{ $this->verTodas() ? 'Elija una cita para cambiar su hora o su estado.' : 'Sus citas. Elija una para abrir la historia o cambiar su estado.' }}</flux:subheading>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <flux:heading size="xl" level="1">Agenda</flux:heading>
+            <flux:subheading>Las citas y las horas libres. Elija una cita para {{ $this->verTodas() ? 'cambiar su hora o su estado' : 'abrir la historia o cambiar su estado' }}, o una hora libre para agendar.</flux:subheading>
+        </div>
+        @if ($misHoras)
+            <flux:button icon="clock" :href="$misHoras" wire:navigate>Publicar o editar mis horas</flux:button>
+        @endif
     </div>
 
     @if (session('estado'))
@@ -47,20 +52,25 @@
     @if ($this->profesional === null)
         <flux:callout variant="warning" icon="exclamation-triangle" heading="No hay agenda para mostrar: faltan los datos profesionales. Pídale al administrador que los registre en Configuración › Profesionales." />
     @elseif ($semanal)
-        @if ($publicarHoras)
+        @if ($nadaPublicado)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-zinc-300 px-5 py-4 dark:border-zinc-600">
-                <flux:text>No tiene horas publicadas esta semana.</flux:text>
-                <flux:button variant="primary" icon="clock" :href="$publicarHoras" wire:navigate>Publicar horas</flux:button>
+                <flux:text>{{ $dias[0]->isBefore(today()) ? 'No tiene más horas publicadas esta semana.' : 'No tiene horas publicadas esta semana.' }}</flux:text>
+                <flux:button variant="primary" icon="clock" :href="reset($porPublicar)" wire:navigate>Publicar horas</flux:button>
             </div>
         @endif
         <div class="overflow-x-auto rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
             <div class="grid min-w-[58rem] auto-cols-fr grid-flow-col items-start gap-3">
                 @foreach ($dias as $dia)
-                    <div wire:key="dia-{{ $dia->format('Y-m-d') }}" class="flex min-w-0 flex-col gap-2">
+                    @php($clave = $dia->format('Y-m-d'))
+                    <div wire:key="dia-{{ $clave }}" class="flex min-w-0 flex-col gap-2">
                         <h2 @class(['border-b-2 pb-2 text-sm font-semibold first-letter:uppercase', 'border-accent' => $dia->isToday(), 'border-zinc-200 dark:border-zinc-700' => ! $dia->isToday()])>
                             {{ $dia->translatedFormat('l j') }}@if ($dia->isToday())<span class="sr-only"> (hoy)</span>@endif
                         </h2>
-                        @forelse ($porDia[$dia->format('Y-m-d')] ?? [] as $cita)
+                        @forelse ($porDia[$clave] ?? [] as ['inicio' => $inicio, 'cita' => $cita])
+                            @if ($cita === null)
+                                @include('livewire.agenda.hora-libre', ['compacta' => true])
+                                @continue
+                            @endif
                             <button type="button" wire:key="cita-{{ $cita->id }}" wire:click="abrir({{ $cita->id }})" class="flex flex-col gap-1 rounded-lg border border-zinc-200 p-2.5 text-start text-xs hover:border-accent dark:border-zinc-700">
                                 <span class="text-sm font-semibold tabular-nums">{{ $cita->inicio->format('H:i') }}</span>
                                 <span class="font-semibold">{{ $cita->orden->paciente->nombre_completo }}</span>
@@ -72,25 +82,35 @@
                                 @endforelse
                             </button>
                         @empty
-                            <flux:text class="py-2 text-sm">Sin citas</flux:text>
+                            <flux:text class="py-2 text-sm">{{ isset($porPublicar[$clave]) ? 'Sin horas publicadas' : 'Sin citas' }}</flux:text>
                         @endforelse
+                        @if (isset($porPublicar[$clave]) && ! $nadaPublicado)
+                            <flux:button size="sm" :href="$porPublicar[$clave]" wire:navigate aria-label="Publicar horas el {{ $dia->translatedFormat('l j') }}">Publicar horas</flux:button>
+                        @endif
                     </div>
                 @endforeach
             </div>
         </div>
-    @elseif ($citas->isEmpty())
+    @elseif ($porDia->isEmpty())
         <div class="flex flex-col items-center gap-4 rounded-xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-600">
-            @if ($publicarHoras)
+            @if ($porPublicar !== [])
                 <flux:text>No tiene horas publicadas este día.</flux:text>
-                <flux:button variant="primary" icon="clock" :href="$publicarHoras" wire:navigate>Publicar horas</flux:button>
+                <flux:button variant="primary" icon="clock" :href="reset($porPublicar)" wire:navigate>Publicar horas</flux:button>
             @else
                 <flux:text>No hay citas este día.</flux:text>
             @endif
         </div>
     @else
-        <div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+        @if ($citas->isEmpty())
+            <flux:text>No hay citas este día. Elija una hora libre para agendar.</flux:text>
+        @endif
+        <div @class(['grid items-start gap-5', 'lg:grid-cols-[3fr_2fr]' => $elegida])>
             <ul class="flex flex-col gap-2" role="list">
-                @foreach ($citas as $cita)
+                @foreach ($porDia->first() as ['inicio' => $inicio, 'cita' => $cita])
+                    @if ($cita === null)
+                        <li wire:key="libre-{{ $inicio->format('Hi') }}">@include('livewire.agenda.hora-libre', ['compacta' => false])</li>
+                        @continue
+                    @endif
                     <li wire:key="cita-{{ $cita->id }}">
                         <button
                             type="button"
@@ -184,6 +204,7 @@
         </div>
     @endif
 
+    @include('livewire.agenda.ventana-agendar')
     @include('livewire.agenda.ventana-cancelar')
     @include('livewire.agenda.ventana-sacar-examen')
 </div>
