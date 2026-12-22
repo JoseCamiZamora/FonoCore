@@ -55,8 +55,10 @@ Registra pacientes, empresas, órdenes y firmas, y agenda las citas. No abre la 
 
 Es la única que ve, diligencia y cierra la historia clínica. También puede registrar pacientes, crear sus órdenes y agendar (pasos 1 a 5 del Registrador).
 
-1. **Publicar horas.** En Mi disponibilidad elija fecha, desde, hasta y minutos por cita; «Repetir cada semana» la
-   copia hasta la fecha que diga. FonoCore no deja publicar dos espacios que se crucen.
+1. **Publicar horas.** En Mi disponibilidad elija fecha (viene puesta la de hoy), desde, hasta y minutos por cita.
+   «Repetir en otros días» publica las mismas horas todos los días marcados hasta la fecha que diga, incluida; para
+   repetir solo los jueves, deje marcado solo el jueves. FonoCore no deja publicar dos espacios que se crucen. También
+   se llega con «Publicar horas» desde Inicio o desde la Agenda de un día sin horas, con esa fecha ya puesta.
 2. **Atender.** En Inicio o en la Agenda aparecen sus citas. Desde el día de la cita, y con el consentimiento firmado,
    se abre la historia.
 3. **Diligenciar.** La historia va por secciones (a la izquierda, con lo que falta en cada una). Se guarda sola cada

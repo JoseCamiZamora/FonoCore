@@ -133,3 +133,9 @@ it('solo la abre quien entra al área interna', function (Rol $rol, int $estado)
     'super admin' => [Rol::SuperAdmin, 403],
     'empresa' => [Rol::Empresa, 403],
 ]);
+
+it('«Publicar horas» de un día abre la disponibilidad con esa fecha', function () {
+    Livewire::actingAs($this->doctora)->test(Inicio::class)
+        ->assertSeeHtml(e(route('agenda.disponibilidad', ['semana' => '2026-12-15'])))
+        ->assertSeeHtml(e(route('agenda.disponibilidad', ['semana' => '2026-12-16'])));
+});

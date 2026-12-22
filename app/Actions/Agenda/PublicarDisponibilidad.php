@@ -10,11 +10,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Publica un espacio de atención, o uno por semana si se repite (HC-F2-01). Si alguno se cruza con otro ya
- * publicado, no se publica ninguno y se dice en qué fechas está el cruce.
+ * Publica un espacio de atención, o uno por cada día marcado si se repite (HC-F2-01). Si alguno se cruza
+ * con otro ya publicado, no se publica ninguno y se dice en qué fechas está el cruce.
  */
 class PublicarDisponibilidad
 {
+    /** Fechas con cruce que se nombran en el mensaje; de las demás se dice cuántas son. */
+    private const FECHAS_EN_MENSAJE = 6;
+
     /**
      * @param  array<string, mixed>  $datos
      * @return Collection<int, Disponibilidad>
@@ -29,14 +32,20 @@ class PublicarDisponibilidad
             // Bloquear a la profesional pone en fila los cambios de su agenda: aquí, al agendar y al reprogramar.
             Profesional::whereKey($profesional->id)->lockForUpdate()->firstOrFail();
 
-            $cruces = collect($espacios)->filter(
-                fn (array $e) => Disponibilidad::where('profesional_id', $profesional->id)->entre($e['inicio'], $e['fin'])->exists()
-            );
+            // Una sola consulta para todo el rango: al repetir pueden ser más de cien espacios.
+            $publicados = Disponibilidad::where('profesional_id', $profesional->id)
+                ->entre($espacios[0]['inicio'], $espacios[count($espacios) - 1]['fin'])
+                ->get();
+
+            $cruces = collect($espacios)->filter(fn (array $e) => $publicados->contains(
+                fn (Disponibilidad $d) => $d->inicio < $e['fin'] && $d->fin > $e['inicio']
+            ));
 
             if ($cruces->isNotEmpty()) {
                 throw ValidationException::withMessages([
                     'desde' => 'Ya tiene un espacio publicado que se cruza con este horario: '
-                        .$cruces->map(fn (array $e) => $e['inicio']->format('d/m/Y'))->implode(', ').'.',
+                        .$cruces->take(self::FECHAS_EN_MENSAJE)->map(fn (array $e) => $e['inicio']->format('d/m/Y'))->implode(', ')
+                        .($cruces->count() > self::FECHAS_EN_MENSAJE ? ' y '.($cruces->count() - self::FECHAS_EN_MENSAJE).' más' : '').'.',
                 ]);
             }
 

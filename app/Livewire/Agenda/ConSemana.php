@@ -8,7 +8,8 @@ use Livewire\Attributes\Url;
 use Throwable;
 
 /**
- * Semana que se está viendo en una pantalla de agenda (HC-F2-01). Va en la URL (?semana=2026-12-14).
+ * Semana que se está viendo en una pantalla de agenda (HC-F2-01). Va en la URL (?semana=2026-12-14)
+ * y admite cualquier día de la semana, no solo el lunes.
  */
 trait ConSemana
 {
@@ -35,16 +36,20 @@ trait ConSemana
         $this->semana = self::lunesDe($fecha)->format('Y-m-d');
     }
 
+    /** Fecha de la URL, o la de hoy si no es válida. */
+    protected function fecha(): CarbonImmutable
+    {
+        try {
+            return CarbonImmutable::createFromFormat('!Y-m-d', $this->semana) ?? CarbonImmutable::today();
+        } catch (Throwable) {
+            return CarbonImmutable::today();
+        }
+    }
+
     /** Lunes de la semana de la URL; si no es una fecha válida, el de la semana actual. */
     protected function lunes(): CarbonImmutable
     {
-        try {
-            $fecha = CarbonImmutable::createFromFormat('!Y-m-d', $this->semana);
-        } catch (Throwable) {
-            $fecha = null;
-        }
-
-        return self::lunesDe($fecha ?? CarbonImmutable::today());
+        return self::lunesDe($this->fecha());
     }
 
     /**

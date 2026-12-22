@@ -279,7 +279,7 @@ Lo calculable o comparable en el tiempo va en tablas propias; el resto de respue
 - Configuración en `/admin`: usuarios (varios roles), profesionales, empresas y catálogos con activar/desactivar.
 
 ### Módulo 2. Agenda y captura de HC
-- Disponibilidad: la Doctora publica sus espacios (bloques de 40 min por defecto, parámetro); el Registrador (o la misma Doctora) ubica en ellos los exámenes Asignados de una orden. Nada se agenda automáticamente; Tamiz y Voz de la misma orden pueden ir en un solo bloque.
+- Disponibilidad: la Doctora publica sus espacios (bloques de 40 min por defecto, parámetro), de a uno o repetidos en los días de la semana que marque hasta una fecha (22 dic 2026); el Registrador (o la misma Doctora) ubica en ellos los exámenes Asignados de una orden. Nada se agenda automáticamente; Tamiz y Voz de la misma orden pueden ir en un solo bloque.
 - Vista día/semana con tarjetas (hora, estado, examen, trabajador, No. orden, convenio); clic abre la HC. Cada Doctora ve su agenda; la arquitectura admite varias profesionales.
 - Si el trabajador no se presentó, la misma orden se vuelve a agendar (decisión del 14 dic 2026); la falta queda en la cita incumplida.
 - Si se va después de empezar uno de los exámenes de la cita, el otro se pasa a otra fecha o se cancela, con motivo (decisión del 15 dic 2026).
