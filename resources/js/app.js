@@ -291,6 +291,12 @@ document.addEventListener('alpine:init', () => {
             primero.select();
         },
 
+        // Tocar una respuesta traída la confirma, aunque sea la que ya estaba marcada (HC-F5-08). Espera a que el clic
+        // termine: el valor llega a Livewire con el evento "change", que va después del "click".
+        confirmar(clave) {
+            setTimeout(() => this.llamar('confirmar', clave));
+        },
+
         async salir(direccion) {
             if (!this.sucio || (await this.llamar('guardar'))) window.location.assign(direccion);
         },

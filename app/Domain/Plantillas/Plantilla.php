@@ -153,6 +153,30 @@ final readonly class Plantilla
         return null;
     }
 
+    /**
+     * Lo que se puede traer de una historia anterior (HC-F5-08): las secciones de antecedentes completas y las filas de
+     * trabajos anteriores. Nada que se mida, se concluya o salga en el certificado.
+     *
+     * @return list<Campo>
+     */
+    public function camposQueSeTraen(): array
+    {
+        $traen = [];
+
+        foreach (array_keys($this->secciones) as $seccion) {
+            $campos = $this->camposDe($seccion);
+            $deAntecedentes = array_filter($campos, fn (Campo $c) => $c->esAntecedente()) !== [];
+
+            foreach ($campos as $campo) {
+                if (($deAntecedentes || $campo->tipo === TipoCampo::Filas) && $campo->sugerencia === null && $campo->certificado === null) {
+                    $traen[] = $campo;
+                }
+            }
+        }
+
+        return $traen;
+    }
+
     /** @return array<int, array{texto: string, dominio: DominioVhi10}> pregunta (1 a 10) => texto y dominio */
     public function preguntasVhi10(): array
     {

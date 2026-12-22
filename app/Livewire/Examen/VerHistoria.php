@@ -6,8 +6,10 @@ use App\Actions\Examenes\AgregarNotaAclaratoria;
 use App\Domain\Plantillas\ResultadoCertificado;
 use App\Domain\Plantillas\Widget;
 use App\Jobs\GenerarDocumentosExamenJob;
+use App\Livewire\AbreHistorias;
 use App\Models\Examen;
 use App\Models\SugerenciaClinica;
+use App\Support\Agenda\QueSigue;
 use App\Support\Documentos\ContenidoCertificado;
 use App\Support\Documentos\DocumentosDeExamen;
 use App\Support\Examenes\CalculosHistoria;
@@ -32,6 +34,8 @@ use Livewire\Component;
  * De una cerrada se descargan la historia en PDF y el certificado de la empresa (HC-F5-01), que se generan en cola.
  * Una nota aclaratoria puede corregir además el certificado (HC-F5-02).
  *
+ * Justo después de cerrarla, su profesional ve qué sigue: el otro examen de la cita y la próxima (HC-F5-08).
+ *
  * El examen se lee como propiedad ($this->examen) para que Livewire lo cargue una vez por petición.
  *
  * @property-read Examen $examen
@@ -39,8 +43,14 @@ use Livewire\Component;
 #[Layout('components.layouts.historia')]
 class VerHistoria extends Component
 {
+    use AbreHistorias;
+
     #[Locked]
     public int $examenId;
+
+    /** Se llegó aquí al cerrarla, no a consultarla. */
+    #[Locked]
+    public bool $recienCerrada = false;
 
     public string $motivo = '';
 
@@ -57,6 +67,7 @@ class VerHistoria extends Component
         $this->authorize('verClinico', $examen);
         abort_if($examen->plantilla_id === null, 404); // Aún no se ha abierto.
         $this->examenId = $examen->id;
+        $this->recienCerrada = session('recien_cerrada') === $examen->id && $examen->profesional_id === $this->profesional()?->id;
     }
 
     #[Computed]
@@ -127,6 +138,7 @@ class VerHistoria extends Component
 
         return view('livewire.examen.ver-historia', [
             'plantilla' => $plantilla,
+            'queSigue' => $this->recienCerrada ? QueSigue::despuesDe($examen) : null,
             'respuestas' => $examen->respuestas ?? [],
             'encabezado' => EncabezadoHistoria::de($examen),
             'parametros' => $parametros,

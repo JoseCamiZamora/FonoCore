@@ -5,6 +5,7 @@ namespace App\Livewire\Examen;
 use App\Actions\Examenes\CancelarHistoria;
 use App\Actions\Examenes\CerrarExamen;
 use App\Actions\Examenes\GuardarBorrador;
+use App\Actions\Examenes\TraerHistoriaAnterior;
 use App\Actions\Ordenes\ActualizarDatosLaborales;
 use App\Domain\Plantillas\Plantilla;
 use App\Domain\Plantillas\TipoCampo;
@@ -24,6 +25,7 @@ use App\Support\Examenes\BuscadorCie;
 use App\Support\Examenes\CalculosHistoria;
 use App\Support\Examenes\DiagnosticosHistoria;
 use App\Support\Examenes\EncabezadoHistoria;
+use App\Support\Examenes\HistoriaAnterior;
 use App\Support\Examenes\ParametrosClinicos;
 use App\Support\Examenes\RecomendacionesHistoria;
 use App\Support\Examenes\RemisionesHistoria;
@@ -57,16 +59,23 @@ use Livewire\Component;
  *
  * En Voz (HC-F4-01), el VHI-10 recalcula en cada respuesta y las remisiones llevan su motivo.
  *
+ * Para agilizar la consulta (HC-F5-08): trae los antecedentes de la última historia cerrada, que quedan por confirmar;
+ * marca como Normal lo que sigue sin responder de un bloque de hallazgos, y ofrece las frases guardadas (ConFrases).
+ *
  * El examen y la plantilla se leen como propiedad ($this->examen), no como método: así Livewire los carga una vez
  * por petición. Llamados como método se consultaban de nuevo cada vez (183 consultas al abrir una historia;
  * revisión general del 18 de diciembre de 2026). Lo que cambia el examen los suelta con unset().
  *
  * @property-read Examen $examen
  * @property-read Plantilla $plantilla
+ * @property-read Examen|null $historiaAnterior
+ * @property-read Examen|null $historiaTraida
  */
 #[Layout('components.layouts.historia')]
 class FormularioExamen extends Component
 {
+    use ConFrases;
+
     public const REVISAR = 'revisar';
 
     #[Locked]
@@ -77,6 +86,17 @@ class FormularioExamen extends Component
 
     /** @var array<string, mixed> Clave del campo => respuesta. */
     public array $respuestas = [];
+
+    /** @var list<string> Claves de lo traído de la historia anterior que falta confirmar. */
+    #[Locked]
+    public array $porConfirmar = [];
+
+    /** @var array{bloque: string, claves: list<string>}|null Lo último que marcó «Marcar los demás como Normal», para deshacerlo. */
+    #[Locked]
+    public ?array $normalesMarcados = null;
+
+    /** @var array<string, mixed> Las respuestas como estaban al empezar la petición (confirmarLoCambiado). */
+    private array $antesDeCambiar = [];
 
     #[Url(except: '')]
     public string $seccion = '';
@@ -125,6 +145,7 @@ class FormularioExamen extends Component
 
         $this->revision = $examen->revision;
         $this->respuestas = $examen->respuestas ?? [];
+        $this->porConfirmar = $examen->por_confirmar ?? [];
 
         // Las listas deben existir para que las casillas y las filas se enlacen bien.
         foreach ($this->plantilla->campos as $campo) {
@@ -162,6 +183,11 @@ class FormularioExamen extends Component
         }
     }
 
+    public function hydrate(): void
+    {
+        $this->antesDeCambiar = $this->respuestas;
+    }
+
     #[Computed]
     public function examen(): Examen
     {
@@ -188,10 +214,27 @@ class FormularioExamen extends Component
             ->get();
     }
 
+    /** La última historia cerrada, si tiene algo que traer a lo que aquí está sin responder. */
+    #[Computed]
+    public function historiaAnterior(): ?Examen
+    {
+        $anterior = HistoriaAnterior::de($this->examen);
+
+        return $anterior !== null && HistoriaAnterior::disponibles($this->plantilla, $this->respuestas, $anterior) !== [] ? $anterior : null;
+    }
+
+    /** La historia de la que ya se trajo. */
+    #[Computed]
+    public function historiaTraida(): ?Examen
+    {
+        return $this->examen->traido_de_id === null ? null : Examen::withCount('notas')->find($this->examen->traido_de_id);
+    }
+
     /** Al corregir un dato se quita su error, sin esperar a que se guarde. Si sigue mal, vuelve al guardar. */
     public function updated(string $propiedad): void
     {
         $this->resetErrorBag($propiedad === 'equipoId' ? 'equipo_id' : (string) preg_replace('/\A(umbrales\.\w+\.\d+|remisiones\.\d+)\..+\z/', '$1', $propiedad));
+        $this->confirmarLoCambiado();
     }
 
     /** Guarda lo escrito. Lo llama el guardado automático y el botón «Guardar ahora». */
@@ -202,7 +245,7 @@ class FormularioExamen extends Component
         }
 
         try {
-            ['examen' => $examen, 'errores' => $errores] = app(GuardarBorrador::class)($this->examen, $this->respuestas, $this->revision, $this->widgets());
+            ['examen' => $examen, 'errores' => $errores] = app(GuardarBorrador::class)($this->examen, $this->respuestas, $this->revision, $this->widgets(), $this->porConfirmar);
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->errors());
 
@@ -210,7 +253,8 @@ class FormularioExamen extends Component
         }
 
         $this->revision = $examen->revision;
-        unset($this->examen, $this->plantilla);
+        $this->porConfirmar = $examen->por_confirmar ?? [];
+        unset($this->examen, $this->plantilla, $this->historiaAnterior, $this->historiaTraida);
         $this->mostrarErrores($errores);
 
         return true;
@@ -246,6 +290,8 @@ class FormularioExamen extends Component
 
         if ($this->existe($seccion)) {
             $this->seccion = $seccion;
+            $this->normalesMarcados = null;
+            $this->frasesEn = null;
         }
 
         return true;
@@ -399,10 +445,117 @@ class FormularioExamen extends Component
         }
 
         foreach ($this->plantilla->camposDe($seccion) as $campo) {
-            if ($campo->esAntecedente() && in_array($this->respuestas[$campo->clave] ?? null, [null, ''], true)) {
+            if ($campo->esAntecedente() && $this->sinResponder($campo->clave)) {
                 $this->respuestas[$campo->clave] = 'negativo';
             }
         }
+
+        return $this->guardar();
+    }
+
+    /**
+     * Marca Normal en los hallazgos de un bloque que siguen sin responder (otoscopia, órganos), y guarda. Nunca cambia
+     * lo que la profesional ya respondió. Se puede deshacer hasta cambiar de sección.
+     */
+    public function marcarNormales(string $seccion, int $bloque): bool
+    {
+        $claves = [];
+
+        foreach ($this->plantilla->secciones[$seccion]['bloques'][$bloque]['campos'] ?? [] as $campo) {
+            if ($campo->esHallazgo() && $this->sinResponder($campo->clave)) {
+                $this->respuestas[$campo->clave] = 'normal';
+                $claves[] = $campo->clave;
+            }
+        }
+
+        if ($claves !== []) {
+            $this->normalesMarcados = ['bloque' => "{$seccion}.{$bloque}", 'claves' => $claves];
+        }
+
+        return $this->guardar();
+    }
+
+    /** Quita los Normal que puso el botón, salvo los que la profesional cambió después. */
+    public function deshacerNormales(): bool
+    {
+        foreach ($this->normalesMarcados['claves'] ?? [] as $clave) {
+            if (($this->respuestas[$clave] ?? null) === 'normal') {
+                unset($this->respuestas[$clave]);
+            }
+        }
+
+        $this->normalesMarcados = null;
+
+        return $this->guardar();
+    }
+
+    /** Trae los antecedentes y trabajos de la última historia cerrada, por confirmar (decisión del 22 de diciembre de 2026). */
+    public function traerHistoriaAnterior(): bool
+    {
+        // Primero se guarda lo escrito: solo se llena lo que esté sin responder.
+        if (! $this->guardar()) {
+            return false;
+        }
+
+        if ($this->getErrorBag()->isNotEmpty()) {
+            $this->addError('examen', 'Corrija primero el dato que no es válido: '.$this->getErrorBag()->first());
+
+            return true;
+        }
+
+        try {
+            $examen = app(TraerHistoriaAnterior::class)($this->examen, $this->revision);
+        } catch (ValidationException $e) {
+            $this->setErrorBag($e->validator->errors());
+
+            return false;
+        }
+
+        foreach ($examen->por_confirmar ?? [] as $clave) {
+            $this->respuestas[$clave] = $examen->respuestas[$clave];
+        }
+
+        $this->porConfirmar = $examen->por_confirmar ?? [];
+        $this->revision = $examen->revision;
+        unset($this->examen, $this->plantilla, $this->historiaAnterior, $this->historiaTraida);
+
+        return true;
+    }
+
+    /** La profesional confirmó una respuesta traída, tal como está. */
+    public function confirmar(string $clave): bool
+    {
+        $this->porConfirmar = array_values(array_diff($this->porConfirmar, [$clave]));
+
+        return $this->guardar();
+    }
+
+    /** Confirma juntos los antecedentes en Negativo de un bloque. Los positivos se confirman uno por uno. */
+    public function confirmarNegativos(string $seccion, int $bloque): bool
+    {
+        foreach ($this->plantilla->secciones[$seccion]['bloques'][$bloque]['campos'] ?? [] as $campo) {
+            if ($campo->esAntecedente() && ($this->respuestas[$campo->clave] ?? null) === 'negativo') {
+                $this->porConfirmar = array_values(array_diff($this->porConfirmar, [$campo->clave]));
+            }
+        }
+
+        return $this->guardar();
+    }
+
+    /** Deja sin responder lo traído que falta confirmar. Lo ya confirmado se queda. */
+    public function quitarLoTraido(): bool
+    {
+        foreach ($this->porConfirmar as $clave) {
+            $lista = in_array(($this->plantilla->campos[$clave] ?? null)?->tipo, [TipoCampo::Casillas, TipoCampo::Filas], true);
+
+            if ($lista) {
+                $this->respuestas[$clave] = [];
+            } else {
+                unset($this->respuestas[$clave]);
+            }
+        }
+
+        $this->porConfirmar = [];
 
         return $this->guardar();
     }
@@ -414,7 +567,7 @@ class FormularioExamen extends Component
         }
 
         try {
-            app(CerrarExamen::class)($this->examen, $this->respuestas, $this->revision, $this->widgets());
+            app(CerrarExamen::class)($this->examen, $this->respuestas, $this->revision, $this->widgets(), $this->porConfirmar);
         } catch (ValidationException $e) {
             $errores = $e->errors();
             isset($errores['examen']) ? $this->setErrorBag($e->validator->errors()) : $this->mostrarErrores($errores);
@@ -422,6 +575,7 @@ class FormularioExamen extends Component
             return false;
         }
 
+        session()->flash('recien_cerrada', $this->examenId);
         session()->flash('estado', 'Historia cerrada. Desde ahora solo admite notas aclaratorias.');
         $this->redirectRoute('hc.ver', $this->examenId, navigate: true);
 
@@ -501,6 +655,21 @@ class FormularioExamen extends Component
         return ['datos' => $datos, 'errores' => $errores] + $resultado;
     }
 
+    private function sinResponder(string $clave): bool
+    {
+        return in_array($this->respuestas[$clave] ?? null, [null, ''], true);
+    }
+
+    /**
+     * Cambiar una respuesta traída también la confirma. En los trabajos anteriores no: corregir una fila no dice nada de
+     * las demás, así que esos se confirman con su botón.
+     */
+    private function confirmarLoCambiado(): void
+    {
+        $this->porConfirmar = array_values(array_filter($this->porConfirmar, fn (string $clave) => ($this->plantilla->campos[$clave] ?? null)?->tipo === TipoCampo::Filas
+            || ($this->antesDeCambiar[$clave] ?? null) === ($this->respuestas[$clave] ?? null)));
+    }
+
     private function existe(string $seccion): bool
     {
         return $seccion === self::REVISAR || isset($this->plantilla->secciones[$seccion]);
@@ -543,11 +712,22 @@ class FormularioExamen extends Component
             $pendientes[$seccion] += $mensajes;
         }
 
+        $porConfirmar = HistoriaAnterior::porConfirmar($this->plantilla, $this->porConfirmar, $this->respuestas);
+
+        foreach (HistoriaAnterior::faltanConfirmar($this->plantilla, $porConfirmar) as $clave => $mensajes) {
+            foreach (array_keys($this->plantilla->secciones) as $seccion) {
+                if (in_array($this->plantilla->campos[$clave], $this->plantilla->camposDe($seccion), true)) {
+                    $pendientes[$seccion] += [$clave => $mensajes[0]];
+                }
+            }
+        }
+
         $claves = [...array_keys($this->plantilla->secciones), self::REVISAR];
         $actual = (int) array_search($this->seccion, $claves, true);
 
         return view('livewire.examen.formulario-examen', [
             'pendientes' => $pendientes,
+            'porConfirmarVigentes' => $porConfirmar,
             'porResponder' => array_sum(array_map('count', $pendientes)),
             'titulos' => array_map(fn (array $s) => $s['titulo'], $this->plantilla->secciones) + [self::REVISAR => 'Revisar y cerrar'],
             'numero' => $actual + 1,

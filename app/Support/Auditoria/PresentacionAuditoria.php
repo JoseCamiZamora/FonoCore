@@ -13,6 +13,7 @@ use App\Models\Empresa;
 use App\Models\Equipo;
 use App\Models\EquivalenciaCie;
 use App\Models\Examen;
+use App\Models\FraseGuardada;
 use App\Models\NotaAclaratoria;
 use App\Models\Orden;
 use App\Models\Paciente;
@@ -81,6 +82,7 @@ final class PresentacionAuditoria
             $clase === SugerenciaClinica::class => ['Sugerencia del sistema', 'historias'],
             $clase === NotaAclaratoria::class => ['Nota aclaratoria', 'historias'],
             $clase === AudiometriaBase::class => ['Audiometría base', 'historias'],
+            $clase === FraseGuardada::class => ['Frase guardada', 'historias'],
             $clase === Paciente::class => ['Paciente', 'pacientes'],
             $clase === Consentimiento::class => ['Firma del consentimiento', 'pacientes'],
             $clase === Orden::class => ['Orden', 'ordenes'],
@@ -102,7 +104,7 @@ final class PresentacionAuditoria
     /** @return list<class-string> Los tipos de un grupo del filtro (los catálogos van aparte, por su clase base). */
     public static function clasesDe(string $grupo): array
     {
-        $todas = [Examen::class, ...self::DE_EXAMEN, Paciente::class, Consentimiento::class, Orden::class, Cita::class, Disponibilidad::class,
+        $todas = [Examen::class, ...self::DE_EXAMEN, FraseGuardada::class, Paciente::class, Consentimiento::class, Orden::class, Cita::class, Disponibilidad::class,
             User::class, Profesional::class, Empresa::class, Equipo::class, EquivalenciaCie::class, PlantillaExamen::class, TextoLegal::class];
 
         return array_values(array_filter($todas, fn (string $c) => self::tipo($c)[1] === $grupo));
