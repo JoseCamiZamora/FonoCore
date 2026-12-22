@@ -10,6 +10,8 @@ use App\Models\Examen;
 use App\Models\Orden;
 use App\Models\Profesional;
 use App\Support\Agenda\Bloque;
+use App\Support\Agenda\DatosDisponibilidad;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -40,7 +42,16 @@ class MiDisponibilidad extends Component
     public function mount(): void
     {
         $this->authorize('viewAny', Disponibilidad::class);
-        $this->form->iniciar();
+        $this->form->iniciar($this->fechaPropuesta());
+    }
+
+    /** El día con que se abrió la pantalla (?semana=), o el primero de atención desde hoy si ese ya pasó o no se atiende. */
+    private function fechaPropuesta(): CarbonImmutable
+    {
+        $fecha = $this->fecha()->max(CarbonImmutable::today());
+        $atencion = array_map(intval(...), (array) config('clinico.dias_atencion'));
+
+        return DatosDisponibilidad::diasEntre($fecha, $fecha->addDays(6), $atencion)[0] ?? $fecha;
     }
 
     #[Computed]
@@ -75,10 +86,13 @@ class MiDisponibilidad extends Component
         abort_if($profesional === null, 403);
 
         $espacios = $this->form->publicar($profesional);
-        $this->irA($espacios->firstOrFail()->inicio);
-        $this->form->iniciar();
+        $primero = $espacios->firstOrFail()->inicio;
+        $this->irA($primero);
+        $this->form->iniciar($primero);
 
-        session()->now('estado', $espacios->count() === 1 ? 'Espacio publicado.' : "Se publicaron {$espacios->count()} espacios, uno por semana.");
+        session()->now('estado', $espacios->count() === 1
+            ? 'Espacio publicado.'
+            : "Se publicaron {$espacios->count()} espacios, del {$primero->format('d/m/Y')} al {$espacios->last()?->inicio->format('d/m/Y')}.");
     }
 
     public function editar(int $id): void

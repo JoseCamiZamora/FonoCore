@@ -26,10 +26,19 @@
 
             @include('livewire.agenda.campos-espacio', ['campo' => 'form'])
 
-            <flux:checkbox wire:model.live="form.repite" label="Repetir cada semana, el mismo día y a la misma hora" />
+            <flux:checkbox wire:model.live="form.repite" label="Repetir en otros días, a la misma hora" />
             @if ($form->repite)
-                <div class="max-w-xs">
-                    <flux:input wire:model="form.repetir_hasta" type="date" label="Repetir hasta" required />
+                <div class="flex flex-wrap items-start gap-x-10 gap-y-5">
+                    <div class="w-full max-w-xs">
+                        <flux:input wire:model.live.blur="form.repetir_hasta" type="date" label="Repetir hasta" required :min="$form->fecha" />
+                    </div>
+                    <flux:checkbox.group wire:model.live="form.dias" label="Qué días" description="Se publica cada día marcado entre las dos fechas.">
+                        <div class="flex flex-wrap gap-x-5 gap-y-3">
+                            @foreach ($dias as $dia)
+                                <flux:checkbox wire:key="repetir-{{ $dia->dayOfWeekIso }}" :value="$dia->dayOfWeekIso" :label="ucfirst($dia->translatedFormat('l'))" />
+                            @endforeach
+                        </div>
+                    </flux:checkbox.group>
                 </div>
             @endif
 

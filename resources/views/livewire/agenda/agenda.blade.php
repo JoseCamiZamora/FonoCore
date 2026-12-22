@@ -47,6 +47,12 @@
     @if ($this->profesional === null)
         <flux:callout variant="warning" icon="exclamation-triangle" heading="No hay agenda para mostrar: faltan los datos profesionales. Pídale al administrador que los registre en Configuración › Profesionales." />
     @elseif ($semanal)
+        @if ($publicarHoras)
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-zinc-300 px-5 py-4 dark:border-zinc-600">
+                <flux:text>No tiene horas publicadas esta semana.</flux:text>
+                <flux:button variant="primary" icon="clock" :href="$publicarHoras" wire:navigate>Publicar horas</flux:button>
+            </div>
+        @endif
         <div class="overflow-x-auto rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
             <div class="grid min-w-[58rem] auto-cols-fr grid-flow-col items-start gap-3">
                 @foreach ($dias as $dia)
@@ -73,8 +79,13 @@
             </div>
         </div>
     @elseif ($citas->isEmpty())
-        <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-600">
-            <flux:text>No hay citas este día.</flux:text>
+        <div class="flex flex-col items-center gap-4 rounded-xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-600">
+            @if ($publicarHoras)
+                <flux:text>No tiene horas publicadas este día.</flux:text>
+                <flux:button variant="primary" icon="clock" :href="$publicarHoras" wire:navigate>Publicar horas</flux:button>
+            @else
+                <flux:text>No hay citas este día.</flux:text>
+            @endif
         </div>
     @else
         <div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">

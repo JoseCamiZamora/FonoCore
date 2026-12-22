@@ -368,3 +368,30 @@ describe('cancelar un examen sin cita vigente', function () {
         'empresa' => [Rol::Empresa, false],
     ]);
 });
+
+describe('publicar horas desde la agenda', function () {
+    $enlace = fn (string $fecha) => e(route('agenda.disponibilidad', ['semana' => $fecha]));
+
+    it('en un día sin horas publicadas lleva a publicarlas con esa fecha', function () use ($enlace) {
+        Livewire::withQueryParams(['semana' => '2026-12-17'])->actingAs($this->doctora)->test(Agenda::class)
+            ->assertSee('No tiene horas publicadas este día.')
+            ->assertSeeHtml($enlace('2026-12-17'));
+    });
+
+    it('sin nada publicado, hoy y esta semana proponen la fecha de hoy', function () use ($enlace) {
+        Disponibilidad::query()->delete();
+        $this->travelTo('2026-12-16 07:00:00');
+
+        Livewire::actingAs($this->doctora)->test(Agenda::class)
+            ->assertSeeHtml($enlace('2026-12-16'))
+            ->call('cambiarVista', 'semana')
+            ->assertSee('No tiene horas publicadas esta semana.')
+            ->assertSeeHtml($enlace('2026-12-16'));
+    });
+
+    it('no lo ofrece si ya hay horas, si el día pasó o en la agenda de otra persona', function () {
+        Livewire::actingAs($this->doctora)->test(Agenda::class)->assertSee('No hay citas este día.')->assertDontSee('Publicar horas');
+        Livewire::withQueryParams(['semana' => '2026-12-11'])->actingAs($this->doctora)->test(Agenda::class)->assertDontSee('Publicar horas');
+        Livewire::withQueryParams(['semana' => '2026-12-17'])->actingAs($this->registrador)->test(Agenda::class)->assertDontSee('Publicar horas');
+    });
+});

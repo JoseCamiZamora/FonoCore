@@ -7,6 +7,7 @@ use App\Actions\Agenda\PublicarDisponibilidad;
 use App\Models\Disponibilidad;
 use App\Models\Profesional;
 use App\Support\Agenda\Bloque;
+use App\Support\Agenda\DatosDisponibilidad;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Collection;
@@ -32,9 +33,15 @@ class DisponibilidadForm extends Form
 
     public string $repetir_hasta = '';
 
-    public function iniciar(): void
+    /** @var array<array-key, int|string> Días de la semana en que se repite, de 1 (lunes) a 7 (domingo). */
+    public array $dias = [];
+
+    /** Formulario nuevo con la fecha propuesta y, si se repite, todos los días de atención marcados. */
+    public function iniciar(CarbonImmutable $fecha): void
     {
         $this->reset();
+        $this->fecha = $fecha->format('Y-m-d');
+        $this->dias = array_values((array) config('clinico.dias_atencion'));
         $this->duracion = (int) config('clinico.cita_minutos');
     }
 
@@ -88,7 +95,34 @@ class DisponibilidadForm extends Form
 
         $horas = implode(', ', array_map(fn (Bloque $b) => $b->inicio->format('H:i'), $bloques));
 
-        return (count($bloques) === 1 ? 'Cabe 1 cita: ' : 'Caben '.count($bloques).' citas: ').$horas.'.';
+        return (count($bloques) === 1 ? 'Cabe 1 cita: ' : 'Caben '.count($bloques).' citas: ').$horas.'.'.$this->resumenRepeticion();
+    }
+
+    /** Cuántos días se van a publicar al repetir; vacío si no se repite o las fechas aún no sirven. */
+    private function resumenRepeticion(): string
+    {
+        if (! $this->repite) {
+            return '';
+        }
+
+        try {
+            $desde = CarbonImmutable::createFromFormat('!Y-m-d', $this->fecha);
+            $hasta = CarbonImmutable::createFromFormat('!Y-m-d', $this->repetir_hasta);
+        } catch (Throwable) {
+            return '';
+        }
+
+        if ($desde === null || $hasta === null || $hasta > $desde->addWeeks((int) config('clinico.repeticion_max_semanas'))) {
+            return '';
+        }
+
+        $dias = DatosDisponibilidad::diasEntre($desde, $hasta, $this->dias);
+
+        return match (count($dias)) {
+            0 => '',
+            1 => ' Se publica 1 día: '.$dias[0]->translatedFormat('l j \d\e F').'.',
+            default => ' Se publican '.count($dias).' días, del '.$dias[0]->translatedFormat('l j \d\e F').' al '.$dias[count($dias) - 1]->translatedFormat('l j \d\e F').'.',
+        };
     }
 
     /**

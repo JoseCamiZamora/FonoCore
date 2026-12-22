@@ -4,6 +4,7 @@ namespace App\Support\Agenda;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -12,9 +13,10 @@ use Illuminate\Validation\ValidationException;
 final class DatosDisponibilidad
 {
     /**
-     * Valida y devuelve los espacios que salen de los datos: uno, o uno por semana si se repite.
+     * Valida y devuelve los espacios que salen de los datos: uno, o uno por cada día
+     * marcado de la semana, desde la fecha hasta «repetir_hasta» (las dos incluidas), si se repite.
      *
-     * @param  array<string, mixed>  $datos  fecha, desde, hasta, duracion, repite y repetir_hasta.
+     * @param  array<string, mixed>  $datos  fecha, desde, hasta, duracion, repite, repetir_hasta y dias (de 1, lunes, a 7).
      * @return non-empty-list<array{inicio: CarbonImmutable, fin: CarbonImmutable, duracion_minutos: int}>
      *
      * @throws ValidationException
@@ -23,6 +25,7 @@ final class DatosDisponibilidad
     {
         $repite = filter_var($datos['repite'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $semanas = (int) config('clinico.repeticion_max_semanas');
+        $atencion = array_map(intval(...), (array) config('clinico.dias_atencion'));
 
         Validator::make($datos, [
             'fecha' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:today'],
@@ -30,9 +33,13 @@ final class DatosDisponibilidad
             'hasta' => ['required', 'date_format:H:i'],
             'duracion' => ['required', 'integer', 'between:'.(int) config('clinico.cita_minutos_minimo').','.(int) config('clinico.cita_minutos_maximo')],
             'repetir_hasta' => $repite ? ['bail', 'required', 'date_format:Y-m-d', 'after:fecha'] : ['nullable'],
+            'dias' => $repite ? ['required', 'array'] : ['nullable'],
+            'dias.*' => $repite ? ['integer', Rule::in($atencion)] : ['nullable'],
         ], [
             'fecha.after_or_equal' => 'La fecha no puede ser anterior a hoy.',
             'repetir_hasta.after' => 'Elija una fecha posterior a la del primer espacio.',
+            'dias.required' => 'Marque al menos un día de la semana.',
+            'dias.*' => 'Ese día no es de atención.',
         ], [
             'fecha' => 'fecha',
             'desde' => 'hora de inicio',
@@ -45,7 +52,7 @@ final class DatosDisponibilidad
         $fin = CarbonImmutable::parse("{$datos['fecha']} {$datos['hasta']}");
         $minutos = (int) $datos['duracion'];
 
-        if (! in_array($inicio->dayOfWeekIso, (array) config('clinico.dias_atencion'), true)) {
+        if (! in_array($inicio->dayOfWeekIso, $atencion, true)) {
             throw ValidationException::withMessages(['fecha' => 'Ese día no es de atención. Elija otro.']);
         }
 
@@ -57,24 +64,52 @@ final class DatosDisponibilidad
             throw ValidationException::withMessages(['hasta' => 'En ese horario no cabe ninguna cita. Revise las horas.']);
         }
 
-        if ($fin->isPast()) {
-            throw ValidationException::withMessages(['hasta' => 'Ese horario ya pasó.']);
-        }
-
-        $espacios = [['inicio' => $inicio, 'fin' => $fin, 'duracion_minutos' => $minutos]];
+        $dias = [$inicio->startOfDay()];
 
         if ($repite) {
-            $ultimo = CarbonImmutable::parse((string) $datos['repetir_hasta'])->endOfDay();
+            $ultimo = CarbonImmutable::parse((string) $datos['repetir_hasta']);
 
-            if ($ultimo > $inicio->addWeeks($semanas)->endOfDay()) {
+            if ($ultimo > $inicio->startOfDay()->addWeeks($semanas)) {
                 throw ValidationException::withMessages(['repetir_hasta' => "Se pueden publicar hasta {$semanas} semanas de una vez."]);
             }
 
-            for ($n = 1; $inicio->addWeeks($n) <= $ultimo; $n++) {
-                $espacios[] = ['inicio' => $inicio->addWeeks($n), 'fin' => $fin->addWeeks($n), 'duracion_minutos' => $minutos];
+            $dias = self::diasEntre($inicio, $ultimo, (array) $datos['dias']);
+
+            if ($dias === []) {
+                throw ValidationException::withMessages(['dias' => 'Entre esas fechas no cae ninguno de los días marcados.']);
             }
         }
 
+        $espacios = array_map(fn (CarbonImmutable $dia) => [
+            'inicio' => $dia->setTimeFrom($inicio),
+            'fin' => $dia->setTimeFrom($fin),
+            'duracion_minutos' => $minutos,
+        ], $dias);
+
+        if ($espacios[0]['fin']->isPast()) {
+            throw ValidationException::withMessages(['hasta' => 'Ese horario ya pasó.']);
+        }
+
         return $espacios;
+    }
+
+    /**
+     * Los días entre dos fechas (las dos incluidas) que caen en los días de la semana dados.
+     *
+     * @param  array<array-key, int|string>  $diasSemana  De 1 (lunes) a 7 (domingo).
+     * @return list<CarbonImmutable>
+     */
+    public static function diasEntre(CarbonImmutable $desde, CarbonImmutable $hasta, array $diasSemana): array
+    {
+        $diasSemana = array_map(intval(...), $diasSemana);
+        $dias = [];
+
+        for ($dia = $desde->startOfDay(); $dia <= $hasta; $dia = $dia->addDay()) {
+            if (in_array($dia->dayOfWeekIso, $diasSemana, true)) {
+                $dias[] = $dia;
+            }
+        }
+
+        return $dias;
     }
 }

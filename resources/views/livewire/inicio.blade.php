@@ -121,7 +121,7 @@
                                 </div>
                             </div>
                             @unless ($dia['publicadas'])
-                                <flux:button :href="route('agenda.disponibilidad')" wire:navigate>Publicar horas</flux:button>
+                                <flux:button :href="route('agenda.disponibilidad', ['semana' => $dia['dia']->format('Y-m-d')])" wire:navigate>Publicar horas</flux:button>
                             @endunless
                         </div>
                     @endforeach

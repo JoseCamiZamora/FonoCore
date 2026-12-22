@@ -27,7 +27,7 @@ beforeEach(function () {
  */
 function datosDeEspacio(array $cambios = []): array
 {
-    return $cambios + ['fecha' => '2026-12-15', 'desde' => '08:00', 'hasta' => '12:00', 'duracion' => 40, 'repite' => false, 'repetir_hasta' => null];
+    return $cambios + ['fecha' => '2026-12-15', 'desde' => '08:00', 'hasta' => '12:00', 'duracion' => 40, 'repite' => false, 'repetir_hasta' => null, 'dias' => [1, 2, 3, 4, 5, 6]];
 }
 
 /** @return array<string, list<string>> */
@@ -52,20 +52,45 @@ describe('publicar', function () {
             ->and($espacio->audits()->where('event', 'created')->exists())->toBeTrue();
     });
 
-    it('repite cada semana hasta la fecha, incluida', function () {
-        $espacios = app(PublicarDisponibilidad::class)($this->profesional, datosDeEspacio(['repite' => true, 'repetir_hasta' => '2027-01-05']));
+    it('repite todos los días de atención entre las dos fechas, incluidas, sin el domingo', function () {
+        $espacios = app(PublicarDisponibilidad::class)($this->profesional, datosDeEspacio(['fecha' => '2026-12-17', 'repite' => true, 'repetir_hasta' => '2026-12-22']));
+
+        expect($espacios->map(fn (Disponibilidad $d) => $d->fresh()->inicio->format('Y-m-d H:i').' a '.$d->fresh()->fin->format('H:i'))->all())->toBe([
+            '2026-12-17 08:00 a 12:00', '2026-12-18 08:00 a 12:00', '2026-12-19 08:00 a 12:00',
+            '2026-12-21 08:00 a 12:00', '2026-12-22 08:00 a 12:00',
+        ]);
+    });
+
+    it('publica solo los días marcados, aunque el primero no lo esté', function () {
+        $espacios = app(PublicarDisponibilidad::class)($this->profesional, datosDeEspacio(['repite' => true, 'repetir_hasta' => '2026-12-25', 'dias' => ['3', '5']]));
+
+        expect($espacios->map(fn (Disponibilidad $d) => $d->inicio->format('Y-m-d'))->all())
+            ->toBe(['2026-12-16', '2026-12-18', '2026-12-23', '2026-12-25']);
+    });
+
+    it('con un solo día marcado repite cada semana', function () {
+        $espacios = app(PublicarDisponibilidad::class)($this->profesional, datosDeEspacio(['repite' => true, 'repetir_hasta' => '2027-01-05', 'dias' => [2]]));
 
         expect($espacios->map(fn (Disponibilidad $d) => $d->inicio->format('Y-m-d H:i'))->all())
             ->toBe(['2026-12-15 08:00', '2026-12-22 08:00', '2026-12-29 08:00', '2027-01-05 08:00']);
     });
 
-    it('si una semana se cruza con otro espacio, no publica ninguna y dice cuál', function () {
+    it('si un día se cruza con otro espacio, no publica ninguno y dice cuál', function () {
         Disponibilidad::factory()->for($this->profesional)->el('2026-12-22', '11:00', '13:00')->create();
 
         $errores = erroresDeAgenda(fn () => app(PublicarDisponibilidad::class)($this->profesional, datosDeEspacio(['repite' => true, 'repetir_hasta' => '2026-12-29'])));
 
         expect($errores['desde'][0])->toContain('22/12/2026')->not->toContain('15/12/2026')
             ->and(Disponibilidad::count())->toBe(1);
+    });
+
+    it('si los cruces son muchos, nombra los primeros y cuenta los demás', function () {
+        $datos = datosDeEspacio(['repite' => true, 'repetir_hasta' => '2026-12-23']);
+        app(PublicarDisponibilidad::class)($this->profesional, $datos);
+
+        expect(erroresDeAgenda(fn () => app(PublicarDisponibilidad::class)($this->profesional, $datos))['desde'][0])
+            ->toContain('21/12/2026 y 2 más.')->not->toContain('22/12/2026')
+            ->and(Disponibilidad::count())->toBe(8);
     });
 
     it('rechaza datos que no sirven', function (array $cambios, string $campo) {
@@ -81,6 +106,9 @@ describe('publicar', function () {
         'duración muy corta' => [['duracion' => 5], 'duracion'],
         'repetir sin fecha final' => [['repite' => true], 'repetir_hasta'],
         'repetir demasiadas semanas' => [['repite' => true, 'repetir_hasta' => '2027-12-31'], 'repetir_hasta'],
+        'repetir sin días' => [['repite' => true, 'repetir_hasta' => '2026-12-22', 'dias' => []], 'dias'],
+        'repetir en domingo' => [['repite' => true, 'repetir_hasta' => '2026-12-22', 'dias' => [7]], 'dias.0'],
+        'ningún día marcado cae en el rango' => [['repite' => true, 'repetir_hasta' => '2026-12-16', 'dias' => [5]], 'dias'],
     ]);
 
     it('acepta el sábado', function () {

@@ -19,7 +19,7 @@ return [
     */
     'dias_atencion' => [1, 2, 3, 4, 5, 6],
 
-    // Semanas que se pueden publicar de una vez con «Repetir cada semana».
+    // Semanas que se pueden publicar de una vez con «Repetir en otros días».
     'repeticion_max_semanas' => 26,
 
     /*

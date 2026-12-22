@@ -94,9 +94,34 @@ describe('mi disponibilidad', function () {
 
     it('muestra los errores en cada campo', function () {
         Livewire::actingAs($this->doctora)->test(MiDisponibilidad::class)
+            ->set('form.fecha', '')
             ->set('form.repite', true)
+            ->set('form.dias', [])
             ->call('publicar')
-            ->assertHasErrors(['form.fecha', 'form.repetir_hasta']);
+            ->assertHasErrors(['form.fecha', 'form.repetir_hasta', 'form.dias']);
+    });
+
+    it('propone la fecha con que se abre, y nunca una que ya pasó ni un domingo', function (string $semana, string $propuesta) {
+        Livewire::withQueryParams(['semana' => $semana])->actingAs($this->doctora)->test(MiDisponibilidad::class)
+            ->assertSet('form.fecha', $propuesta);
+    })->with([
+        'sin fecha: hoy' => ['', '2026-12-14'],
+        'el día elegido' => ['2026-12-24', '2026-12-24'],
+        'ya pasó: hoy' => ['2026-12-01', '2026-12-14'],
+        'domingo: el lunes' => ['2026-12-20', '2026-12-21'],
+        'inválida: hoy' => ['x', '2026-12-14'],
+    ]);
+
+    it('al repetir dice cuántos días publica y los publica todos', function () {
+        Livewire::actingAs($this->doctora)->test(MiDisponibilidad::class)
+            ->set('form.repite', true)
+            ->set('form.repetir_hasta', '2026-12-21')
+            ->assertSee('Se publican 7 días, del lunes 14 de diciembre al lunes 21 de diciembre.')
+            ->call('publicar')
+            ->assertHasNoErrors()
+            ->assertSee('Se publicaron 7 espacios, del 14/12/2026 al 21/12/2026.');
+
+        expect(Disponibilidad::count())->toBe(7);
     });
 
     it('muestra solo sus citas, con el trabajador y los exámenes', function () {

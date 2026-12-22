@@ -8,6 +8,7 @@ use App\Enums\EstadoCita;
 use App\Enums\EstadoExamen;
 use App\Enums\Permiso;
 use App\Models\Cita;
+use App\Models\Disponibilidad;
 use App\Models\Examen;
 use App\Models\Profesional;
 use Carbon\CarbonImmutable;
@@ -18,7 +19,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Throwable;
 
 /**
  * Agenda por día o por semana (HC-F2-02; maqueta aprobada el 14 de diciembre de 2026).
@@ -26,6 +26,8 @@ use Throwable;
  * La profesional ve solo sus citas; quien tiene "agenda.ver_todas" (Registrador) elige de quién. Muestra las
  * programadas y las incumplidas; una cancelada sale de la agenda y su orden sigue en el buscador. No muestra
  * contenido clínico: la profesional abre la historia desde aquí (HC-F3-01).
+ *
+ * @property-read Profesional|null $profesional
  */
 #[Title('Agenda')]
 class Agenda extends Component
@@ -168,16 +170,6 @@ class Agenda extends Component
             ->orderBy('inicio');
     }
 
-    /** Fecha de la URL (?semana=), o la de hoy si no es válida. */
-    private function fecha(): CarbonImmutable
-    {
-        try {
-            return CarbonImmutable::createFromFormat('!Y-m-d', $this->semana) ?? CarbonImmutable::today();
-        } catch (Throwable) {
-            return CarbonImmutable::today();
-        }
-    }
-
     private function irAlDia(CarbonImmutable $fecha): void
     {
         $this->semana = $fecha->format('Y-m-d');
@@ -197,11 +189,30 @@ class Agenda extends Component
         return $dia;
     }
 
+    /**
+     * Enlace para publicar horas en los días que se ven, con la fecha ya puesta. Solo en la agenda propia, si no hay
+     * ninguna publicada y todavía se puede (no en días que ya pasaron).
+     */
+    private function publicarHoras(CarbonImmutable $desde, CarbonImmutable $hasta): ?string
+    {
+        $usuario = auth()->user();
+        $profesional = $this->profesional;
+
+        if ($profesional === null || $profesional->usuario_id !== $usuario?->id || $hasta <= CarbonImmutable::today()
+            || ! $usuario->can('create', Disponibilidad::class)
+            || Disponibilidad::where('profesional_id', $profesional->id)->entre($desde, $hasta)->exists()) {
+            return null;
+        }
+
+        return route('agenda.disponibilidad', ['semana' => $desde->max(CarbonImmutable::today())->format('Y-m-d')]);
+    }
+
     public function render(): View
     {
         $semanal = $this->vista === 'semana';
         $desde = $semanal ? $this->lunes() : $this->fecha();
-        $citas = $this->consulta()->entre($desde, $semanal ? $desde->addWeek() : $desde->addDay())->get();
+        $hasta = $semanal ? $desde->addWeek() : $desde->addDay();
+        $citas = $this->consulta()->entre($desde, $hasta)->get();
 
         return view('livewire.agenda.agenda', [
             'semanal' => $semanal,
@@ -209,6 +220,7 @@ class Agenda extends Component
             'dias' => $semanal ? $this->dias() : [],
             'porDia' => $citas->groupBy(fn (Cita $c) => $c->inicio->format('Y-m-d')),
             'citas' => $citas,
+            'publicarHoras' => $this->publicarHoras($desde, $hasta),
             'elegida' => $semanal ? null : ($citas->firstWhere('id', $this->citaId) ?? $citas->first(fn (Cita $c) => $c->fin->isFuture()) ?? $citas->first()),
         ]);
     }
